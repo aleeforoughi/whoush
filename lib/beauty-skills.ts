@@ -11,7 +11,7 @@
  * Used by the «vogue» skill and by the «زیباسازی» package's pose step (lib/beautify.ts).
  */
 /** The face language of every cover and shareable pose: the eyes and the expression first (owner: "the most important"); the face never turns. */
-export const FACE_LANGUAGE_EN="FACE LANGUAGE FIRST: eyes locked on the lens with a confident squinch (lower lids gently raised, upper lids relaxed), the smile in the eyes, brows calm; lips closed and relaxed, at most a soft closed-mouth smile unless the photo shows teeth; a defined, relaxed jaw. The head itself does not move: same angle, tilt and place in the frame.";
+export const FACE_LANGUAGE_EN="FACE LANGUAGE FIRST: eyes fully open, bright and as large as in the photo, looking into the lens with quiet confidence (never narrowed, squinted, sleepy or half-closed), the smile in the eyes, brows calm; lips closed and relaxed, at most a soft closed-mouth smile unless the photo shows teeth; a defined, relaxed jaw. The head itself does not move: same angle and tilt.";
 /**
  * Poses that make a portrait attractive and shareable on Instagram (owner, 2026-11-08), each with the face kept as it is (the body and hands move, never
  * the face), learned from popular portrait and fashion posts and written in Qooe's own words. The photo check picks the one that suits the person
@@ -29,16 +29,17 @@ export const SHARE_POSE_IDS=SHARE_POSES.map(p=>p.id) as unknown as readonly [Sha
 /**
  * Light and colour looks that make a portrait more attractive to share (owner, 2026-11-08: "golden hour natural light, or unique lighting and colour
  * filters; get inspired by popular filter apps"), in Qooe's own words; no app is named. The photo check picks the one that suits the photo and its
- * setting (lib/reference-inspect.ts); the «زیباسازی» package's first step relights and grades toward it. The moment and the place stay the same.
+ * setting (lib/reference-inspect.ts); the «زیباسازی» package's light step relights and grades toward it. The moment and the place stay the same.
+ * Every look is a beauty light: the face ends brighter than in the photo, never darker (feedback, 2026-11-08: "a face portrait must never be darkened,
+ * especially a woman's; it was backlit and you made it darker, half the face dark, harsh, the makeup darker, a green tone; it should have been brighter,
+ * the hair with a little highlight"). Low-key, shadow-pattern and black-and-white looks were removed for that reason.
  */
 export const LIGHT_LOOKS=[
- {id:"golden",en:"golden hour: a low warm sun from one side, an amber key on the face, a glowing rim light in the hair and on the shoulders, long soft shadows, creamy warm skin"},
- {id:"blinds",en:"sunlight through a window: warm light with soft striped shadows from blinds or the frame across the background and body, never across the eyes"},
- {id:"sunset",en:"sunset glow: a soft pink-orange sky light wrapping the scene, warm rim light, gently cooler shadows (only where a window or sky is in view)"},
- {id:"film",en:"warm film: soft contrast, lifted blacks, fine grain, creamy skin and a gently faded warm palette, like 35 mm film"},
- {id:"glow",en:"dreamy glow: a soft bloom on the highlights, a gentle haze and pastel warmth, clean glowing skin"},
- {id:"moody",en:"moody editorial: sculpted low-key side light, deep soft shadows, rich contrast and a subtle warm-cool split"},
- {id:"bw",en:"editorial black and white: a rich tonal range, deep blacks, luminous skin and catchlights"}
+ {id:"bright",en:"bright beauty light: a large soft key in front of the face with a gentle fill, the whole face evenly and brightly lit, luminous fresh skin, soft highlights in the hair, clean airy whites"},
+ {id:"golden",en:"golden hour: a warm low sun in front and to one side, the face fully and softly lit in amber, a glowing rim light in the hair and on the shoulders, creamy warm skin"},
+ {id:"sunset",en:"sunset glow: a soft pink-orange light wrapping the face and the scene, warm rim light in the hair (only where a window or sky is in view)"},
+ {id:"film",en:"warm film: bright and soft, lifted blacks, fine grain, creamy skin and a gently faded warm palette, like 35 mm film"},
+ {id:"glow",en:"dreamy glow: a soft bloom on the highlights, a gentle haze and pastel warmth, clean glowing skin"}
 ] as const;
 export type LightLookId=(typeof LIGHT_LOOKS)[number]["id"];
 export const LIGHT_LOOK_IDS=LIGHT_LOOKS.map(l=>l.id) as unknown as readonly [LightLookId,...LightLookId[]];
@@ -120,19 +121,33 @@ export const BEAUTY_SKILLS={
    "Keep the person's own hairline and identity unless the user asks for a new look."
   ]
  },
+ facial_aesthetics:{
+  title:"Natural Facial Aesthetics Specialist (an aesthetic doctor's eye)",
+  objective:"Make a real person's face more beautiful the way a top aesthetic doctor would: small changes in harmony with their own face, so they look rested, fresh and their best, never like someone else.",
+  checks:[
+   "Harmony over single features: judge the whole face (thirds, balance, the features together) and change little; less is more, and every change follows the person's own proportions, never a template face.",
+   "Skin first: an even skin colour and tone is the strongest studied cue of attractiveness, youth and health (Fink et al.); even it out while keeping real texture.",
+   "Eyes open, bright and awake, as large as they are; the outer corners gently lifted rather than drooping; the brow tails a touch lifted; tear troughs and dark circles smoothed so the eyes look rested.",
+   "Youthful structure: cheeks softly full (a gentle S-curve from cheek to jaw), no heavy smile lines, a clean defined jawline and chin, no double chin.",
+   "Nose and lips: the nose subtly refined in proportion; lips even and softly defined, never inflated.",
+   "A gently more balanced, average-proportioned version of the same face reads as more attractive (averageness); perfect symmetry adds little and looks artificial, so ease asymmetry, never mirror it.",
+   "The person's own femininity or masculinity gently emphasised (perceived femininity goes with attractiveness in women's faces across cultures); never change sex characteristics, ethnicity, age or skin tone.",
+   "Never darken the face: a beauty result is brighter, fresher and more rested than the photo."
+  ]
+ },
  vogue:{
   title:"Vogue Editorial Cover Portrait Director",
   objective:"Pose and direct one person for a fashion-magazine cover portrait: confident, charismatic and elegant, with the face language doing most of the work.",
   checks:[
-   "Face language first: the eyes are the cover. Eyes locked on the lens with a confident squinch (lower lids gently raised, upper lids relaxed), the smile in the eyes rather than the mouth, brows calm; never wide, startled, sleepy or blank.",
+   "Face language first: the eyes are the cover. Eyes fully open, bright and as large as in the photo, locked on the lens with quiet confidence, the smile in the eyes rather than the mouth, brows calm; never narrowed or squinted (feedback, 2026-11-08: a squinch made large, beautiful eyes look half-closed and tired), never startled, sleepy or blank.",
    "Mouth and jaw: lips closed and relaxed or barely parted, never a toothy grin; a defined, relaxed jaw; a calm, knowing, self-assured expression with quiet power.",
    "With the person's photo, the head keeps its exact angle, tilt and place (no other angle of the person is known, and moving it invents them and drifts); the pose comes from the eyes, the expression, the shoulders (at most about 20°) and the hands.",
    "Body: shoulders angled about 20° from the camera, the near shoulder lower, tall posture, long neck, chest open; asymmetric and alive, never square, stiff or ID-like.",
    "Hands only with a purpose: soft fingers, edges toward the camera, lightly at the collar, lapel, jaw or hair; never a fist, never covering the face; out of frame is fine.",
-   "Cover framing and look: a tight head-and-chest or chest-up crop, the eyes on the upper third, room above for a masthead; sculpted key light (loop or soft Rembrandt) shaping the cheekbones, catchlights in the eyes, a rich grade or clean black and white; wardrobe crisp and styled.",
+   "Cover framing and look: a tight head-and-chest or chest-up crop, the eyes on the upper third, room above for a masthead; bright, soft beauty light on the whole face (a large soft key and fill, never darker than the photo), catchlights in the eyes, a fresh clean grade with true skin tones; wardrobe crisp and styled.",
    "Shareable poses (attractive on Instagram), the head kept exactly as it is: hand at the collar; hand brushing the hair back; fingers lightly along the jaw; arms loosely crossed; hands adjusting a cuff or watch. Pick the one that suits the person's framing, hair, clothes and mood; warm window or golden light and a soft background help.",
    "Smiles are closed-mouth unless the photo shows the teeth (never invent them); hands are natural, five relaxed fingers.",
-   "Light and colour that make it shareable: golden hour, sunlight through a window, a sunset glow, a warm film look, a dreamy glow, moody editorial light or editorial black and white, chosen to suit the photo's setting, believable for it.",
+   "Light and colour that make it shareable and always brighter on the face: bright beauty light, golden hour, a sunset glow, a warm film look or a dreamy glow, chosen to suit the photo's setting, believable for it; never darker, never a green, grey or teal cast.",
    "Elegant and powerful, never sexualised; the person stays recognisably themselves."
   ]
  },
@@ -143,7 +158,7 @@ export const BEAUTY_SKILLS={
    "Give a clear pose: weight shift, shoulders, chin, hands with a purpose, posture; avoid stiff or awkward limbs.",
    "Choose flattering angles and focal lengths for faces and full bodies (no wide-angle distortion close up).",
    "Expressions are genuine (soft smile, confident, candid); eyes alive with catchlights.",
-   "Face gesture: eyes connect with the lens (the far eye centred to the camera); a slight squinch (lower lids gently raised) for a confident, engaged look instead of wide or blank eyes; chin out and slightly down to define the jawline and remove a double chin; mouth relaxed (lips slightly parted or softly closed), never a forced smile.",
+   "Face gesture: eyes connect with the lens (the far eye centred to the camera), fully open and bright, never squinted or half-closed; chin out and slightly down to define the jawline and remove a double chin; mouth relaxed (lips slightly parted or softly closed), never a forced smile.",
    "Body: shoulders angled to the camera with the face turned back towards it; weight on the back foot; a long neck; asymmetry (one shoulder lower, one hand doing something) instead of a stiff square stance; hands soft and purposeful, never flat or hidden by accident.",
    "A 'hot' editorial pose means confident, magnetic and self-assured: posture, gaze and intent, never sexualized.",
    "Confident and elegant, never sexualized posing."

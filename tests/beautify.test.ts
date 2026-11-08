@@ -27,7 +27,7 @@ test("the «زیباسازی» package: one generation per ticked item (light, f
  assert.deepEqual(beautifySteps(["light","color","clothes","background"]).map(s=>s.parts),[["light","color"],["clothes","background"]],"only the ticked items");
  assert.equal(beautifySteps(["skin","shape","grooming"]).length,1,"owner: one item alone is one generation");
  const both=beautifyPrompt("[r]",["camera","pose"],[],false,{n:4,of:4});
- assert.ok(both.includes("only the camera may rise or lower")&&/only the expression, the shoulders below the neck and the hands change/i.test(both)&&both.includes("CAMERA: undo"),"angle and pose together: the camera may rise or lower, the head keeps its turn and tilt");
+ assert.ok(both.includes("only the camera may rise or lower")&&/only the expression, the shoulders below the neck and the hands change/i.test(both)&&both.includes("CAMERA, a clearly visible re-shoot")&&both.includes("Reframe as a portrait: the eyes on the upper third")&&!both.includes("place in the frame"),"angle and pose together: the camera may rise or lower, the head keeps its turn and tilt");
  const s2=beautifyPrompt("[r]",["skin","grooming","clothes"],[],false,{n:2,of:3});
  assert.match(s2,/Step 2 of 3: only the fixes turned on below; everything else exactly as in this picture\./);
  assert.ok(s2.includes("Camera: the same angle, lens and focus.")&&s2.includes("GROOMING, clearly visible at a glance:")&&!s2.includes("POSE: a Vogue"),"the camera and the pose stay for this step; grooming clearly visible");
@@ -40,11 +40,11 @@ test("the «زیباسازی» package: one generation per ticked item (light, f
 
 test("step 1 relights in the look the photo check picked (golden hour, window light, film…); without one, the photo's own mood",()=>{
  const golden=beautifyPrompt("[r]",["camera","light","color"],[],false,{n:1,of:3},undefined,"golden");
- assert.match(golden,/LIGHT: relight in this look: golden hour: a low warm sun from one side/,"owner, 2026-11-08: golden hour or a distinctive look");
+ assert.match(golden,/LIGHT, beauty light in this look: golden hour: a warm low sun in front and to one side.*the face brighter than in the photo, never darker/,"owner, 2026-11-08: golden hour or a distinctive look");
  assert.match(golden,/MOOD: same moment, setting, background and expression; the light and colour take the look below\./);
  assert.ok(!/prequel/i.test(golden),"no app is named");
  const plain=beautifyPrompt("[r]",["camera","light","color"]);
- assert.match(plain,/LIGHT: soften harsh, top or back light/);assert.match(plain,/MOOD: same moment, setting, background, daylight, colour mood and expression\./);
+ assert.match(plain,/LIGHT, beauty light: the face brighter than in the photo, never darker;.*a backlit or dim photo brought up to a bright, even exposure; a soft highlight in the hair/);assert.match(plain,/MOOD: same moment, setting, background and expression, brighter and fresher\./);assert.match(plain,/no green, grey or teal cast/);
  assert.ok(!beautifyPrompt("[r]",["skin"],[],false,undefined,undefined,"golden").includes("relight"),"a look only where the light is being fixed");
 });
 
@@ -53,8 +53,10 @@ test("Beautify words: looking better is recognised, an ordinary change is not",(
  for(const t of ["رنگ پیرهنشو آبی کن","لیوان رو حذف کن","یه ویدیو بساز","make a magazine cover with this"])assert.ok(!wantsBeautify(t),t);
 });
 
-test("Beautify brief: identity, place, outfit and styles locked; never guesses; each chosen part with what was seen; under 18 keeps to the photo craft",()=>{
- const all=beautifyPrompt("[reference image 1]",BEAUTIFY_PARTS,[{part:"camera",noteFa:"زاویه از پایینه",noteEn:"shot from below; the face looks wider"}]);
+test("Beautify brief: identity, place, outfit and styles locked; never guesses; each chosen part with what was seen; under 18 keeps to the photo craft",async()=>{
+ // What the package sends: one brief per item, in order (every part at once is only a last resort, in short form).
+ const {BEAUTIFY_STEPS}=await import("../lib/beautify");
+ const all=BEAUTIFY_STEPS.map((s,i)=>beautifyPrompt("[reference image 1]",s.parts,[{part:"camera",noteFa:"زاویه از پایینه",noteEn:"shot from below; the face looks wider"}],false,{n:i+1,of:4})).join("\n");
  assert.match(all,/^TASK: EDITORIAL BEAUTIFY of \[reference image 1\]: .*Every fix below done fully and visibly, all natural; an unchanged copy is a failure\./);
  assert.match(beautifyPrompt("[r]",["skin","grooming"]),/GOAL: social-media ready: would I share it\? Beautiful\? Still them\? All three yes\./);
  assert.match(beautifyPrompt("[r]",["skin","shape"]),/NATURAL LIMITS: shape changes under 10%, toward their own proportions; eyes barely larger; lips at most 10% fuller; same skin tone, never lighter/,"research, 2026-11-08: how the leading beauty apps stay natural");
@@ -64,34 +66,37 @@ test("Beautify brief: identity, place, outfit and styles locked; never guesses; 
  // Owner, 2026-11-08: Whoush never guesses what the photo does not show; never CGI or plastic; full detail, pores and texture.
  assert.match(all,/NEVER GUESS: invent nothing hidden: no hidden side of the face or head, no teeth if the mouth is closed, no opening closed eyes\./);
  assert.match(all,/REAL: a real photo, never CGI, plastic or airbrushed: full sharpness, every fine texture kept, no smearing or pixelation\./);
- assert.match(all,/the camera moves only UP or DOWN toward eye level, never left, right or around the head; 85 mm look, a perspective warp of the face to its true shape\. One camera for the whole frame: the background's horizon, lines and vanishing points match the new viewpoint\./,"owner, 2026-11-08: only up or down, never around the face (the run judged best)");
+ assert.match(all,/CAMERA, a clearly visible re-shoot: the lens at the eyes' height, 1\.5 m away, 85 mm: no longer seen from below or above, no wide-lens distortion; never moved left, right or around the head\. Reframe as a portrait: the eyes on the upper third/);
 
  assert.ok(!/turn(ed)? the head|three-quarter|profile/i.test(all),"the pose never turns the face left or right (a side no photo shows)");
- assert.match(all,/POSE: a Vogue cover model look: confident squinch, the smile in the eyes, relaxed defined jaw, shoulders angled about 20°, the head exactly as it is; never ID-like or sexualised\./,"every part at once: the pose in short");
- assert.match(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3}),/POSE: a Vogue cover and Instagram-worthy portrait, confident, charismatic and elegant\. FACE LANGUAGE FIRST: eyes locked on the lens with a confident squinch.*never sexualised\./,"owner, 2026-11-08: a Vogue cover, the eyes and face language first");
+ const lean=beautifyPrompt("[reference image 1]",BEAUTIFY_PARTS);
+ assert.match(lean,/POSE: a Vogue cover model look: eyes fully open and bright, never narrowed, the smile in the eyes/,"every part at once: the short forms");
+ for(const h of ["CAMERA:","LIGHT:","SKIN:","GROOMING:","FACE:","CLOTHES:","BACKGROUND:","COLOUR:","POSE:","NATURAL LIMITS:","REAL:","KEEP:"])assert.ok(lean.includes(h),"every part at once keeps "+h);
+ assert.match(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3}),/POSE: a Vogue cover and Instagram-worthy portrait, confident, charismatic and elegant\. FACE LANGUAGE FIRST: eyes fully open, bright and as large as in the photo, looking into the lens with quiet confidence \(never narrowed, squinted, sleepy or half-closed\).*never sexualised\./,"owner, 2026-11-08: a Vogue cover, the eyes and face language first");
  assert.match(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3},"hair"),/BODY: shoulders angled about 20° away; one hand brushing the hair back at the temple/,"the shareable pose the photo check picked");
  assert.match(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3}),/BODY: shoulders angled about 20° away, the near one lower; the fingertips of one hand lightly at the collar/,"no pick: the collar pose");
  assert.match(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3}),/at most a soft closed-mouth smile unless the photo shows teeth/,"never invents teeth");
- assert.match(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3}),/FACE ANGLE: the head stays exactly as in this picture: same angle, tilt and place in the frame; only the expression, the shoulders below the neck and the hands change\./,"owner, 2026-11-08: the face angle strictly the same, no drift");
- assert.match(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3}),/The head itself does not move: same angle, tilt and place in the frame\./);
+ assert.match(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3}),/FACE ANGLE: the head stays exactly as in this picture: same angle and tilt; only the expression, the shoulders below the neck and the hands change\./,"owner, 2026-11-08: the face angle strictly the same, no drift");
+ assert.match(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3}),/The head itself does not move: same angle and tilt\./);
  assert.ok(!/45°|lean(ing)? (slightly )?toward/.test(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3})),"no pose that pulls the head along");
  assert.match(beautifyPrompt("[r]",["skin"]),/FACE ANGLE: the head keeps its exact turn and tilt as in the photo; only the camera may rise or lower; never rotate the head or show more of a side\./,"without the pose: the head as it is");
- assert.match(all,/hair cleanly brushed and styled.*thinning filled, hairline unchanged\. Beard freshly barber-trimmed, even; upper cheeks above the beard line \(stray stubble included\) and the neck below it clean-shaven and smooth/);
- assert.match(all,/the nose visibly but naturally refined \(a slimmer bridge, a neater, slightly lifted tip, in proportion\)/);
- assert.match(all,/SKIN: clean, fresh, healthy skin, even tone, no shine; acne, bumps, blemishes, scars and irregular holes or enlarged pores polished away; tired under-eyes rested; soft, clean, fine pores and texture kept/,"owner, 2026-11-08: clean, fresh skin, no acne or irregular holes, soft clean pores");assert.match(all,/less puffiness, a natural defined jawline/);assert.match(all,/CLOTHES: same garment, freshly laundered, steamed and lint-rolled: no lint, hairs, dust, pilling or creases; crisp and fresh\./,"owner, 2026-11-08: clothes clean and fresh");
- // The package never sends every part at once; a finding is kept where it is sent: the camera-and-light step.
- assert.match(beautifyPrompt("[r]",["camera","light","color"],[{part:"camera",noteFa:"x",noteEn:"shot from below; the face looks wider"}],false,{n:1,of:3}),/CAMERA: .* Seen: shot from below; the face looks wider\./);
- for(const h of ["POSE:","LIGHT:","SKIN:","GROOMING,","FACE:","CLOTHES:","BACKGROUND:","COLOUR:"])assert.ok(all.includes(h),h);
- assert.match(all,/BACKGROUND: the same place made presentable: clutter, mess, rubbish, cables and stray objects removed; layout, main objects, colours and light kept\./);
- assert.ok(all.length<=2990,"the whole brief at once still fits (findings shrink first): "+all.length);
+ assert.match(all,/hair brushed smooth and glossy, every strand in place, even clean ends and fringe, no frizz or flyaways; thinning filled, hairline unchanged\. Beard freshly barber-trimmed, even; upper cheeks above the beard line \(stray stubble included\) and the neck below it clean-shaven and smooth/);
+ assert.match(all,/FACE, an aesthetic doctor's touch, in harmony and still them: eyes open, bright and rested, outer corners gently lifted; brow tails a touch lifted; tear troughs and dark circles smoothed/,"feedback, 2026-11-08: an aesthetic doctor's natural tricks");
+ assert.match(all,/KEEP: identity \(bones, eye shape, size and colour/,"feedback: her large eyes came out half-closed");
+ assert.match(all,/SKIN: clean, fresh, healthy skin, even tone, no shine; acne, bumps, blemishes, scars and irregular holes or enlarged pores polished away; tired under-eyes rested; soft, clean, fine pores and texture kept/,"owner, 2026-11-08: clean, fresh skin, no acne or irregular holes, soft clean pores");assert.match(all,/less puffiness, a clean defined jawline and chin/);assert.match(all,/CLOTHES, clearly visible at a glance: the same garment as if brand new: freshly laundered, steamed and lint-rolled; smooth fabric with no lint, hairs, dust, pilling, stains or creases/,"owner, 2026-11-08: clothes new, clean and fresh");assert.match(all,/BACKGROUND, clearly visible at a glance: the same place tidied as for a photo shoot/,"feedback: the background was not cleaned up");
+ // The package never sends every part at once; a finding is kept where it is sent: the angle-and-pose step.
+ assert.match(beautifyPrompt("[r]",["camera","pose"],[{part:"camera",noteFa:"x",noteEn:"shot from below; the face looks wider"}],false,{n:4,of:4}),/CAMERA, .* Seen: shot from below; the face looks wider\./);
+ for(const h of ["POSE","LIGHT","SKIN","GROOMING","FACE","CLOTHES","BACKGROUND","COLOUR","CAMERA"])assert.ok(new RegExp("^"+h+"[,:]","m").test(all),h);
+ assert.match(all,/BACKGROUND, clearly visible at a glance: the same place tidied as for a photo shoot: clutter, bags, piles, rubbish, cables and stray objects removed; surfaces clear, cushions and throws neat; layout, furniture, colours and light kept\./);
+ for(const b of all.split(/\n(?=TASK:)/))assert.ok(b.length<=2990,"each step's brief fits: "+b.length);assert.ok(lean.length<=2990,"every part at once fits, in short form: "+lean.length);
  const worst=beautifyPrompt("[reference image 1 · #تصویر-۱]",BEAUTIFY_PARTS,BEAUTIFY_PARTS.map(p=>({part:p,noteFa:"x",noteEn:"y".repeat(160)})));
  assert.ok(worst.length<=2990,"a long finding on every part still fits (it is shortened first): "+worst.length);
  const some=beautifyPrompt("[r]",["light","color"]);
- assert.ok(some.includes("LIGHT:")&&some.includes("COLOUR:"));
+ assert.ok(some.includes("LIGHT, beauty light:")&&some.includes("COLOUR:"));
  assert.ok(some.includes("Posture and expression: exactly as in the photo.")&&some.includes("Face and features: exactly as in the photo.")&&some.includes("Camera: the same angle, lens and focus."));
  const minor=beautifyPrompt("[r]",BEAUTIFY_PARTS,[],true);
- assert.ok(!minor.includes("SKIN:")&&!minor.includes("POSE:")&&!minor.includes("FACE:")&&!minor.includes("GROOMING"),"nothing on a minor's face or body");
- assert.ok(minor.includes("LIGHT:")&&minor.includes("CAMERA:")&&minor.includes("CLOTHES:"));
+ assert.ok(!/^(SKIN|POSE|FACE|GROOMING)[,:]/m.test(minor),"nothing on a minor's face or body");
+ assert.ok(/^LIGHT[,:]/m.test(minor)&&/^CAMERA[,:]/m.test(minor)&&/^CLOTHES[,:]/m.test(minor));
  assert.equal(beautifyRequestFa("#تصویر-۱",["skin","light"]),"#تصویر-۱ رو زیباسازی کن: پوست، نور");
  // The card starts with what the photo needs (and the colour); with nothing listed, everything.
  assert.deepEqual(startingParts([{part:"light",noteFa:"x",noteEn:"y"},{part:"clothes",noteFa:"x",noteEn:"y"}],false),["light","clothes"],"only what the photo needs");
@@ -135,7 +140,7 @@ test("Beautify it: the photo is the photo to edit, at its own shape, with the fi
  await orchestrateCreativeTurn({text:"خوشگلش کن",attachments:[photo({reviewId:kidSrc.reviewId})]},{locateEdit:loc({beautify:true,minor:true})});
  const kid=await orchestrateCreativeTurn({text:beautifyRequestFa("#تصویر-۱",[...BEAUTIFY_PARTS]),attachments:[photo({reviewId:kidSrc.reviewId,beautify:{parts:[...BEAUTIFY_PARTS]}})]});
  const kp=getPrivateMediaPrompt((kid as Extract<OrchestratorResult,{status:"planned"}>).turnId)!;
- assert.ok(!kp.includes("POSE:")&&!kp.includes("SKIN:")&&!kp.includes("FACE:")&&kp.includes("LIGHT:"),kp.slice(0,400));
+ assert.ok(!/^(POSE|SKIN|FACE)[,:]/m.test(kp)&&/^LIGHT[,:]/m.test(kp),kp.slice(0,400));
 });
 
 test("Beautify on upload: the photo check's findings are kept by the server and go into the brief; a minor's face parts are dropped",async()=>{
@@ -147,8 +152,8 @@ test("Beautify on upload: the photo check's findings are kept by the server and 
  assert.deepEqual(adult.beautify?.issues.map(i=>i.part),["camera","clothes","skin"]);
  const r=await orchestrateCreativeTurn({text:beautifyRequestFa("#تصویر-۱",["camera","clothes","color"]),attachments:[photo({reviewId:adult.reviewId,beautify:{parts:["camera","clothes","color"]}})]});
  const prompt=getPrivateMediaPrompt((r as Extract<OrchestratorResult,{status:"planned"}>).turnId)!;
- assert.match(prompt,/CAMERA: .*Seen: shot from below; the face looks wider\./);
- assert.match(prompt,/CLOTHES: .*Seen: the t-shirt is creased and linty\./);
+ assert.match(prompt,/CAMERA, .*Seen: shot from below; the face looks wider\./);
+ assert.match(prompt,/CLOTHES, .*Seen: the t-shirt is creased and linty\./);
  assert.ok(prompt.includes("Skin: as in the photo."),"skin was not chosen, so its finding is not used");
  const kid=await reviewUpload(Uint8Array.from([...JPEG,8]),"image/jpeg",{inspect:async()=>({category:"none",person:true,beautify:{needed:true,minor:true,issues}})});
  assert.ok(kid.state==="safe"&&kid.beautify?.minor&&kid.beautify.issues.every(i=>i.part!=="skin"),"no face parts for a minor");
@@ -229,5 +234,12 @@ test("each step's brief goes in the shape that followed it best live: JSON for c
  const pj=JSON.parse(beautifyBrief(pose,["camera","pose"]));assert.ok(pj.face_angle.length>0&&pj.edits.camera&&pj.edits.pose,"angle and pose: JSON");
  assert.equal(beautifyStepOf(["camera","skin"]),undefined);assert.equal(beautifyBrief(face,["camera","skin"]),face,"parts across steps: prose");
  assert.equal(beautifyBrief("x".repeat(2990)+"\nLIGHT: a",["light"]).length<=3000,true,"never over the cap");
+});
+
+test("a portrait is never darkened (feedback, 2026-11-08: a backlit face made darker and green): only bright looks, and every light line brightens",async()=>{
+ const {LIGHT_LOOK_IDS}=await import("../lib/beauty-skills");
+ assert.deepEqual([...LIGHT_LOOK_IDS],["bright","golden","sunset","film","glow"],"no low-key, shadow-pattern or black-and-white look");
+ for(const look of LIGHT_LOOK_IDS){const b=beautifyPrompt("[r]",["light","color"],[],false,{n:1,of:4},undefined,look);
+  assert.ok(/the face brighter than in the photo, never darker/.test(b)&&/no green, grey or teal cast/.test(b)&&!/low-key|deep (soft )?shadows|black and white|moody/i.test(b),look);}
 });
 

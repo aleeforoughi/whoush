@@ -29,7 +29,7 @@ export const SKILLS={
  ...MARKETING_SKILLS
 } as const satisfies Record<string,Skill>;
 export type SkillId=keyof typeof SKILLS;
-export const SKILL_REGISTRY_VERSION="1.7.0";
+export const SKILL_REGISTRY_VERSION="1.8.0";
 export type SkillContext={prompt:string;kind:MediaKind;task?:"generate"|"edit"|"character";hasAudioReference?:boolean;hasSpeechAudio?:boolean;speechLanguage?:"fa"|"other"|"unknown";accent?:"tehrani"|"original"|"unspecified";hasCharacterReference?:boolean;characterRef?:{id:string;angles:readonly string[];version:number};visualStyle?:"photoreal"|"stylized"|"auto";
  /** Roles of the attached media: a character image brings character_creation, a graphic brings visual_designer, music brings audiographer. */
  attachmentRoles?:readonly AttachmentRole[]};
@@ -74,6 +74,8 @@ export function resolveCreativeSkills(context:SkillContext):SkillId[]{
  if(makeup)ids.add("makeup_artist");
  if(retouch||(makeup&&roles.includes("edit_reference")))ids.add("beauty_retoucher");
  if(body||retouch)ids.add("anatomy_specialist");
+ // A face made more beautiful (feedback, 2026-11-08: "like a professional plastic surgeon who knows how to make someone beautiful naturally without changing their face").
+ if(retouch)ids.add("facial_aesthetics");
  if(fashion||makeup||trends)ids.add("beauty_fashion");
  if(trends||(fashion&&wardrobe))ids.add("fashion_trends");
  if(wardrobe)ids.add("wardrobe_stylist");
