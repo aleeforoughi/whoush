@@ -28,8 +28,8 @@ test("both brand token files build with Feather's theme engine and zero problems
 
 test("brand tokens carry the approved palette",()=>{
  const light=JSON.parse(read("brand/tokens.json")),dark=JSON.parse(read("brand/tokens.dark.json"));
- assert.equal(light.colors.primary,"#1A73E8");assert.equal(light.colors.background,"#FFFFFF");
- assert.equal(dark.colors.primary,"#005BFF");assert.equal(dark.colors.background,"#000000");
+ assert.equal(light.colors.primary,"#A249F5","owner, 2026-11-08: Qooe purple, light");assert.equal(light.colors.background,"#FFFFFF");
+ assert.equal(dark.colors.primary,"#9600E2","owner, 2026-11-08: Qooe purple, dark");assert.equal(dark.colors.background,"#000000");
 });
 
 test("generated brand CSS is identical to a fresh regeneration",()=>{

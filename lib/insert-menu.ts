@@ -12,7 +12,7 @@ export type InsertAction=
 export type InsertItem={id:string;titleFa:string;hintFa:string;icon:InsertIconKey;action:InsertAction};
 export type InsertGroup={id:"popular"|"references"|"image"|"video"|"audio";/** True for «پرکاربردترین»: shortcuts that repeat entries of the kind groups below. */featured?:true;labelFa:string;items:readonly InsertItem[]};
 
-export const AUTO_UPLOAD_FA={titleFa:"رفرنس اتوماتیک",hintFa:"هر عکس، ویدیو یا صدایی؛ هووش خودش می‌فهمه برای چیه"} as const;
+export const AUTO_UPLOAD_FA={titleFa:"رفرنس اتوماتیک",hintFa:"هر عکس، ویدیو یا صدایی؛ قو خودش می‌فهمه برای چیه"} as const;
 export const MY_CHARACTERS_FA={titleFa:"کاراکتر",hintFa:"یکی از کاراکترهایی که توی استودیوی کاراکتر ساختی"} as const;
 const ROLE_ICON:Record<string,InsertIconKey>={
  "image:reference":"reference_image","image:frame":"frame","video:reference":"reference_video",

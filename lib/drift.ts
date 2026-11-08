@@ -7,7 +7,9 @@
 import {normalizePersian} from "./safety";
 
 /** What one photo shows of its main person (the photo check's answer). */
-export type PhotoCoverage={framing:"face"|"head_shoulders"|"half_body"|"full_body";headAngle:"front"|"three_quarter"|"profile"|"back";teeth:boolean;eyesOpen:boolean};
+export type PhotoCoverage={framing:"face"|"head_shoulders"|"half_body"|"full_body";headAngle:"front"|"three_quarter"|"profile"|"back";teeth:boolean;eyesOpen:boolean;
+ /** The shareable pose that suits this person best (lib/beauty-skills.ts SHARE_POSES), for the «زیباسازی» pose step. */poseIdea?:import("./beauty-skills").SharePoseId;
+ /** The light and colour look that suits this photo best (lib/beauty-skills.ts LIGHT_LOOKS), for the «زیباسازی» first step. */lightLook?:import("./beauty-skills").LightLookId};
 export const FRAMINGS=["face","head_shoulders","half_body","full_body"] as const;
 export const HEAD_ANGLES=["front","three_quarter","profile","back"] as const;
 

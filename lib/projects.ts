@@ -31,6 +31,8 @@ export type NoModelSnapshot={message:string;plan?:PublicCreativePlan;reason?:Uns
  * Whoush-owned media paths only, so a finished job shows its result after a reload; `typicalMs` paces the progress estimate.
  */
 export type JobSnapshot={state:string;messageFa:string;tag?:string;jobId?:string;outputs?:{kind:"image"|"video";url:string}[];typicalMs?:number;
+ /** The «زیباسازی» package this card runs (owner, 2026-11-08: one card, one price): how many generations, and how many were done before this job. */pkg?:{steps:number;done:number};
+ /** The package's retouched picture (its step 2), shown while the last step is made and kept beside the final one. */altOutputs?:{kind:"image"|"video";url:string}[];
  /** While it works: the live progress lines and stage facts (lib/job-progress.ts liveStatusFa). */progressFa?:string[];progressFacts?:{references?:number;brushEdit?:boolean};
  /** A video's cheap draft (made on `draftModel`), not the video itself: a 480p video (`video`), else the opening-frame still. */draft?:{modelName:string;video?:true;/** A frame preview's frame, «فریم ۲ از ۴». */frame?:number;frames?:number};
  /** Why a finished video is silent (its soundtrack failed the check and was removed). */audioNoteFa?:string;
@@ -184,7 +186,9 @@ function checkMessage(m:unknown,i:number){
   case "job":if(!isObject(s)||typeof s.state!=="string"||typeof s.messageFa!=="string"||(s.tag!==undefined&&!(typeof s.tag==="string"&&isGenerationTag(s.tag)))
    ||(s.jobId!==undefined&&!(typeof s.jobId==="string"&&/^[0-9a-f-]{36}$/.test(s.jobId)))||(s.outputs!==undefined&&!isJobOutputs(s.outputs))
    ||(s.typicalMs!==undefined&&!(Number.isSafeInteger(s.typicalMs)&&(s.typicalMs as number)>0&&(s.typicalMs as number)<=3_600_000))
-   ||(s.rerun!==undefined&&!isJobRerun(s.rerun))||(s.audioNoteFa!==undefined&&!(typeof s.audioNoteFa==="string"&&s.audioNoteFa.length<=200))
+   ||(s.rerun!==undefined&&!isJobRerun(s.rerun))
+   ||(s.pkg!==undefined&&!(isObject(s.pkg)&&Number.isSafeInteger(s.pkg.steps)&&Number.isSafeInteger(s.pkg.done)&&(s.pkg.steps as number)>=1&&(s.pkg.steps as number)<=3&&(s.pkg.done as number)>=0&&(s.pkg.done as number)<=(s.pkg.steps as number)))
+   ||(s.altOutputs!==undefined&&!isJobOutputs(s.altOutputs))||(s.audioNoteFa!==undefined&&!(typeof s.audioNoteFa==="string"&&s.audioNoteFa.length<=200))
    ||(s.review!==undefined&&!(isObject(s.review)&&typeof s.review.sayFa==="string"&&s.review.sayFa.length<=200))||(s.reviewDone!==undefined&&s.reviewDone!==true)
    ||(s.beauty!==undefined&&!(isObject(s.beauty)&&typeof s.beauty.shareReady==="boolean"&&typeof s.beauty.samePerson==="boolean"&&typeof s.beauty.verdictFa==="string"&&s.beauty.verdictFa.length<=160&&(s.beauty.fixFa===undefined||(typeof s.beauty.fixFa==="string"&&s.beauty.fixFa.length<=160))))||(s.refused!==undefined&&s.refused!==true)||(s.alternative!==undefined&&!(isObject(s.alternative)&&typeof s.alternative.modelId==="string"&&s.alternative.modelId.length<=128&&typeof s.alternative.name==="string"&&s.alternative.name.length<=80&&Number.isInteger(s.alternative.neurons)&&(s.alternative.neurons as number)>0))
    ||(s.progressFa!==undefined&&!(Array.isArray(s.progressFa)&&s.progressFa.length<=8&&s.progressFa.every(l=>typeof l==="string"&&l.length<=120)))

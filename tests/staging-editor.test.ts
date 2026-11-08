@@ -344,7 +344,7 @@ test("Whoush Autopilot: on by default (Whoush's lens and aperture); off keeps th
  assert.equal(s.autopilot,undefined);assert.deepEqual(lensFor(s).auto,{lens:true,aperture:true});
  const manual:Staging={...s,autopilot:false,lensMm:50,apertureF:2.8};
  assert.deepEqual([lensFor({...manual,shotScale:2}).focalLengthMm,lensFor({...manual,shotScale:2}).aperture],[50,"f/2.8"],"off: the values stay at any distance");
- assert.ok(describeStagingChangesFa(s,manual).includes("اتوپایلوت هووش: روشن ← خاموش"));
+ assert.ok(describeStagingChangesFa(s,manual).includes("اتوپایلوت قو: روشن ← خاموش"));
  assert.ok(CreativeTurnInputSchema.shape.stagingOverride.safeParse({...manual,subject:"person"}).success);
 });
 

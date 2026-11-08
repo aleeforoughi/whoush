@@ -43,7 +43,7 @@ export function modelIneligibility(m:MediaModel,r:MediaRequirements={},opts:{ass
 }
 /** A model can be proposed and quoted only with an approved Neuron SKU and for plain generation. Operation models (lip sync, replace, motion transfer) are suggestions only. */
 const proposable=(m:MediaModel):m is PricedMediaModel=>isPriced(m)&&m.operations.includes("generate");
-const FA_NOT_ACTIVE="این مدل هنوز در هووش فعال نشده است.";
+const FA_NOT_ACTIVE="این مدل هنوز در قو فعال نشده است.";
 /** `kind`: the kind the orchestrator decided (it wins over the prompt's words, which a follow-up may not repeat). */
 export function recommendMediaModels(prompt:string, preference:AgentPreference="quality", requirements?:MediaRequirements, kind:MediaKind=detectMediaKind(prompt)){
  // While real generation is on, only models that can run now (lib/model-availability.ts): a card never offers one that would fail or fall back to a demo.

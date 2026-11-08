@@ -58,8 +58,8 @@ test("voice: transcription sends the audio once with the key in a header, and fa
  const real=globalThis.fetch,calls:{url:string;init:RequestInit}[]=[];
  try{
   await withEnv(DEV,async()=>{
-   globalThis.fetch=(async(url:string,init:RequestInit)=>{calls.push({url,init});return new Response(JSON.stringify(reply("سلام هووش")),{status:200});}) as typeof fetch;
-   assert.equal(await transcribeVoice(new Uint8Array(1000),"audio/webm;codecs=opus"),"سلام هووش");
+   globalThis.fetch=(async(url:string,init:RequestInit)=>{calls.push({url,init});return new Response(JSON.stringify(reply("سلام قو")),{status:200});}) as typeof fetch;
+   assert.equal(await transcribeVoice(new Uint8Array(1000),"audio/webm;codecs=opus"),"سلام قو");
    assert.equal(calls.length,1);assert.ok(!calls[0].url.includes("key="),"never a key in the URL");
    assert.equal((calls[0].init.headers as Record<string,string>)["x-goog-api-key"],"test-key");
    globalThis.fetch=(async()=>new Response(JSON.stringify({error:{code:"too_many_requests"}}),{status:429})) as typeof fetch;

@@ -20,8 +20,16 @@ export type ResultReview={sayFa:string;fixEn:string};
 const turns=()=>((globalThis as {__whoushBeautifyTurns?:Map<string,string>}).__whoushBeautifyTurns??=new Map());
 const fixed=()=>((globalThis as {__whoushFixedTurns?:Set<string>}).__whoushFixedTurns??=new Set());
 /** A «زیباسازی» turn and its source photo (media id). In memory, like the other turn stores. */
-export function rememberBeautifyTurn(turnId:string,sourceId:string){const m=turns();m.set(turnId,sourceId);if(m.size>500)m.delete(m.keys().next().value!);}
+export function rememberBeautifyTurn(turnId:string,sourceId:string,
+ /** It asks for more than light and colour (the face, skin, grooming, camera…): a result with only a new grade is then not a result (lib/unchanged-check.ts). */structural=false,
+ /** A step of the package before the last: its picture goes on to the next step, so it gets no self-check of its own. */intermediate=false){
+ const m=turns();m.set(turnId,sourceId);if(m.size>500)m.delete(m.keys().next().value!);
+ for(const [set,on] of [[structuralTurns(),structural],[intermediateTurns(),intermediate]] as const){if(on)set.add(turnId);else set.delete(turnId);if(set.size>500)set.delete(set.values().next().value!);}}
 export const beautifySourceOf=(turnId:string)=>turns().get(turnId);
+const structuralTurns=()=>((globalThis as {__whoushBeautifyStructural?:Set<string>}).__whoushBeautifyStructural??=new Set());
+export const beautifyIsStructural=(turnId:string)=>structuralTurns().has(turnId);
+const intermediateTurns=()=>((globalThis as {__whoushBeautifyIntermediate?:Set<string>}).__whoushBeautifyIntermediate??=new Set());
+export const beautifyIsIntermediate=(turnId:string)=>intermediateTurns().has(turnId);
 /** A turn made by «اصلاحش کن»: its result gets its verdict line but never another fix offer. */
 export function rememberFixedTurn(turnId:string){const s=fixed();s.add(turnId);if(s.size>500)s.delete(s.values().next().value!);}
 // Persian text (a brand word such as Instagram may be in it: more Persian than Latin letters), no markup, passing the text checks.
@@ -29,13 +37,18 @@ const clean=(t:string,max=160)=>{const s=t.trim().slice(0,max),fa=(s.match(/[؀-
  return s&&fa>la&&!/[<>{}]|https?:/.test(s)&&evaluatePlanTextSafety(s).decision==="allow"?s:"";};
 const cleanEn=(t:string)=>{const s=t.trim().slice(0,400);return s&&!/[<>{}]|https?:/.test(s)&&evaluatePlanTextSafety(s).decision==="allow"?s:"";};
 const review=(sayFa:string,fixEn:string,turnId:string):ResultReview|undefined=>{
- if(fixed().has(turnId))return undefined;const say=clean(sayFa,200),fix=cleanEn(fixEn);return say&&fix?{sayFa:say,fixEn:fix}:undefined;};
+ if(fixed().has(turnId))return undefined;const say=clean(sayFa,200),fix=cleanEn(fixEn);
+ // Why a suggestion was left out, in development only (codes and lengths, never the words).
+ if((!say||!fix)&&devLiveTest().enabled)console.info("[whoush dev-live] review dropped: say",sayFa.trim()?(say?"ok":"rejected"):"empty","len",sayFa.length,"fix",fixEn.trim()?(fix?"ok":"rejected"):"empty","len",fixEn.length);
+ return say&&fix?{sayFa:say,fixEn:fix}:undefined;};
 /** Why a check could not run, in development only (the error's kind and message; never the prompt or the photo). */
 const devWhy=(what:string,e:unknown)=>{if(devLiveTest().enabled)console.info("[whoush dev-live] "+what+" failed:",e instanceof Error?e.name+": "+e.message.slice(0,200):"error");};
 const firstImage=(outputs:readonly {kind:string;url:string}[])=>outputs.find(o=>o.kind==="image"&&o.url.startsWith(MEDIA_ROUTE));
 
 /** The self-check of a finished «زیباسازی» image (its verdict, and what to fix when not ready), or undefined (another kind of turn, or no check). */
 export async function beautyVerdictFor(turnId:string,outputs:readonly {kind:string;url:string}[],deps:{check?:typeof checkShareReady}={}):Promise<{verdict:BeautyVerdict;review?:ResultReview}|undefined>{
+ // A step before the last: no verdict; the next step works on this picture.
+ if(intermediateTurns().has(turnId))return undefined;
  const sourceId=turns().get(turnId),out=firstImage(outputs);
  if(devLiveTest().enabled)console.info("[whoush dev-live] share check for turn: source",Boolean(sourceId),"image",Boolean(out));
  if(!sourceId||!out)return undefined;

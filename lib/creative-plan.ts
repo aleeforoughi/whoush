@@ -33,7 +33,8 @@ export const AttachmentSchema=z.object({
   /** The exact selection (a PNG in base64, white = selected): the result is locked to it (lib/region-restore.ts lockToSelection). Never sent to a model. */
   mask:z.string().max(800_000).regex(/^[A-Za-z0-9+/]+=*$/).optional()}).strict().optional(),
  /** «Beautify it» (lib/beautify.ts): this photo becomes an editorial portrait of the same person, with these parts. */
- beautify:z.object({parts:z.array(z.enum(BEAUTIFY_PARTS)).min(1).max(BEAUTIFY_PARTS.length)}).strict().optional(),
+ beautify:z.object({parts:z.array(z.enum(BEAUTIFY_PARTS)).min(1).max(BEAUTIFY_PARTS.length),
+  /** One step of the «زیباسازی» package (lib/beautify.ts BEAUTIFY_STEPS). */step:z.object({n:z.number().int().min(1).max(3),of:z.number().int().min(1).max(3)}).strict().refine(s=>s.n<=s.of).optional()}).strict().optional(),
  /** «زیباسازی عکس» from «+»: answer with the «زیباسازی» card for this photo. */
  beautifyAsk:z.literal(true).optional()
 }).strict().superRefine((a,ctx)=>{
@@ -298,7 +299,7 @@ export function fromWirePlan(wire:unknown):unknown{
  return wire;
 }
 /** Whitelisted customer projection; never carries skills, tier, model/provider, usage or mediaPrompt. */
-/** `labelFa` is the role label; `roleSource` says whether the user chose the role or Whoush inferred it. The UI adds the «انتخاب هووش» suffix for `inferred`. */
+/** `labelFa` is the role label; `roleSource` says whether the user chose the role or Whoush inferred it. The UI adds the «انتخاب قو» suffix for `inferred`. */
 export type PublicReference={tag:string;kind:AttachmentKind;role:AttachmentRole;roleSource:RoleSource;labelFa:string};
 export type PublicCreativePlan=Pick<CreativePlan,"intentSummaryFa"|"mediaKind"|"hardConstraints"|"softPreferences"|"camera"|"shot"|"staging"|"continuity"|"speech"|"qaChecklist"|"clarifyingQuestionFa">&{
  identityLock?:Pick<NonNullable<CreativePlan["identityLock"]>,"characterId"|"providedAngles"|"lockedAttributes"|"allowedChanges">;realism:{mode:CreativePlan["realism"]["mode"]};

@@ -1,6 +1,6 @@
 "use client";
 /**
- * While a picture is being made (owner, 2026-11-08): hovering the waiting card grows it to a 3:4 frame and starts a tiny lo-fi highway game, all in blue.
+ * While a picture is being made (owner, 2026-11-08): hovering the waiting card grows it to a square (1:1, owner 2026-11-08: 3:4 was too tall) and starts a tiny lo-fi highway game, all in blue.
  * Seen from above, the filled race car follows the cursor from lane to lane, smoothly, through traffic drawn as outlines; flashing white outlines can be shot
  * with a click. It starts slow and gets faster. The percentage shrinks to the top-right corner; leaving the card slows the game to a stop, the frame
  * goes back to its size and the percentage returns to the centre. Whoush's own game: drawn here, no borrowed art or sound. On a phone (owner,
@@ -38,7 +38,7 @@ function HighwayGame({active,steer,shots}:{active:boolean;steer:React.RefObject<
    const old=st.current;if(old&&Math.abs(old.h-h)>0.01){const k=h/old.h;for(const car of old.cars)car.y*=k;old.h=h;}};
   size();
   st.current??={x:UNITS*0.625,tx:UNITS*0.625,tilt:0,speed:0,played:0,dash:0,cars:[],bullets:[],sparks:[],spawn:0.6,crash:0,cool:0,t:0,w:UNITS,h:c.getBoundingClientRect().height/unit||UNITS*0.75};
-  const laneW=UNITS/LANES,cw=Math.round(laneW*0.46),ch=Math.round(cw*1.8),laneX=(lane:number)=>lane*laneW+(laneW-cw)/2;
+  const laneW=UNITS/LANES,cw=Math.round(laneW*0.38),ch=Math.round(cw*1.8),laneX=(lane:number)=>lane*laneW+(laneW-cw)/2;
   // Room under the car for the guide line: at least 52 screen pixels, whatever the card's size.
   const playerY=()=>st.current!.h-ch-Math.max(BOTTOM_ROOM,52/unit);
   const burst=(x:number,y:number,white:boolean,n=16)=>{for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=18+Math.random()*40;st.current!.sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:0.45+Math.random()*0.35,white});}};
@@ -115,7 +115,7 @@ function HighwayGame({active,steer,shots}:{active:boolean;steer:React.RefObject<
 }
 
 /**
- * The waiting card's picture area: 16:9 with the percentage and status in the centre; hovered (or tapped on a touch screen), a 3:4 frame with the game,
+ * The waiting card's picture area: 16:9 with the percentage and status in the centre; hovered (or in view on a phone), a square frame with the game,
  * the percentage small in the top-right corner and the guide at the bottom centre.
  */
 export function WaitingStage({status,percent,children}:{status:string;percent:number;/** The usual waiting look (the sweep and ring), shown when not playing. */children?:React.ReactNode}){
@@ -133,16 +133,28 @@ export function WaitingStage({status,percent,children}:{status:string;percent:nu
  useEffect(()=>{if(!play||touch)return;const t=window.setTimeout(()=>{const el=box.current,form=document.getElementById("whoush-prompt")?.closest("form"),sc=el?.closest(".overflow-y-auto");
   if(!el||!sc)return;const over=el.getBoundingClientRect().bottom-(form?.getBoundingClientRect().top??window.innerHeight)+12;
   if(over>0)sc.scrollBy({top:over,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});},520);return ()=>window.clearTimeout(t);},[play,touch]);
- const height=width?Math.round(play?Math.min(width*4/3,maxH):width*9/16):undefined;
+ const height=width?Math.round(play?Math.min(width,maxH):width*9/16):undefined;
+ // Playing with the mouse (owner, 2026-11-08: "it stops when the mouse goes past the left or right edge"): the game follows the mouse anywhere
+ // across the window, the car staying in the outer lane, and stops only when the mouse goes clearly above or below the card, or leaves the window.
+ useEffect(()=>{
+  if(!play||touch)return;
+  const move=(e:PointerEvent)=>{if(e.pointerType!=="mouse")return;const r=box.current?.getBoundingClientRect();if(!r)return;
+   if(e.clientY<r.top-32||e.clientY>r.bottom+32){steer.current=null;setPlay(false);return;}
+   steer.current=Math.max(0,Math.min(0.999,(e.clientX-r.left)/r.width));};
+  const out=(e:MouseEvent)=>{if(!e.relatedTarget){steer.current=null;setPlay(false);}};
+  const away=()=>{steer.current=null;setPlay(false);};
+  window.addEventListener("pointermove",move);document.addEventListener("mouseout",out);window.addEventListener("blur",away);
+  return ()=>{window.removeEventListener("pointermove",move);document.removeEventListener("mouseout",out);window.removeEventListener("blur",away);};
+ },[play,touch]);
  const track=(e:React.PointerEvent)=>{if(e.pointerType!=="mouse")return;const r=box.current!.getBoundingClientRect();steer.current=Math.max(0,Math.min(0.999,(e.clientX-r.left)/r.width));};
  // A swipe left or right moves the car one lane (from where it is), once per swipe.
  const swipe=useRef<{x:number;y:number;done:boolean}|null>(null);
  const laneBy=(d:number)=>{const lane=Math.max(0,Math.min(3,Math.floor((steer.current??0.625)*4)+d));steer.current=(lane+0.5)/4;};
- const corner:CSSProperties={left:"calc(100% - 0.75rem)",top:"0.75rem",transform:"translate(-100%,0) scale(0.55)",transformOrigin:"100% 0"};
+ // The corner: the number small, with even room from the top and the side (owner, 2026-11-08: "nice, appealing spacing").
+ const corner:CSSProperties={left:"calc(100% - 1rem)",top:"1rem",transform:"translate(-100%,0) scale(0.5)",transformOrigin:"100% 0"};
  const centre:CSSProperties={left:"50%",top:"50%",transform:"translate(-50%,-75%) scale(1)",transformOrigin:"50% 50%"};
  return <div ref={box} data-playing={play||undefined}
   onPointerEnter={e=>{if(e.pointerType==="mouse"){track(e);setPlay(true);}}}
-  onPointerLeave={e=>{if(e.pointerType==="mouse"){steer.current=null;setPlay(false);}}}
   onPointerMove={e=>{track(e);const w=swipe.current;if(e.pointerType==="mouse"||!w||w.done)return;const dx=e.clientX-w.x;
    if(Math.abs(dx)>28&&Math.abs(dx)>Math.abs(e.clientY-w.y)){w.done=true;laneBy(dx>0?1:-1);}}}
   onPointerDown={e=>{track(e);if(e.pointerType!=="mouse")swipe.current={x:e.clientX,y:e.clientY,done:false};if(play)shots.current++;}}
@@ -152,7 +164,7 @@ export function WaitingStage({status,percent,children}:{status:string;percent:nu
   <div aria-hidden="true" className={"absolute inset-0 transition-opacity duration-500 "+(play?"opacity-0":"opacity-100")}>{children}</div>
   <div aria-hidden="true" className={"absolute inset-0 transition-opacity duration-500 "+(play?"opacity-100":"opacity-0")}><HighwayGame active={play} steer={steer} shots={shots}/></div>
   <span role="progressbar" aria-label="پیشرفت تخمینی ساخت" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={"حدود "+fa(percent)+" درصد (تخمینی)"}
-   style={play?corner:centre} className="pointer-events-none absolute z-10 whitespace-nowrap type-heading-1 tabular-nums text-fg-primary [text-shadow:0_1px_6px_rgb(0_0_0/0.5)] transition-[left,top,transform] duration-500 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none">
+   style={play?corner:centre} className="pointer-events-none absolute z-10 whitespace-nowrap type-heading-1 leading-none tabular-nums text-fg-primary [text-shadow:0_1px_6px_rgb(0_0_0/0.5)] transition-[left,top,transform] duration-500 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none">
    {fa(percent)}٪
   </span>
   <span aria-live="polite" className={"pointer-events-none absolute inset-x-6 top-1/2 z-10 mt-3 line-clamp-2 text-center type-caption text-fg-secondary transition-opacity duration-300 "+(play?"opacity-0":"opacity-100")}>{status}</span>

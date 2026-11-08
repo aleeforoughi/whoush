@@ -83,20 +83,23 @@ bdi,
   --whoush-scrollbar-thumb: color-mix(in oklab, var(--color-fg-secondary) 45%, transparent);
   /* The icon on a mode-colored send button: white on the deep light-theme green, orange and blue; black on the bright dark-theme ones. */
   --whoush-on-tone: #fff;
-  /* The brand primary as text (the «با کیفیت» pill): primary itself in light; in dark #005bff on black is under 4.5:1, so a lighter mix of it. */
+  /* The brand primary as text (the «با کیفیت» pill): primary itself in light; in dark a lighter mix of it, for contrast on black. */
   --whoush-primary-ink: var(--primary);
+  /* Cards and chat bubbles (owner, 2026-11-08: in light mode they were too dark): a light, washed-out grey, still clearly a card on white. */
+  --whoush-card: color-mix(in oklab, var(--foreground) 5.5%, var(--background));
 }
-/* Cards and widgets in the chat (owner, 2026-11-08): no border, the same surface as the user's message bubbles (--secondary) so they read as one
+/* Cards and widgets in the chat (owner, 2026-11-08): no border, the same surface as the user's message bubbles (--whoush-card) so they read as one
    family, clearly lifted off the page in both themes. Badges on it take a lighter fill (darker in light mode) so they stand out from it. Unlayered, so
    it wins over a component's own border and background utilities. */
-.whoush-widget { background-color: var(--secondary); border-color: transparent; }
-.whoush-widget [data-slot="badge"] { background-color: color-mix(in oklab, var(--foreground) 16%, var(--secondary)); border-color: transparent; }
+.whoush-widget { background-color: var(--whoush-card); border-color: transparent; }
+.whoush-widget [data-slot="badge"] { background-color: color-mix(in oklab, var(--foreground) 16%, var(--whoush-card)); border-color: transparent; }
 /* A grey (secondary) button on a card (owner, 2026-11-08: it blended into the card, which has the same colour, and had no visible hover): a lighter shade
    of the card so it stands out, and a clearly stronger one on hover and press. */
-.whoush-widget [data-slot="button"][data-variant="secondary"] { background-color: color-mix(in oklab, var(--foreground) 12%, var(--secondary)); }
-.whoush-widget [data-slot="button"][data-variant="secondary"]:not(:disabled):hover { background-color: color-mix(in oklab, var(--foreground) 20%, var(--secondary)); }
-.whoush-widget [data-slot="button"][data-variant="secondary"]:not(:disabled):active { background-color: color-mix(in oklab, var(--foreground) 26%, var(--secondary)); }
+.whoush-widget [data-slot="button"][data-variant="secondary"] { background-color: color-mix(in oklab, var(--foreground) 12%, var(--whoush-card)); }
+.whoush-widget [data-slot="button"][data-variant="secondary"]:not(:disabled):hover { background-color: color-mix(in oklab, var(--foreground) 20%, var(--whoush-card)); }
+.whoush-widget [data-slot="button"][data-variant="secondary"]:not(:disabled):active { background-color: color-mix(in oklab, var(--foreground) 26%, var(--whoush-card)); }
 .dark {
+  --whoush-card: var(--secondary);
   --whoush-on-tone: #000;
   --whoush-primary-ink: color-mix(in oklab, var(--primary) 70%, white);
 }

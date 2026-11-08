@@ -18,6 +18,8 @@ const PARTS=/(\s*[·:،؛]\s*|(?<=[.!؟?])\s+|\n)/;
 const LETTERS:Record<string,string>={"ا":"a","آ":"a","أ":"a","إ":"e","ب":"b","پ":"p","ت":"t","ث":"s","ج":"j","چ":"ch","ح":"h","خ":"kh","د":"d","ذ":"z","ر":"r","ز":"z","ژ":"j",
  "س":"s","ش":"sh","ص":"s","ض":"z","ط":"t","ظ":"z","ع":"'","غ":"gh","ف":"f","ق":"gh","ک":"k","ك":"k","گ":"g","ل":"l","م":"m","ن":"n","و":"v","ه":"h","ة":"h","ی":"i","ي":"i","ى":"i","ئ":"'","ء":"'","ؤ":"o","ۀ":"eh","ٔ":"ye"};
 function transliterateWord(w:string):string{
+ // The brand (owner, 2026-11-08): «قو» is always «Qooe», never spelled out letter by letter.
+ if(w==="قو")return "Qooe";
  let out="";
  for(let i=0;i<w.length;i++){
   const c=w[i],prev=w[i-1],next=w[i+1];

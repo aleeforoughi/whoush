@@ -5,7 +5,7 @@ import {Icon} from "@aleeforoughi/feather-react";
 import type {GenerationProposal,ProposalResearch} from "@/lib/types";
 import {fa} from "@/lib/format";
 
-export const RESEARCH_TITLE_FA="تحقیق هووش";
+export const RESEARCH_TITLE_FA="تحقیق قو";
 const SOURCE_FA={wikimedia:"ویکی‌مدیا",openverse:"اوپن‌ورس"} as const;
 
 /** A report card that folds to its title and a one-line summary, and opens for the details. */

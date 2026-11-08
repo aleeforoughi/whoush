@@ -34,11 +34,11 @@ test("all 25 skills are reachable from table-driven contexts",()=>{
   ["whoush_voice",base],["persian_colloquial",base],["finglish_writing",{prompt:"salam, ye aks az shab mikham",kind:"image"}],
   ["makeup_artist",{prompt:"آرایش ملایم با رژ لب نود",kind:"image"}],["beauty_retoucher",{prompt:"روتوش طبیعی پوست",kind:"image"}],["anatomy_specialist",{prompt:"کمر لاغرتر",kind:"image"}],
   ["beauty_fashion",{prompt:"عکس بیوتی",kind:"image"}],["fashion_trends",{prompt:"لباس ترند پاییز",kind:"image"}],["wardrobe_stylist",{prompt:"یه مانتو شیک",kind:"image"}],
-  ["hairstylist",{prompt:"مدل مو فر",kind:"image"}],["model_director",{prompt:"ژست مدلینگ",kind:"image"}],["body_language",{prompt:"زبان بدن با اعتماد به نفس",kind:"image"}],
+  ["hairstylist",{prompt:"مدل مو فر",kind:"image"}],["model_director",{prompt:"ژست مدلینگ",kind:"image"}],["vogue",{prompt:"یه پرتره برای کاور مجله ووگ",kind:"image"}],["body_language",{prompt:"زبان بدن با اعتماد به نفس",kind:"image"}],
   ["marketing_psychologist",{prompt:"عکس تبلیغاتی برای برند",kind:"image"}],["social_media_marketing",{prompt:"کاور ریلز اینستاگرام",kind:"image"}],["influencer_marketing",{prompt:"پست اینفلوئنسر با محصول",kind:"image"}],
   ["tiktok_viral",{prompt:"یه ویدیو برای تیک تاک",kind:"video"}],["instagram_viral",{prompt:"کاور ریلز اینستاگرام",kind:"image"}]
  ];
- assert.equal(Object.keys(SKILLS).length,39);
+ assert.equal(Object.keys(SKILLS).length,40);
  assert.deepEqual(new Set(table.map(t=>t[0])),new Set(Object.keys(SKILLS)));
  for(const [id,ctx] of table)assert.ok(resolveCreativeSkills(ctx).includes(id),id);
 });
@@ -657,7 +657,7 @@ test("roles: voice_clone needs consent at the route (400) and is never supported
  assert.equal((await post(att("audio",{role:"voice_clone"}))).status,400);
  assert.equal((await post(att("audio",{role:"voice_clone",consent:false}))).status,400);
  assert.equal((await post(att("audio",{role:"music",consent:true}))).status,400,"consent belongs to voice_clone only");
- const MESSAGE="کلون صدا در هووش پشتیبانی نمی‌شود؛ هووش فقط تصویر و ویدیو می‌سازد و تولید یا شبیه‌سازی صدا ممکن نیست.";
+ const MESSAGE="کلون صدا در قو پشتیبانی نمی‌شود؛ قو فقط تصویر و ویدیو می‌سازد و تولید یا شبیه‌سازی صدا ممکن نیست.";
  const ok=att("audio",{role:"voice_clone",consent:true});
  const r=unsupported(await orchestrateCreativeTurn({text:LAKE,attachments:[ok]}));
  assert.equal(r.message,MESSAGE);assert.equal(last().fallbackReason,"voice_clone_unsupported");assert.equal(last().turnId,r.turnId);
@@ -723,7 +723,7 @@ test("inferred roles: general is a loose reference with its own Persian constrai
  assert.ok(!aud.plan.softPreferences.concat(aud.plan.hardConstraints).some(x=>x.includes("کلون")));
  for(const text of ["clone this voice #صدا-۱","کلون صدا #صدا-۱"]){
   const res=await orchestrateCreativeTurn({text,attachments:[noRole("audio")]});assert.equal(res.status,"unsupported");
-  assert.notEqual(last().attachments?.[0].role,"voice_clone");assert.ok(!(res as {message?:string}).message?.includes("کلون صدا در هووش"),"no voice clone refusal without an explicit voice_clone role");
+  assert.notEqual(last().attachments?.[0].role,"voice_clone");assert.ok(!(res as {message?:string}).message?.includes("کلون صدا در قو"),"no voice clone refusal without an explicit voice_clone role");
  }
  assertNoLeak(JSON.stringify([img,vid,aud]),"general");
 });
@@ -821,7 +821,7 @@ test("curated roles: continue makes a video that continues from the last frame",
 });
 test("curated roles: outfit, hairstyle and makeup add their constraints, count as reference images and get no model suggestion",async()=>{
  const want:Array<[string,string,string,string[]]>=[
-  ["outfit","پوشاک","پوشاک #تصویر-۱ (طرح، رنگ، جنس و برش) روی سوژه اعمال می‌شود؛ چهره و بدن مدلِ عکس مرجع کپی نمی‌شود",["پوشش مطابق سیاست محتوای هووش، پوشیده و غیرتحریک‌آمیز"]],
+  ["outfit","پوشاک","پوشاک #تصویر-۱ (طرح، رنگ، جنس و برش) روی سوژه اعمال می‌شود؛ چهره و بدن مدلِ عکس مرجع کپی نمی‌شود",["پوشش مطابق سیاست محتوای قو، پوشیده و غیرتحریک‌آمیز"]],
   ["hairstyle","پیرایش و آرایش","مدل مو، فرم ریش و سبیل و آرایش #تصویر-۱ (هر کدام که در عکس هست) اعمال می‌شود؛ چهره، رنگ پوست و هویت سوژه تغییر نمی‌کند",[]],
   ["makeup","آرایش","آرایش #تصویر-۱ (رنگ‌ها و شدت) اعمال می‌شود؛ بافت طبیعی پوست حفظ می‌شود و پوست پلاستیکی یا صاف‌شده نمی‌شود",[]]
  ];

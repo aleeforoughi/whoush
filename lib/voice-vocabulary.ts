@@ -8,7 +8,7 @@
  */
 export const VOICE_VOCABULARY_VERSION="2026-11-06.1";
 
-const BRAND=["Whoush","هووش"];
+const BRAND=["Qooe","قو"];
 const MODELS=[
  "Nano Banana","نانو بنانا","Seedream","سیدریم","Seedance","سیدنس","Kling","کلینگ","Soul","سول","Intone","اینتون","Genjutsu","گنجوتسو"
 ];

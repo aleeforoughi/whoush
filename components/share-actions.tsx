@@ -106,7 +106,7 @@ export function ShareActions({file,compact=false,reason,overlay=false,instagram=
  const body:ReactNode=<>
   <DialogHeader>
    <DialogTitle>اشتراک‌گذاری در اینستاگرام</DialogTitle>
-   <DialogDescription>هووش چیزی را از طرف تو منتشر نمی‌کند: فایل را خودت دانلود می‌کنی یا از منوی اشتراک‌گذاری دستگاه می‌فرستی. <bdi>{tag}</bdi></DialogDescription>
+   <DialogDescription>قو چیزی را از طرف تو منتشر نمی‌کند: فایل را خودت دانلود می‌کنی یا از منوی اشتراک‌گذاری دستگاه می‌فرستی. <bdi>{tag}</bdi></DialogDescription>
   </DialogHeader>
   <DialogBody>
    <p className="type-body-sm text-fg-primary">{fit.noteFa}</p>

@@ -14,7 +14,7 @@ import {ResearchReport,ReviewNote} from "@/components/research-report";
 import {WIDGET_BUTTON,WidgetActions,WidgetHeader} from "@/components/widget";
 
 export const GENERATE_FA="بسازش",GENERATE_WITH_REFS_FA="با این مرجع‌ها بسازش",DRAFT_FA="اول پیش‌نویس ارزون",FRAMES_DRAFT_FA="اول پیش‌نمایش فریم‌ها",SKIP_DRAFT_FA="بدون پیش‌نویس بساز",VIDEO_NOW_FA="حالا ویدیو رو بساز",DEMO_NOTE_FA="نسخهٔ نمایشی: نه پولی کسر می‌شود و نه رسانهٔ واقعی ساخته می‌شود.";
-const RECOMMENDED_FA="پیشنهاد هووش",ALTERNATE_FA="جایگزین";
+const RECOMMENDED_FA="پیشنهاد قو",ALTERNATE_FA="جایگزین";
 /** Latin model names keep their own direction inside Persian text. */
 const ModelName=({name}:{name:string})=><bdi dir="ltr">{name}</bdi>;
 
@@ -31,7 +31,7 @@ function Head({kind,tag,onMention,demo}:{kind:"image"|"video";tag?:string;onMent
  * alternates marked «جایگزین», each with its fixed Neurons), its settings, its notes, then a full-width bar at its very bottom: [✦ بسازش] on the right, its cost
  * («۱۰ نورون») on the left. Tapping the tag mentions it in the chat to ask for changes.
  */
-export function ProposalCard({embedded,proposal,tag,adjusted,selected,onSelect,aspect,autoAspect,onAspect,sound,onSound,busy,onApprove,onMention,excludedReferences,onToggleReference,onDraft,drafted}:{proposal:AgentProposal;tag?:string;
+export function ProposalCard({priceTimes,embedded,proposal,tag,adjusted,selected,onSelect,aspect,autoAspect,onAspect,sound,onSound,busy,onApprove,onMention,excludedReferences,onToggleReference,onDraft,drafted}:{proposal:AgentProposal;tag?:string;
  /** Inside a change widget: no card or title of its own (the widget has them); its settings and «بسازش» at the widget's bottom. */embedded?:boolean;
  /** Video: sound on or off (owner, 2026-11-08), shown only when the chosen model makes checked sound. */sound?:boolean;onSound?:(on:boolean)=>void;
  /** The scene was arranged in «بوم»: «بساز» builds exactly that scene. */adjusted?:boolean;selected:string;onSelect:(id:string)=>void;
@@ -39,10 +39,11 @@ export function ProposalCard({embedded,proposal,tag,adjusted,selected,onSelect,a
  /** Whoush's own ratio (from the brief or «بوم»): «اتوماتیک» is selected while the user has not picked one; picking it again (null) goes back to it. */autoAspect?:string;
  onAspect?:(r:string|null)=>void;
  busy:boolean;onApprove:()=>void;onMention?:()=>void;
+ /** The «زیباسازی» package (owner, 2026-11-08): the price shown is for all its generations, as one price. */priceTimes?:number;
  /** Research references the user removed from the package, and the toggle (remove or restore). */excludedReferences?:ReadonlySet<string>;onToggleReference?:(id:string)=>void;
  /** Video: make the cheap opening-frame draft first (the default), and whether it has been made. */onDraft?:()=>void;drafted?:boolean}){
  const chosen=proposal.suggestions.find(s=>s.modelId===selected);
- const price=chosen?.neurons??proposal.fixedNeurons;
+ const times=priceTimes&&priceTimes>1?priceTimes:1,price=(chosen?.neurons??proposal.fixedNeurons)*times;
  const ordered=[...proposal.suggestions].sort((a,b)=>Number(b.modelId===proposal.recommendedModelId)-Number(a.modelId===proposal.recommendedModelId));
  // The model menu lists families («Seedance 2.5»); a family's versions (resolution, duration) are settings below it. Each version is its own priced SKU.
  const familyOf=(n:string)=>n.split(" · ")[0].trim();
@@ -71,7 +72,7 @@ export function ProposalCard({embedded,proposal,tag,adjusted,selected,onSelect,a
     <SelectTrigger size="sm" aria-label="مدل تولید" className="w-full"><span className="text-fg-secondary">مدل</span><SelectValue/></SelectTrigger>
     <SelectContent>{heads.map(s=><SelectItem key={s.modelId} value={s.modelId}>
      <span className="flex min-w-0 flex-col">
-      <span className="flex items-center gap-2"><ModelName name={familyOf(s.name)}/><span className="type-caption text-fg-secondary">{familyOf(s.name)===familyOf(ordered.find(x=>x.modelId===proposal.recommendedModelId)?.name??"")?RECOMMENDED_FA:ALTERNATE_FA}، {fa(s.neurons)} نورون</span></span>
+      <span className="flex items-center gap-2"><ModelName name={familyOf(s.name)}/><span className="type-caption text-fg-secondary">{familyOf(s.name)===familyOf(ordered.find(x=>x.modelId===proposal.recommendedModelId)?.name??"")?RECOMMENDED_FA:ALTERNATE_FA}، {fa(s.neurons*times)} نورون</span></span>
       {s.reason&&<span className="type-caption text-fg-secondary">{s.reason}</span>}
      </span>
     </SelectItem>)}</SelectContent>
@@ -150,7 +151,7 @@ export function PastProposalCard({embedded,snapshot,onMention,adjusted,onBuildSc
    <span>مدل: <span className="text-fg-primary"><ModelName name={snapshot.modelName}/></span></span>
    <span className="type-label text-fg-primary">{fa(snapshot.neurons)} نورون</span>
   </p>
-  <p role="note" className="type-caption text-fg-secondary">{adjusted?"صحنهٔ «بوم» تغییر کرده؛ هووش با همین صحنه یه پرامپت و قیمت تازه می‌ده.":PAST_PROPOSAL_FA}</p>
+  <p role="note" className="type-caption text-fg-secondary">{adjusted?"صحنهٔ «بوم» تغییر کرده؛ قو با همین صحنه یه پرامپت و قیمت تازه می‌ده.":PAST_PROPOSAL_FA}</p>
   {adjusted&&onBuildScene&&<WidgetActions><Button type="button" onClick={onBuildScene} disabled={busy} className={WIDGET_BUTTON}><Icon icon={Box} aria-hidden="true"/>این صحنه رو بساز</Button></WidgetActions>}
  </Wrap>;
 }
@@ -163,7 +164,7 @@ export function PastProposalCard({embedded,snapshot,onMention,adjusted,onBuildSc
 const NO_MODEL_COPY:Record<UnsupportedReason|"unknown",{title:string;body:string}>={
  media_review:{title:"عکس‌هات هنوز بررسی ایمنی نمی‌شن",body:"ساخت با عکس یا ویدیوی خودت هنوز فعال نیست، چون بررسی ایمنی فایل‌ها هنوز آماده نیست. برنامه آماده‌ست؛ اگه بدون فایل‌ها بفرستی، فقط از روی توضیحت ساخته می‌شه."},
  no_model:{title:"مدل سازگاری پیدا نشد",body:"تا پیدا شدن مدل سازگار، قیمتی نمایش داده نمی‌شود و چیزی برای ساخت وجود ندارد."},
- voice_clone:{title:"ساخت صدا پشتیبانی نمی‌شه",body:"هووش فقط عکس و ویدیو می‌سازه و صدای کسی رو تقلید نمی‌کنه."},
+ voice_clone:{title:"ساخت صدا پشتیبانی نمی‌شه",body:"قو فقط عکس و ویدیو می‌سازه و صدای کسی رو تقلید نمی‌کنه."},
  unknown:{title:"مدل سازگاری پیدا نشد",body:"تا پیدا شدن مدل سازگار، قیمتی نمایش داده نمی‌شود و چیزی برای ساخت وجود ندارد."}
 };
 /** The card's title, also the chat's preview line. */

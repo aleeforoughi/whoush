@@ -112,7 +112,7 @@ export function PlanStory({plan,onStagingChange,focus,widget}:{plan:PublicCreati
   {references.length>0&&<Section icon={Paperclip} title="مراجع">
    {/* Newest first (owner, 2026-11-06), once each. */}
    <ul className="flex flex-wrap gap-2">{[...references].filter((r,i,all)=>all.findIndex(x=>x.tag===r.tag)===i).sort((a,b)=>Number(b.tag.replace(/\D/g,""))-Number(a.tag.replace(/\D/g,""))).map(r=><li key={r.tag} className="inline-flex h-7 items-center gap-1.5 rounded-control bg-surface-subtle px-2 type-caption text-fg-primary">
-    {plan.mainSubject===r.tag&&<Icon icon={Star} size={16} aria-hidden="true" className="size-3.5 shrink-0 fill-current text-primary"/>}<bdi className="type-label">{displayTag(r.tag)}</bdi><span className="text-fg-secondary">{r.labelFa}{r.roleSource==="inferred"&&" (انتخاب هووش)"}</span></li>)}</ul>
+    {plan.mainSubject===r.tag&&<Icon icon={Star} size={16} aria-hidden="true" className="size-3.5 shrink-0 fill-current text-primary"/>}<bdi className="type-label">{displayTag(r.tag)}</bdi><span className="text-fg-secondary">{r.labelFa}{r.roleSource==="inferred"&&" (انتخاب قو)"}</span></li>)}</ul>
   </Section>}
   {brush&&<Section icon={Brush} title="ادیت‌ها">
    <ul className="flex flex-col gap-1.5">{brush.flatMap(b=>b.regions.map(r=><li key={b.tag+"-"+r.n} className="flex items-start gap-2 type-body-sm text-fg-primary">
@@ -121,7 +121,7 @@ export function PlanStory({plan,onStagingChange,focus,widget}:{plan:PublicCreati
  </>;
  const details=<>
   {camera&&<Section icon={Camera} title="دوربین">
-   {lens&&<p className="type-caption text-primary">هووش لنز رو برای صحنه‌ای که چیدی دوباره انتخاب کرد.</p>}
+   {lens&&<p className="type-caption text-primary">قو لنز رو برای صحنه‌ای که چیدی دوباره انتخاب کرد.</p>}
    <ul className="flex flex-wrap gap-2">
     <Spec icon={Ruler} label="لنز">{fa(camera.focalLengthMm)} میلی‌متر</Spec>
     <Spec icon={Aperture} label="دیافراگم">{latin(camera.aperture)}</Spec>
@@ -153,7 +153,7 @@ export function PlanStory({plan,onStagingChange,focus,widget}:{plan:PublicCreati
    <ul className="list-disc ps-5 type-body-sm text-fg-primary marker:text-fg-secondary">{plan.hardConstraints.map((x,i)=><li key={i}>{text(x)}</li>)}</ul>
   </Section>}
   {more&&<div className="flex flex-col gap-5">
-   <p className="type-caption text-fg-secondary">این‌ها پیشنهاد کارگردانی هووش است، نه تنظیمات تأییدشدهٔ مدل.</p>
+   <p className="type-caption text-fg-secondary">این‌ها پیشنهاد کارگردانی قو است، نه تنظیمات تأییدشدهٔ مدل.</p>
    <Bullets title="ترجیحات" items={plan.softPreferences}/>
    {identityLock&&<>
     <Facts title="قفل هویت کاراکتر" rows={[["زاویه‌های مرجع",identityLock.providedAngles.map(a=>VIEW_TITLE[a]??a).join("، ")]]}/>
@@ -294,7 +294,7 @@ export function AgentQuestion({refs,refItems,onRefs,question,repeated,preparing,
  const done=references?references.angles.filter(a=>uploaded?.[a.id]).length:0;
  const edits=editCards??[];
  // Every widget has a clear title (owner, 2026-11-08): what it is for, then the content, then its actions at the bottom.
- const title=references?"عکس‌های لازم: "+references.titleFa:edits.length>1?"ادیت عکس‌ها":edits.length?"ادیت عکس":beautify?BEAUTIFY_NAME:refs?REFS_TITLE_FA:"سؤال هووش";
+ const title=references?"عکس‌های لازم: "+references.titleFa:edits.length>1?"ادیت عکس‌ها":edits.length?"ادیت عکس":beautify?BEAUTIFY_NAME:refs?REFS_TITLE_FA:"سؤال قو";
  return <div role={waiting?"status":undefined} className="whoush-widget flex w-full flex-col gap-4 rounded-card p-4">
   <WidgetHeader icon={references?ImagePlus:edits.length?Brush:beautify?WandSparkles:refs?ListChecks:CircleHelp} title={title} tone={waiting?"attention":"neutral"}>
    {edits.length===1?<TagBadge tag={edits[0].tag}/>:!edits.length&&beautify?<TagBadge tag={beautify.tag}/>:null}
@@ -310,7 +310,7 @@ export function AgentQuestion({refs,refItems,onRefs,question,repeated,preparing,
     {onUpload&&<Button type="button" size="sm" variant={uploaded?.[a.id]?"ghost":"secondary"} onClick={()=>onUpload(a)} disabled={!waiting}><Icon icon={uploaded?.[a.id]?RefreshCw:Upload} aria-hidden="true"/>{uploaded?.[a.id]?"عوض کن":"آپلود"}</Button>}
    </li>)}
   </ul>}
-  {references&&waiting&&onContinue&&<p className="type-caption text-fg-secondary">هووش خودش نقش عکس‌ها رو تعیین می‌کنه و به {references.titleFa} وصلشون می‌کنه.</p>}
+  {references&&waiting&&onContinue&&<p className="type-caption text-fg-secondary">قو خودش نقش عکس‌ها رو تعیین می‌کنه و به {references.titleFa} وصلشون می‌کنه.</p>}
   {/* One card per picture: its #, the picture the full width with the areas Whoush marked, their comments, then «بساز» and «ادیت» at the bottom. */}
   {edits.length>0&&<ul className="flex flex-col gap-4">{edits.map(c=><li key={c.tag} className="flex flex-col gap-2.5">
    {edits.length>1&&<TagBadge tag={c.tag}/>}

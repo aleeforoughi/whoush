@@ -20,4 +20,5 @@ export type JobView={state:string;messageFa:string;outputs?:{kind:"image"|"video
  tag?:string;
  /** Why a finished video is silent: its soundtrack failed the check and was removed (lib/audio-check.ts). */audioNoteFa?:string;
  /** «زیباسازی»'s self-check of the result: share-ready or not, the sentence, and the one fix (lib/beauty-check.ts). */beauty?:{shareReady:boolean;samePerson:boolean;verdictFa:string};
- /** What Whoush would still fix (lib/beauty-check.ts), in its own words; `reviewDone` once fixed or kept («همین خوبه»). */review?:{sayFa:string};reviewDone?:true};
+ /** What Whoush would still fix (lib/beauty-check.ts), in its own words; `reviewDone` once fixed or kept («همین خوبه»). */review?:{sayFa:string};reviewDone?:true;
+ /** The «زیباسازی» package this card runs, and its retouched picture (lib/projects.ts JobSnapshot). */pkg?:{steps:number;done:number};altOutputs?:{kind:"image"|"video";url:string}[]};

@@ -4,6 +4,7 @@
  * (the vision step in lib/reference-inspect.ts names the issues it sees, part by part), offers the card only when the user is trying to look better
  * (lib/orchestrator.ts), and writes one structured brief from the parts left on and the issues found. Pure: the studio shows it, the server writes it.
  */
+import {VOGUE_COVER_POSE_EN,coverPoseEn,lightLookEn,type LightLookId,type SharePoseId} from "./beauty-skills";
 import {normalizePersian} from "./safety";
 
 /** The package's name in the interface (owner, 2026-11-08: «زیباسازی» is «زیباسازی» in Persian). */
@@ -39,16 +40,18 @@ export function wantsBeautify(text:string):boolean{
 
 /** Each part as a professional instruction (on), and what stays when it is off. Every one slight and natural (owner, 2026-11-08). */
 const ON:Record<BeautifyPart,string>={
- camera:"CAMERA: undo the low/high angle and close wide lens that deform the face: a slight move to eye level, 85 mm look, a perspective warp of the face to its true shape. One camera for the whole frame: the background's horizon, lines and vanishing points match the new viewpoint, never a person on the old background. Head keeps its turn; level, centred; focus on the eyes, f/2.8.",
- pose:"POSE: keep the face's emotion, refined into a slight model gesture: eyes to the lens with a slight squinch, chin a touch forward and down, gentle tilt, relaxed angled shoulders; confident, never sexualised.",
- light:"LIGHT: soften harsh, top or back light; soft frontal fill on face and eyes, even flattering exposure, catchlights.",
- skin:"SKIN: even tone, no shine; acne, bumps, blemishes and irregular or enlarged pores polished away; tired under-eyes rested; natural fine pores and texture kept.",
- grooming:"GROOMING: hair cleanly brushed and styled, neat edges, no flyaways; thinning filled with the hairline unchanged. Beard freshly barber-trimmed to an even length; the upper cheeks above the beard line (stray stubble included) and the neck below the neckline clean-shaven and smooth, crisp lines; same style. Brows shaped.",
- shape:"FACE: within their features: less puffiness, a natural defined jawline; the nose visibly but naturally refined (a slimmer bridge, a neater, slightly lifted tip, in proportion with the face); lips even.",
- clothes:"CLOTHES: same garment, freshly laundered and steamed: no lint, hair or creases.",
- background:"BACKGROUND: the same place made presentable: clutter, mess, rubbish, cables and stray unwanted objects removed; layout, main objects, colours and light kept.",
+ camera:"CAMERA: undo the low/high angle and close wide lens that deform the face: the camera moves only UP or DOWN toward eye level, never left, right or around the head; 85 mm look, a perspective warp of the face to its true shape. One camera for the whole frame: the background's horizon, lines and vanishing points match the new viewpoint. Focus on the eyes, f/2.8.",
+ pose:VOGUE_COVER_POSE_EN,
+ light:"LIGHT: soften harsh, top or back light; soft frontal fill on face and eyes, even flattering exposure, small natural catchlights, iris colour unchanged.",
+ skin:"SKIN: clean, fresh, healthy skin, even tone, no shine; acne, bumps, blemishes, scars and irregular holes or enlarged pores polished away; tired under-eyes rested; soft, clean, fine pores and texture kept.",
+ grooming:"GROOMING, clearly visible at a glance: hair cleanly brushed and styled, neat edges, no flyaways; thinning filled, hairline unchanged. Beard freshly barber-trimmed, even; upper cheeks above the beard line (stray stubble included) and the neck below it clean-shaven and smooth, crisp lines; same style. Brows shaped. Makeup, if worn: fresh and clean, smudges, creases and patchiness fixed, neat edges, same look.",
+ shape:"FACE: within their features: less puffiness, a natural defined jawline; the nose visibly but naturally refined (a slimmer bridge, a neater, slightly lifted tip, in proportion); lips even.",
+ clothes:"CLOTHES: same garment, freshly laundered, steamed and lint-rolled: no lint, hairs, dust, pilling or creases; crisp and fresh.",
+ background:"BACKGROUND: the same place made presentable: clutter, mess, rubbish, cables and stray objects removed; layout, main objects, colours and light kept.",
  color:"COLOUR: natural pro grade in the photo's mood: balanced exposure and contrast, richer true colour, recovered highlights, lifted shadows."
 };
+/** The cover pose in a few words, for a brief that does every part at once (the package's step 3 gets the full direction). */
+const POSE_COMPACT="POSE: a Vogue cover model look: confident squinch, the smile in the eyes, relaxed defined jaw, shoulders angled about 20°, the head exactly as it is; never ID-like or sexualised.";
 const OFF:Record<BeautifyPart,string>={
  camera:"Camera: the same angle, lens and focus.",pose:"Posture and expression: exactly as in the photo.",light:"Light: the photo's own light.",
  skin:"Skin: as in the photo.",grooming:"Hair, beard and brows: as in the photo.",shape:"Face and features: exactly as in the photo.",
@@ -60,18 +63,37 @@ const OFF:Record<BeautifyPart,string>={
  * hairstyle and beard style are locked; each chosen part is a professional instruction with what was seen in this photo; every other part stays.
  * `minor` keeps it to the photo-craft parts, whatever was chosen.
  */
-export function beautifyPrompt(ref:string,parts:readonly BeautifyPart[],issues:readonly BeautifyIssue[]=[],minor=false):string{
+export function beautifyPrompt(ref:string,parts:readonly BeautifyPart[],issues:readonly BeautifyIssue[]=[],minor=false,
+ /** One step of the «زیباسازی» package (BEAUTIFY_STEPS): only its fixes now, the rest exactly as in this picture. */step?:{n:number;of:number},
+ /** The shareable pose the photo check picked for this person (lib/beauty-skills.ts SHARE_POSES). */poseIdea?:SharePoseId,
+ /** The light and colour look the photo check picked for this photo (lib/beauty-skills.ts LIGHT_LOOKS), when the light is being fixed. */look?:LightLookId):string{
  const on=new Set(parts.filter(p=>!minor||BEAUTIFY_PARTS_MINOR.includes(p)));
+ const lookEn=on.has("light")||on.has("color")?lightLookEn(look):undefined;
  // What was seen, in a few words per part (the brief stays within the plan's 3,000-character prompt).
  const short=(t:string)=>{const x=t.trim().replace(/[.;\s]+$/,"");if(x.length<=40)return x;const c=x.slice(0,40);return c.slice(0,Math.max(c.lastIndexOf(" "),20)).replace(/[,;\s]+$/,"");};
- const seen=(p:BeautifyPart)=>{const n=issues.filter(i=>i.part===p).map(i=>short(i.noteEn)).filter(Boolean);return n.length?" Seen: "+n.join("; ")+".":"";};
- return ["TASK: EDITORIAL BEAUTIFY of "+ref+": a pro photographer's and retoucher's version of this photo. Every fix below done fully and visibly, all natural.",
-  "GOAL: social-media ready, they proudly post it for likes. Ask before finishing: would I share it? Beautiful? Still them? All three yes.",
-  "MOOD: keep the vibe: same moment, setting and background in view, same daylight and colour mood, their own expression.",
+ const seenAt=(max:number)=>(p:BeautifyPart)=>{if(!max)return "";const n=issues.filter(i=>i.part===p).map(i=>short(i.noteEn).slice(0,max).replace(/[,;\s]+$/,"")).filter(Boolean);return n.length?" Seen: "+n.join("; ")+".":"";};
+ // The run the owner judged best (live, 2026-11-08, run 1): the limits first, then each fix. Pinning the exact head pose, keeping a selfie a selfie and
+ // keeping the same background made the model play safe and send the photo back almost unchanged (runs 2–4), so they are not in the brief.
+  const lines=(seen:(p:BeautifyPart)=>string,compact=false,lean=false)=>{const look=lean?undefined:lookEn;return ["TASK: EDITORIAL BEAUTIFY of "+ref+": a pro photographer's and retoucher's version of this photo. Every fix below done fully and visibly, all natural; an unchanged copy is a failure."+(step?" Step "+step.n+" of "+step.of+": only the fixes turned on below; everything else exactly as in this picture.":""),
+  ...(lean?[]:["GOAL: social-media ready: would I share it? Beautiful? Still them? All three yes."]),
+  look?"MOOD: same moment, setting, background and expression; the light and colour take the look below.":"MOOD: same moment, setting, background, daylight, colour mood and expression.",
   "KEEP: identity (bones, eye shape and colour, skin tone, marks, age), hairline, hairstyle, beard style, outfit, place.",
+  // Owner, 2026-11-08: the face changed angle; there is no other angle of this face to copy, so any turn makes it drift.
+  // Owner, 2026-11-08: "the face angle strictly the same; the camera can move, the face angle not: it prevents drift and looks more identical".
+  on.has("pose")?"FACE ANGLE: the head stays exactly as in this picture: same angle, tilt and place in the frame; only the expression, the shoulders below the neck and the hands change."
+   :"FACE ANGLE: the head keeps its exact turn and tilt as in the photo; only the camera may rise or lower; never rotate the head or show more of a side.",
+  // How the leading beauty apps stay natural (research, 2026-11-08: Meitu kept 97.7% face-recognition similarity; viral filters stay under ~10% per
+  // feature; lightening skin was FaceApp's 2017 failure): small changes toward their own proportions, never a template face.
+  ...(on.has("shape")||on.has("skin")||on.has("grooming")?["NATURAL LIMITS: shape changes under 10%, toward their own proportions; eyes barely larger; lips at most 10% fuller; same skin tone, never lighter; wrinkles softened; symmetry eased, never mirrored; makeup partial."]:[]),
   "NEVER GUESS: invent nothing hidden: no hidden side of the face or head, no teeth if the mouth is closed, no opening closed eyes.",
-  "REAL: a real photograph, never CGI, plastic or airbrushed skin: full detail and sharpness, every pore and fine texture kept, no pixelation, smearing or blur.",
-  ...BEAUTIFY_PARTS.map(p=>on.has(p)?ON[p]+seen(p):OFF[p])].join("\n");
+  "REAL: a real photo, never CGI, plastic or airbrushed: full sharpness, every fine texture kept, no smearing or pixelation.",
+  ...BEAUTIFY_PARTS.map(p=>on.has(p)?(p==="pose"?(compact?POSE_COMPACT:coverPoseEn(poseIdea)):p==="light"&&look?"LIGHT: relight in this look: "+look+"; soft flattering fill on the face and eyes, small natural catchlights, iris colour unchanged.":p==="color"&&look?"COLOUR: a pro grade in the same look, natural skin tones, recovered highlights and shadows.":ON[p])+seen(p):OFF[p])].join("\n");}
+ // Always within the plan's 3,000-character prompt: the photo check's findings are shortened, then left out, before any instruction is cut.
+ // Every part in one generation (not the package): the pose in its short form first, then shorter findings.
+ const tries:[number,boolean][]=[[40,false],[40,true],[24,true],[0,true]];
+ for(const [max,compact] of tries){const t=lines(seenAt(max),compact);if(t.length<=2990)return t;}
+ // Last resort, only for every part at once: no light look and no goal line, so every fix and limit still fits.
+ return lines(seenAt(0),true,true);
 }
 
 /** The user's request as sent from the card (it is their message in the chat): «#تصویر-۱ رو Beautify it کن: نور، رنگ…». */
@@ -88,6 +110,20 @@ export function startingParts(issues:readonly BeautifyIssue[],minor:boolean):Bea
  return BEAUTIFY_PARTS.filter(p=>allowed.includes(p)&&(!issues.length||need.has(p)));
 }
 
+/**
+ * The «زیباسازی» package (owner, 2026-11-08: one generation could not move the camera and keep everything else; done step by step on the last result,
+ * each step does one job well). 1: the camera and the light; 2: grooming and cleanup (skin, face, beard and hair, clothes, background); 3: the modelling
+ * gesture and pose. Only the steps with a part turned on are run; one part alone is one step.
+ */
+export const BEAUTIFY_STEPS=[
+ {id:"frame",titleFa:"زاویه و نور",parts:["camera","light","color"]},
+ {id:"groom",titleFa:"آراستگی صورت، مو، لباس و زمینه",parts:["skin","shape","grooming","clothes","background"]},
+ {id:"pose",titleFa:"ژست و حالت مدلینگ",parts:["pose"]}
+] as const satisfies readonly {id:string;titleFa:string;parts:readonly BeautifyPart[]}[];
+/** The chosen parts, split into the package's steps (in order, empty steps left out). */
+export function beautifySteps(parts:readonly BeautifyPart[]):{titleFa:string;parts:BeautifyPart[]}[]{
+ return BEAUTIFY_STEPS.map(s=>({titleFa:s.titleFa,parts:(s.parts as readonly BeautifyPart[]).filter(p=>parts.includes(p))})).filter(s=>s.parts.length>0);
+}
 /** «زیباسازی» offered on a photo: the parts the card starts with, the note under each (what the photo check saw), and the under-18 limit. */
 export type BeautifyOffer={tag:string;parts:BeautifyPart[];notes?:Partial<Record<BeautifyPart,string>>;minor?:true};
 export function beautifyOffer(tag:string,issues:readonly BeautifyIssue[],minor:boolean):BeautifyOffer{
@@ -106,7 +142,7 @@ export function parseBeautifyOffer(v:unknown):Omit<BeautifyOffer,"tag">|undefine
 export const BEAUTIFY_NO_PERSON_FA="توی این عکس آدمی ندیدم؛ «زیباسازی» برای عکس آدم‌هاست. بگو باهاش چی کار کنم.";
 export const BEAUTIFY_NO_PERSON_FINGLISH="Tooye in aks adami nadidam; \"Zibasazi\" baraye akse adamhast. Begoo bahash chi kar konam.";
 /** «زیباسازی عکس» in «+» (owner, 2026-11-08). */
-export const BEAUTIFY_MENU_FA={titleFa:"زیباسازی عکس",hintFa:"عکس یه آدم؛ هووش آماده‌ی انتشارش می‌کنه، طبیعی و شبیه خودش"} as const;
+export const BEAUTIFY_MENU_FA={titleFa:"زیباسازی عکس",hintFa:"عکس یه آدم؛ قو آماده‌ی انتشارش می‌کنه، طبیعی و شبیه خودش"} as const;
 export const BEAUTIFY_UPLOAD_FA="این عکس رو دیدم؛ قبل از هر کاری می‌تونم با «زیباسازی» آماده‌ی انتشارش کنم، طبیعی و با همون حس‌وحال.";
 
 /**
@@ -127,3 +163,55 @@ export function beautifySeenFa(notes:Partial<Record<BeautifyPart,string>>|undefi
  if(!g.length)return undefined;
  return "توی عکست دیدم "+(g.length===1?g[0]:g.slice(0,-1).join("، ")+" و "+g[g.length-1])+" جای بهتر شدن "+(g.length===1?"داره":"دارن")+".";
 }
+
+/**
+ * The same brief in another shape, for complex prompts (owner, 2026-11-08: test whether JSON or hybrid JSON prompting is more detail-oriented).
+ * "prose": the brief as written, one labelled line each. "json": every line a key, each instruction split into a checklist of items. "hybrid": the intent
+ * (task, goal, mood) and the realism line as plain sentences around a JSON spec of the rules and edits. Upper-case labels are edits or rules; a
+ * mixed-case label ("Camera: the same angle…") is a part left as it is. Nothing is added or dropped: only the shape changes.
+ */
+export type BriefFormat="prose"|"json"|"hybrid";
+export const BRIEF_FORMATS=["prose","json","hybrid"] as const satisfies readonly BriefFormat[];
+const INTENT=new Set(["task","goal","mood"]),RULES=new Set(["keep","face_angle","natural_limits","never_guess"]);
+const items=(v:string)=>v.split(/;\s+|\.\s+(?=[A-Z(])/).map(x=>x.trim().replace(/\.$/,"")).filter(Boolean);
+export function formatBrief(brief:string,format:BriefFormat):string{
+ if(format==="prose")return brief;
+ const intent:Record<string,string>={},rules:Record<string,string[]>={},edits:Record<string,string[]>={},unchanged:Record<string,string>={};let real="";
+ for(const line of brief.split("\n")){
+  const m=/^([A-Za-z][A-Za-z ]*?)(?:, ([^:]+))?: (.*)$/.exec(line.trim());if(!m)continue;
+  const key=m[1].toLowerCase().replace(/ /g,"_"),value=m[3],upper=m[1]===m[1].toUpperCase();
+  if(key==="real")real=value;
+  else if(INTENT.has(key))intent[key]=value;
+  else if(RULES.has(key))rules[key]=items(value);
+  else if(upper)edits[m[2]?key+" ("+m[2]+")":key]=items(value);
+  else unchanged[key]=value.replace(/\.$/,"");
+ }
+ const spec={...rules,...(Object.keys(unchanged).length?{unchanged}:{}),edits};
+ const json=(o:Record<string,unknown>)=>"{\n"+Object.entries(o).map(([k,v])=>" "+JSON.stringify(k)+": "+JSON.stringify(v)).join(",\n")+"\n}";
+ if(format==="json")return json({...intent,...spec,real:items(real)});
+ return [intent.task,intent.goal&&"Goal: "+intent.goal,intent.mood&&"Mood: "+intent.mood,"Follow this spec exactly; every item under \"edits\" must be visible in the result:",json(spec),real&&real.charAt(0).toUpperCase()+real.slice(1)].filter(Boolean).join("\n");
+}
+
+/**
+ * Which shape each step's brief is sent in, chosen by live results like the media models are (owner, 2026-11-08: "use JSON vs Hybrid vs Regular when it
+ * outperforms in each step, same as AI models"). Measured on Nano Banana Pro, one run per shape per step, the same source photo each time
+ * (test-reports/beautify-live/case2-step*.jpg, format-ab*.jpg):
+ * - frame (camera, light, colour): JSON. Prose and hybrid changed the iris colour (a blue and an amber glow); JSON kept the eyes and the face.
+ * - groom (skin, shape, grooming, clothes, background): prose, in both photos tested. JSON and hybrid slimmed the face and redrew brows; hybrid also
+ *   lightened the skin and, on the other photo, moved a hairline.
+ * - pose: JSON. Prose turned the head toward the lens (against the face-angle lock); JSON kept the tilt with the most natural hand; hybrid close.
+ * Hybrid won no step. Re-measure when a step's brief or the default model changes.
+ */
+export const BRIEF_FORMAT_BY_STEP={frame:"json",groom:"prose",pose:"json"} as const satisfies Record<(typeof BEAUTIFY_STEPS)[number]["id"],BriefFormat>;
+/** The step a brief's parts belong to, or undefined when they span steps (the whole brief at once). */
+export function beautifyStepOf(parts:readonly BeautifyPart[]):(typeof BEAUTIFY_STEPS)[number]["id"]|undefined{
+ const s=BEAUTIFY_STEPS.find(x=>parts.length>0&&parts.every(p=>(x.parts as readonly BeautifyPart[]).includes(p)));return s?.id;
+}
+/** The brief in its step's best shape, within the 3,000-character plan cap; prose when the parts span steps or the shaped brief would not fit. */
+export function beautifyBrief(brief:string,parts:readonly BeautifyPart[],max=3000):string{
+ const prose=brief.slice(0,max),step=beautifyStepOf(parts);
+ if(!step)return prose;
+ const shaped=formatBrief(prose,BRIEF_FORMAT_BY_STEP[step]);
+ return shaped.length<=max?shaped:prose;
+}
+

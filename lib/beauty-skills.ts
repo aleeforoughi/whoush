@@ -3,6 +3,52 @@
  * retouching, natural beautification, fashion, wardrobe, hair and posing done by professionals. Private: injected only into the planner's system context,
  * never shown or selectable. Every skill keeps the person recognisably themselves and stays inside Whoush's content rules (docs/MODERATION_POLICY.md).
  */
+/**
+ * The Vogue cover pose for one person (owner, 2026-11-08: "imagine it on a Vogue cover"; "the eye shape, face language and face gesture are the most
+ * important: confident, charismatic, elegant"; "no face turn: it causes drift"). Learned from real fashion-magazine covers (Vogue, GQ) where the face
+ * looks straight at the camera, written in Qooe's own words. The head keeps its exact angle (owner: "the face angle strictly the same: it prevents drift
+ * and looks more identical"); the drama comes from the eyes, the expression, the shoulders and the hands.
+ * Used by the «vogue» skill and by the «زیباسازی» package's pose step (lib/beautify.ts).
+ */
+/** The face language of every cover and shareable pose: the eyes and the expression first (owner: "the most important"); the face never turns. */
+export const FACE_LANGUAGE_EN="FACE LANGUAGE FIRST: eyes locked on the lens with a confident squinch (lower lids gently raised, upper lids relaxed), the smile in the eyes, brows calm; lips closed and relaxed, at most a soft closed-mouth smile unless the photo shows teeth; a defined, relaxed jaw. The head itself does not move: same angle, tilt and place in the frame.";
+/**
+ * Poses that make a portrait attractive and shareable on Instagram (owner, 2026-11-08), each with the face kept as it is (the body and hands move, never
+ * the face), learned from popular portrait and fashion posts and written in Qooe's own words. The photo check picks the one that suits the person
+ * (their framing, hair, clothes and mood: lib/reference-inspect.ts); `fits` lists the framings it works for.
+ */
+export const SHARE_POSES=[
+ {id:"collar",en:"shoulders angled about 20° away, the near one lower; the fingertips of one hand lightly at the collar or neckline, fingers relaxed, elbow low; polished and confident",fits:["head_shoulders","half_body","full_body"]},
+ {id:"hair",en:"shoulders angled about 20° away; one hand brushing the hair back at the temple, elbow out and relaxed, fingers soft; effortless and magnetic",fits:["head_shoulders","half_body"]},
+ {id:"jaw",en:"shoulders angled about 20° away; the back of the fingers resting lightly along the jawline, never a fist or over the face, elbow down; thoughtful and charismatic",fits:["face","head_shoulders","half_body"]},
+ {id:"crossed",en:"arms loosely crossed, shoulders angled about 20° away; relaxed and self-assured",fits:["half_body","full_body"]},
+ {id:"cuff",en:"shoulders angled about 20° away; both hands at chest height adjusting a cuff, sleeve or watch, fingers relaxed; candid and stylish",fits:["half_body","full_body"]}
+] as const;
+export type SharePoseId=(typeof SHARE_POSES)[number]["id"];
+export const SHARE_POSE_IDS=SHARE_POSES.map(p=>p.id) as unknown as readonly [SharePoseId,...SharePoseId[]];
+/**
+ * Light and colour looks that make a portrait more attractive to share (owner, 2026-11-08: "golden hour natural light, or unique lighting and colour
+ * filters; get inspired by popular filter apps"), in Qooe's own words; no app is named. The photo check picks the one that suits the photo and its
+ * setting (lib/reference-inspect.ts); the «زیباسازی» package's first step relights and grades toward it. The moment and the place stay the same.
+ */
+export const LIGHT_LOOKS=[
+ {id:"golden",en:"golden hour: a low warm sun from one side, an amber key on the face, a glowing rim light in the hair and on the shoulders, long soft shadows, creamy warm skin"},
+ {id:"blinds",en:"sunlight through a window: warm light with soft striped shadows from blinds or the frame across the background and body, never across the eyes"},
+ {id:"sunset",en:"sunset glow: a soft pink-orange sky light wrapping the scene, warm rim light, gently cooler shadows (only where a window or sky is in view)"},
+ {id:"film",en:"warm film: soft contrast, lifted blacks, fine grain, creamy skin and a gently faded warm palette, like 35 mm film"},
+ {id:"glow",en:"dreamy glow: a soft bloom on the highlights, a gentle haze and pastel warmth, clean glowing skin"},
+ {id:"moody",en:"moody editorial: sculpted low-key side light, deep soft shadows, rich contrast and a subtle warm-cool split"},
+ {id:"bw",en:"editorial black and white: a rich tonal range, deep blacks, luminous skin and catchlights"}
+] as const;
+export type LightLookId=(typeof LIGHT_LOOKS)[number]["id"];
+export const LIGHT_LOOK_IDS=LIGHT_LOOKS.map(l=>l.id) as unknown as readonly [LightLookId,...LightLookId[]];
+export const lightLookEn=(id?:LightLookId)=>LIGHT_LOOKS.find(l=>l.id===id)?.en;
+/** The pose step's direction: a Vogue cover and Instagram-worthy portrait, the face language first, then the body of the chosen pose. */
+export function coverPoseEn(poseId?:SharePoseId):string{
+ const pose=SHARE_POSES.find(p=>p.id===poseId)??SHARE_POSES[0];
+ return "POSE: a Vogue cover and Instagram-worthy portrait, confident, charismatic and elegant. "+FACE_LANGUAGE_EN+" BODY: "+pose.en+"; asymmetric and alive, never square, stiff or ID-like; hands, if shown, natural with five relaxed fingers. Fresh, never tired; never sexualised.";
+}
+export const VOGUE_COVER_POSE_EN=coverPoseEn();
 export const BEAUTY_SKILLS={
  makeup_artist:{
   title:"Professional Makeup Artist",
@@ -61,7 +107,7 @@ export const BEAUTY_SKILLS={
    "Fit the garment to the body: correct drape, folds, seams and fabric weight; no melting or merging clothes.",
    "Coordinate colours with skin tone, hair and the scene; accessories (bags, jewellery, glasses, shoes) in proportion.",
    "Keep an outfit the user supplied exactly as it is (cut, colour, print, logo placement) unless asked to change it.",
-   "Within Whoush's dress rules: never revealing; offer elegant alternatives."
+   "Within Qooe's dress rules: never revealing; offer elegant alternatives."
   ]
  },
  hairstylist:{
@@ -72,6 +118,22 @@ export const BEAUTY_SKILLS={
    "Hair colour reads real: roots, dimension, highlights and lowlights, shine that follows the light.",
    "Strands and edges are believable: natural hairline, baby hairs, flyaways only where wanted, no helmet hair.",
    "Keep the person's own hairline and identity unless the user asks for a new look."
+  ]
+ },
+ vogue:{
+  title:"Vogue Editorial Cover Portrait Director",
+  objective:"Pose and direct one person for a fashion-magazine cover portrait: confident, charismatic and elegant, with the face language doing most of the work.",
+  checks:[
+   "Face language first: the eyes are the cover. Eyes locked on the lens with a confident squinch (lower lids gently raised, upper lids relaxed), the smile in the eyes rather than the mouth, brows calm; never wide, startled, sleepy or blank.",
+   "Mouth and jaw: lips closed and relaxed or barely parted, never a toothy grin; a defined, relaxed jaw; a calm, knowing, self-assured expression with quiet power.",
+   "With the person's photo, the head keeps its exact angle, tilt and place (no other angle of the person is known, and moving it invents them and drifts); the pose comes from the eyes, the expression, the shoulders (at most about 20°) and the hands.",
+   "Body: shoulders angled about 20° from the camera, the near shoulder lower, tall posture, long neck, chest open; asymmetric and alive, never square, stiff or ID-like.",
+   "Hands only with a purpose: soft fingers, edges toward the camera, lightly at the collar, lapel, jaw or hair; never a fist, never covering the face; out of frame is fine.",
+   "Cover framing and look: a tight head-and-chest or chest-up crop, the eyes on the upper third, room above for a masthead; sculpted key light (loop or soft Rembrandt) shaping the cheekbones, catchlights in the eyes, a rich grade or clean black and white; wardrobe crisp and styled.",
+   "Shareable poses (attractive on Instagram), the head kept exactly as it is: hand at the collar; hand brushing the hair back; fingers lightly along the jaw; arms loosely crossed; hands adjusting a cuff or watch. Pick the one that suits the person's framing, hair, clothes and mood; warm window or golden light and a soft background help.",
+   "Smiles are closed-mouth unless the photo shows the teeth (never invent them); hands are natural, five relaxed fingers.",
+   "Light and colour that make it shareable: golden hour, sunlight through a window, a sunset glow, a warm film look, a dreamy glow, moody editorial light or editorial black and white, chosen to suit the photo's setting, believable for it.",
+   "Elegant and powerful, never sexualised; the person stays recognisably themselves."
   ]
  },
  model_director:{

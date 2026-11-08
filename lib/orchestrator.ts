@@ -21,7 +21,7 @@ import {mainSubjectNote,mainSubjectRule,shownTag,typedMainSubject} from "./main-
 import {MEDIA_KIND_CHOICES,MEDIA_KIND_QUESTION_FA,MEDIA_KIND_QUESTION_FINGLISH,type QuestionChoice} from "./media-intent";
 import {evaluatePlanTextSafety,evaluateTextSafety,normalizePersian,type SafetyCategory} from "./safety";
 import {SKILLS,SKILL_REGISTRY_VERSION} from "./skills";
-import {beautifySourceOf,rememberBeautifyTurn,rememberFixedTurn} from "./beauty-check";
+import {beautifyIsIntermediate,beautifyIsStructural,beautifySourceOf,rememberBeautifyTurn,rememberFixedTurn} from "./beauty-check";
 import {SEEDREAM_IMAGE_WATERMARK} from "./providers/byteplus";
 import {REFERENCE_NEEDS,detectReferenceNeeds,type ReferenceRequest} from "./reference-needs";
 import {DRIFT_MARKER_FA,DRIFT_MARKER_FINGLISH,DRIFT_SKIP,DRIFT_SKIP_FINGLISH,driftAngles,driftAskFa,driftAskFinglish,missingNeeds} from "./drift";
@@ -31,7 +31,7 @@ import {inspectReferences,locateEdit,type EditLocation} from "./reference-inspec
 import {faPlain} from "./format";
 import {devLiveTest} from "./policy";
 import {continuesWork} from "./follow-up";
-import {BEAUTIFY_NAME,BEAUTIFY_NO_PERSON_FA,BEAUTIFY_NO_PERSON_FINGLISH,BEAUTIFY_OFFER_FA,BEAUTIFY_OFFER_FINGLISH,BEAUTIFY_PART_FA,BEAUTIFY_PARTS_MINOR,beautifyOffer,beautifyPrompt,wantsBeautify,type BeautifyOffer} from "./beautify";
+import {BEAUTIFY_NAME,BEAUTIFY_UPLOAD_FA,BEAUTIFY_NO_PERSON_FA,BEAUTIFY_NO_PERSON_FINGLISH,BEAUTIFY_OFFER_FA,BEAUTIFY_OFFER_FINGLISH,BEAUTIFY_PART_FA,BEAUTIFY_PARTS_MINOR,BRIEF_FORMAT_BY_STEP,beautifyBrief,beautifyOffer,beautifyStepOf,beautifyPrompt,wantsBeautify,type BeautifyOffer} from "./beautify";
 import {EDIT_CARDS_FA,EDIT_CARD_FA,EDIT_CARD_FINGLISH,EDIT_WHOLE_FA,EDIT_WHOLE_FINGLISH,SUGGESTED_FA,SUGGESTED_FINGLISH,editCheckSkip,mightEditPhoto,wantsEditCard,type SuggestedEdit} from "./edit-card";
 import {safeReview} from "./upload-review";
 import {cropForEdit,rememberRegionEdit,regionEditFor} from "./region-restore";
@@ -167,7 +167,7 @@ export function resumeAfterReview(text:string,ownFiles:number,history:readonly {
  return {message:"آره، بررسی "+named.map(p=>displayTag(p.tag)).join("، ")+" تموم شده و "+(named.length>1?"همه‌شون قبول شدن.":"قبول شد."),request};
 }
 const FA_NO_PHOTO_MODEL="پرامپت آماده است، اما الان هیچ مدل فعالی این عکس‌ها رو به‌عنوان مرجع نمی‌گیره (مثلاً تعدادشون بیشتر از حد مدله)؛ برای همین فعلاً پیشنهاد تولید و هزینه نمایش داده نمی‌شود.";
-const FA_VOICE_CLONE="کلون صدا در هووش پشتیبانی نمی‌شود؛ هووش فقط تصویر و ویدیو می‌سازد و تولید یا شبیه‌سازی صدا ممکن نیست.";
+const FA_VOICE_CLONE="کلون صدا در قو پشتیبانی نمی‌شود؛ قو فقط تصویر و ویدیو می‌سازد و تولید یا شبیه‌سازی صدا ممکن نیست.";
 const faMissingGenerations=(tags:readonly string[])=>tags.map(displayTag).join("، ")+(tags.length===1?" در این گفت‌وگو پیدا نشد؛ تگ را اصلاح کن یا از «اصلاح» روی کارت همان تولید استفاده کن.":" در این گفت‌وگو پیدا نشدند؛ تگ‌ها را اصلاح کن یا از «اصلاح» روی کارت همان تولید استفاده کن.");
 const faMissing=(tags:readonly string[])=>tags.length===1?"پیوست "+displayTag(tags[0])+" در این گفت‌وگو پیدا نشد؛ آن را دوباره اضافه کن یا تگ را اصلاح کن.":"پیوست‌های "+tags.map(displayTag).join("، ")+" در این گفت‌وگو پیدا نشدند؛ آن‌ها را دوباره اضافه کن یا تگ‌ها را اصلاح کن.";
 const faSuggestion=(m:SuggestedModel)=>" مدل مناسب این کار: "+m.name+"؛ پس از تأیید فعال می‌شود.";
@@ -195,7 +195,7 @@ const DOLLY=P("slow dolly-in at walking pace","دالی‌این آرام با �
 const viewTitles=(ids:readonly string[])=>ids.map(id=>CHARACTER_VIEWS.find(v=>v.id===id)?.title??id).join("، ");
 const missingViews=(angles:readonly string[])=>REQUIRED_CHARACTER_VIEWS.filter(v=>!angles.includes(v));
 /** Missing character angles are Whoush's call, not a question: it continues with the provided angles and says so in the plan. */
-const missingAnglesNote=(angles:readonly string[])=>{const m=missingViews(angles);return m.length?"زاویه‌های «"+viewTitles(m)+"» هنوز اضافه نشده‌اند؛ هووش فقط از زاویه‌های موجود استفاده می‌کند و آن‌ها را از خودش نمی‌سازد":undefined;};
+const missingAnglesNote=(angles:readonly string[])=>{const m=missingViews(angles);return m.length?"زاویه‌های «"+viewTitles(m)+"» هنوز اضافه نشده‌اند؛ قو فقط از زاویه‌های موجود استفاده می‌کند و آن‌ها را از خودش نمی‌سازد":undefined;};
 const fas=(l:readonly Pair[])=>l.map(x=>x.fa);
 const ens=(l:readonly Pair[])=>l.map(x=>x.en);
 // ---- the style chosen in the + menu ----
@@ -227,7 +227,7 @@ function roleRule(kind:AttachmentKind,role:AttachmentRole,tag:string):{hard?:Pai
   case "start_frame":return {hard:P(at+": this image is the first frame of the video; its composition, subject and lighting are the starting point",fa+" فریم اول ویدیوست؛ ترکیب‌بندی، سوژه و نور همین عکس نقطهٔ شروع است")};
   case "end_frame":return {hard:P(at+": this image is the last frame of the video; the video ends on its composition, subject and lighting",fa+" فریم آخر ویدیوست؛ ویدیو با همین ترکیب‌بندی، سوژه و نور تمام می‌شود")};
   case "outfit":return {hard:P(at+": apply this outfit (design, color, fabric and cut) to the subject; do not copy the face or body of the model in the outfit photo","پوشاک "+fa+" (طرح، رنگ، جنس و برش) روی سوژه اعمال می‌شود؛ چهره و بدن مدلِ عکس مرجع کپی نمی‌شود"),
-   ...(iranGovFilterOn()?{soft:P("Clothing stays modest and non-provocative, in line with the content policy","پوشش مطابق سیاست محتوای هووش، پوشیده و غیرتحریک‌آمیز")}:{})};
+   ...(iranGovFilterOn()?{soft:P("Clothing stays modest and non-provocative, in line with the content policy","پوشش مطابق سیاست محتوای قو، پوشیده و غیرتحریک‌آمیز")}:{})};
   // «پیرایش و آرایش» (owner, 2026-11-08): hair, beard and makeup in one role; each applies only where the photo shows it.
   case "hairstyle":return {hard:P(at+": apply the hairstyle and, where present, the beard and moustache shape and the makeup (its colours and intensity, natural skin texture); the subject's face, skin tone and identity do not change","مدل مو، فرم ریش و سبیل و آرایش "+fa+" (هر کدام که در عکس هست) اعمال می‌شود؛ چهره، رنگ پوست و هویت سوژه تغییر نمی‌کند")};
   case "makeup":return {hard:P(at+": apply this makeup (colors and intensity); keep natural skin texture, never plastic or over-smoothed skin","آرایش "+fa+" (رنگ‌ها و شدت) اعمال می‌شود؛ بافت طبیعی پوست حفظ می‌شود و پوست پلاستیکی یا صاف‌شده نمی‌شود")};
@@ -453,7 +453,7 @@ export function deriveTurnWithFix(turnId:string,fixEn:string):string|undefined{
  const base=store().get(turnId);if(base===undefined)return undefined;
  const id=randomUUID();copyReferences(turnId,id);
  const lock=regionEditFor(turnId);if(lock)rememberRegionEdit(id,lock);
- const src=beautifySourceOf(turnId);if(src)rememberBeautifyTurn(id,src);
+ const src=beautifySourceOf(turnId);if(src)rememberBeautifyTurn(id,src,beautifyIsStructural(turnId),beautifyIsIntermediate(turnId));
  rememberFixedTurn(id);
  const lead="FIX FROM REVIEW (the previous attempt fell short; fix exactly this, keep everything else): "+fixEn.slice(0,400)+"\n";
  keepPrompt(id,(lead+base).slice(0,3500));
@@ -541,6 +541,18 @@ export async function orchestrateCreativeTurn(rawInput:unknown,deps:Orchestrator
  // A general reference («عکس رفرنس») is resolved by the brief's words; for a detail like a tattoo it stays the general reference it already is.
  const fits=(f:{role?:AttachmentRole})=>Boolean(need)&&(f.role===need!.role||(need!.role==="reference"&&f.role==="general"));
  const finglish=replyScriptFor(parsed.text)==="finglish",askTurn=randomUUID();
+ // A photo sent alone (owner, 2026-11-08: "wait until I send it, not before; the user might have another request or more details"): with no words of
+ // the user's own, an amateur photo of a person (its check found clear room to improve) is answered with the «زیباسازی» offer. Only a photo whose role is
+ // a person («شخص»), and with several people only the main subject: the starred «سوژه», else the first photo of a person. Anything else goes on as before.
+ const ownWords=splitMentions(raw.text).flatMap(p=>"text" in p?[p.text]:[]).join("").replace(/[\s.,،!?؟:؛]+/g,"");
+ if(!ownWords&&!parsed.answersQuestion){
+  const person=(f:(typeof files0)[number])=>f.kind==="image"&&!f.regionEdit&&!f.beautify&&!f.beautifyAsk&&Boolean(safeReview(f.reviewId)?.person)
+   &&(f.role==="character"||(!f.role&&safeReview(f.reviewId)?.role==="character"));
+  const people=files0.filter(person),subject=parsed.mainSubject?people.find(f=>f.tag===parsed.mainSubject):people[0];
+  const rv=subject?safeReview(subject.reviewId):undefined;
+  if(subject&&rv?.beautify)return {status:"needs_input",turnId:askTurn,message:finglish?BEAUTIFY_OFFER_FINGLISH:BEAUTIFY_UPLOAD_FA,question:BEAUTIFY_UPLOAD_FA,
+   beautify:beautifyOffer(subject.tag,rv.beautify.issues,rv.beautify.minor||Boolean(rv.minorLikely)||minorPhotos.has(rv.mediaId))};
+ }
  if(roleAsk)return {status:"needs_input",turnId:askTurn,message:roleAsk,question:roleAsk};
  // Which question this message answers: the last Whoush turn in the history carries the question's text.
  const safeHistory=(parsed.history??[]).filter(t=>evaluateTextSafety(t.text).decision==="allow");
@@ -905,7 +917,7 @@ export async function orchestrateCreativeTurn(rawInput:unknown,deps:Orchestrator
  // A message that answers an earlier question is never asked again: Whoush decides, and a reference that is still missing is left out with a note in the plan.
  const missingNote=[missing.length?faMissing(missing):"",missingGenerations.length?faMissingGenerations(missingGenerations):""].filter(Boolean);
  const question=input.answersQuestion?"":[...missingNote,plan.clarifyingQuestionFa??""].filter(Boolean).join(" ").slice(0,400);
- if(input.answersQuestion&&(missing.length||missingGenerations.length))plan.softPreferences=[[...missing,...missingGenerations].map(displayTag).join("، ")+" در این گفت‌وگو نیست؛ هووش بدون آن می‌سازد",...plan.softPreferences];
+ if(input.answersQuestion&&(missing.length||missingGenerations.length))plan.softPreferences=[[...missing,...missingGenerations].map(displayTag).join("، ")+" در این گفت‌وگو نیست؛ قو بدون آن می‌سازد",...plan.softPreferences];
  delete plan.clarifyingQuestionFa;
  if(question){
   const r=evaluatePlanTextSafety(question);
@@ -981,7 +993,10 @@ export async function orchestrateCreativeTurn(rawInput:unknown,deps:Orchestrator
   const rv=safeReview(beautified.reviewId)!,minor=minorPhotos.has(rv.mediaId)||Boolean(rv.beautify?.minor||rv.minorLikely),parts=beautified.beautify!.parts.filter(p=>!minor||BEAUTIFY_PARTS_MINOR.includes(p));
   plan.hardConstraints=["«"+BEAUTIFY_NAME+"» روی "+displayTag(beautified.tag)+": همان شخص، کاملاً قابل‌شناسایی (چهره، فرم صورت و بدن، رنگ پوست و چشم، خال‌ها و سن)؛ فقط "+parts.map(p=>BEAUTIFY_PART_FA[p]).join("، ")+" بهتر می‌شود",...plan.hardConstraints.filter(c=>!c.startsWith("«"+BEAUTIFY_NAME+"»"))];
   // What the photo check saw in this photo goes with each part (the server's own record: the browser sends only the parts).
-  plan.mediaPrompt=beautifyPrompt(describeTagEn(beautified),parts,rv.beautify?.issues??[],minor).slice(0,3000);content=undefined;
+  // The brief in the shape that followed it best for this step (lib/beautify.ts, BRIEF_FORMAT_BY_STEP), measured live per step like the models are.
+  plan.mediaPrompt=beautifyBrief(beautifyPrompt(describeTagEn(beautified),parts,rv.beautify?.issues??[],minor,beautified.beautify!.step,rv.coverage?.poseIdea,rv.coverage?.lightLook),parts);
+  if(devLiveTest().enabled)console.info("[whoush dev-live] beautify step",beautified.beautify!.step?.n??"-","of",beautified.beautify!.step?.of??"-","pose",rv.coverage?.poseIdea??"-","look",rv.coverage?.lightLook??"-","shape",beautifyStepOf(parts)?BRIEF_FORMAT_BY_STEP[beautifyStepOf(parts)!]:"prose"); // codes only
+  content=undefined;
  }
  // Crop and stitch (owner, 2026-11-08): one painted photo with an exact selection that is small enough gets close-ups of the photo and its region map,
  // at a standard ratio, so the model spends its resolution on the selection; the result goes back in its place before the lock (lib/region-restore.ts).
@@ -1069,7 +1084,7 @@ export async function orchestrateCreativeTurn(rawInput:unknown,deps:Orchestrator
  // A brush edit: after generation, everything outside the edited areas is restored from the source photo exactly (lib/region-restore.ts).
  const firstPainted=painted[0];
  // «زیباسازی»: its result is checked against the goal when it is done (lib/beauty-check.ts: share-ready, beautiful, still them).
- if(beautified&&kind==="image")rememberBeautifyTurn(turnId,safeReview(beautified.reviewId)!.mediaId);
+ if(beautified&&kind==="image"){const st=beautified.beautify!.step;rememberBeautifyTurn(turnId,safeReview(beautified.reviewId)!.mediaId,beautified.beautify!.parts.some(p=>p!=="light"&&p!=="color"),Boolean(st&&st.n<st.of));}
  if(firstPainted&&kind==="image")rememberRegionEdit(turnId,{sourceId:safeReview(firstPainted.reviewId)!.mediaId,guideId:safeReview(firstPainted.regionEdit!.guideReviewId)!.mediaId,
   ...(firstPainted.regionEdit!.mask?{mask:Buffer.from(firstPainted.regionEdit!.mask,"base64")}:{}),...(editCrop?{crop:editCrop}:{})});
  if(research){

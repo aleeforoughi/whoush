@@ -304,9 +304,9 @@ export function StagingEditor({staging,aspectRatio,mediaKind,onChange,focus,embe
       {/* Right after the distance: Whoush Autopilot (on: Whoush keeps the lens and aperture right for the scene; off: fully manual). The bokeh toggle is
           off the canvas for now (the aperture slider still sets the background blur). */}
       <div className="flex flex-wrap items-center justify-start gap-x-6 gap-y-1">
-       <Toggle label="اتوپایلوت هووش" on={autopilot} onChange={setAutopilot}/>
+       <Toggle label="اتوپایلوت قو" on={autopilot} onChange={setAutopilot}/>
       </div>
-      <p className="-mt-1 text-start type-caption text-fg-secondary">{autopilot?"هووش بهترین لنز و دیافراگم رو خودش انتخاب می‌کنه.":"دستی: هر چی تنظیم کنی همون می‌مونه."}</p>
+      <p className="-mt-1 text-start type-caption text-fg-secondary">{autopilot?"قو بهترین لنز و دیافراگم رو خودش انتخاب می‌کنه.":"دستی: هر چی تنظیم کنی همون می‌مونه."}</p>
       <SliderRow label="لنز (فاصلهٔ کانونی)" ends={["واید","تله"]} valueText={fa(l.focalLengthMm)+" میلی‌متر"+auto(l.auto.lens)} min={0} max={1} step={0.001} value={lensSlider(l.focalLengthMm)}
        onChange={v=>setManual({lensMm:lensFromSlider(v)})}/>
       {/* An ordinary lens keeps straight lines straight at any focal length, as the photo will; a fisheye is a choice of its own. */}
@@ -330,7 +330,7 @@ export function StagingEditor({staging,aspectRatio,mediaKind,onChange,focus,embe
   </div>
   {!editable&&<ul className="flex flex-col gap-1">{draft.lights.map((l,i)=><LightRow key={i} l={l}/>)}</ul>}
   {editable&&changed&&<div className="flex flex-wrap items-center gap-2 border-t border-line-secondary/40 pt-3">
-   <Button type="button" variant="ghost" size="sm" onClick={()=>{setDraft(initial);setAspect(aspectRatio??"16:9");setPropSel(null);setLightSel(0);setLocked(false);setFocusProps(initial.props);}}><Icon icon={RotateCcw} aria-hidden="true"/>برگرد به پیشنهاد هووش</Button>
+   <Button type="button" variant="ghost" size="sm" onClick={()=>{setDraft(initial);setAspect(aspectRatio??"16:9");setPropSel(null);setLightSel(0);setLocked(false);setFocusProps(initial.props);}}><Icon icon={RotateCcw} aria-hidden="true"/>برگرد به پیشنهاد قو</Button>
    <p className="type-caption text-fg-secondary">با «بساز» همین صحنه ساخته می‌شه.</p>
   </div>}
   </div>

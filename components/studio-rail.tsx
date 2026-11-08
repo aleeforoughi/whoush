@@ -31,7 +31,7 @@ export function RailContent({labels,current,activeProjectId,onNewChat,onProjectD
  return <div className="flex h-full min-h-0 flex-col gap-4 p-2 lg:p-4">
   {labels==="responsive"&&<>
    <BrandMark className="hidden lg:inline-flex"/>
-   <Link href="/" aria-label="هووش، صفحه اصلی" className="flex min-h-control items-center justify-center rounded-control font-heading type-title text-fg-primary motion-hover hover:opacity-80 lg:hidden"><bdi dir="ltr">w</bdi></Link>
+   <BrandMark className="justify-center lg:hidden"/>
   </>}
   {labels==="always"&&<BrandMark/>}
   <Button onClick={()=>{onNewChat();onNavigate?.();}} className="w-full justify-start" aria-label="گفت‌وگوی جدید">
@@ -68,23 +68,23 @@ export function RailShell({current,activeProjectId,onNewChat,onProjectDeleted,mo
  const [menuOpen,setMenuOpen]=useState(false);
  const rail={current,activeProjectId,onNewChat,onProjectDeleted};
  return <div className="relative flex h-dvh flex-col overflow-hidden md:grid md:grid-cols-[4.5rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)]">
-  {/* Mobile: top bar with brand and menu */}
-  <header className={"flex items-center justify-between px-4 py-1 md:hidden "+(floatingMobileHeader?"whoush-glass whoush-glass-top pointer-events-none absolute inset-x-0 top-0 z-30 transition-[translate] duration-300 ease-out motion-reduce:transition-none [&>*]:pointer-events-auto"+(mobileHeaderHidden?" -translate-y-[calc(100%+2.5rem)] [&>*]:pointer-events-none":""):"border-b border-line-tertiary")}>
-   <BrandMark/>
-   <div className="flex items-center gap-1">
-   {mobileAction}
+  {/* Mobile top bar (owner, 2026-11-08): the logo in the centre, the menu on the right, the preview on the left, in either language. */}
+  <header dir="rtl" className={"grid grid-cols-[1fr_auto_1fr] items-center px-4 py-1 md:hidden "+(floatingMobileHeader?"whoush-glass whoush-glass-top pointer-events-none absolute inset-x-0 top-0 z-30 transition-[translate] duration-300 ease-out motion-reduce:transition-none [&>*]:pointer-events-auto"+(mobileHeaderHidden?" -translate-y-[calc(100%+2.5rem)] [&>*]:pointer-events-none":""):"border-b border-line-tertiary")}>
+   <div className="flex items-center justify-start">
    <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
     <SheetTrigger render={<Button variant="ghost" size="icon" aria-label="منو"/>}><Icon icon={Menu} aria-hidden="true"/></SheetTrigger>
-    <SheetContent side={lang==="fi"?"left":"right"} showCloseButton={false} className="w-3/4 max-w-xs">
+    <SheetContent side="right" dir={lang==="fi"?"ltr":"rtl"} showCloseButton={false} className="w-3/4 max-w-xs">
      <div className="flex items-center justify-between ps-4 pe-2 pt-2">
       <SheetTitle className="type-title text-fg-primary">منوی استودیو</SheetTitle>
       <SheetClose render={<Button variant="ghost" size="icon" aria-label="بستن منو"/>}><Icon icon={X} aria-hidden="true"/></SheetClose>
      </div>
-     <SheetDescription className="sr-only">دسترسی به بخش‌های هووش</SheetDescription>
+     <SheetDescription className="sr-only">دسترسی به بخش‌های قو</SheetDescription>
      <RailContent labels="always" {...rail} onNavigate={()=>setMenuOpen(false)}/>
     </SheetContent>
    </Sheet>
    </div>
+   <BrandMark className="justify-self-center"/>
+   <div className="flex items-center justify-end">{mobileAction}</div>
   </header>
   {/* Tablet and desktop: navigation rail on the start side */}
   <header className="hidden border-e border-line-tertiary md:block">

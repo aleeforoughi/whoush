@@ -40,7 +40,7 @@ export const MARKETING_SKILLS={
    "Authentic first: the influencer's own style, voice, home and routine; the product appears naturally in use, not as a stiff ad.",
    "Build the personal brand: recognisable colour palette, framing, recurring formats and signature looks across posts.",
    "Sponsored content is honest and disclosed where it applies; product results shown as they are.",
-   "Fit the audience: beauty, fashion and lifestyle followers in Iran, everyday and aspirational at once, within Whoush's content rules."
+   "Fit the audience: beauty, fashion and lifestyle followers in Iran, everyday and aspirational at once, within Qooe's content rules."
   ]
  },
  tiktok_viral:{

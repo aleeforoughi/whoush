@@ -2,7 +2,7 @@
 import {GENERATION_STYLES,STYLE_LABEL_FA,type GenerationStyle} from "./creative-plan";
 
 export const STYLE_STORAGE_KEY="whoush-style";
-export const AUTO_STYLE_FA={titleFa:"اتوماتیک",hintFa:"هووش سبک را از متن تشخیص می‌دهد"} as const;
+export const AUTO_STYLE_FA={titleFa:"اتوماتیک",hintFa:"قو سبک را از متن تشخیص می‌دهد"} as const;
 /** The options in menu order; titles equal `STYLE_LABEL_FA` (tested). */
 export const STYLE_OPTIONS:readonly {style:GenerationStyle;titleFa:string;hintFa:string}[]=[
  {style:"realistic",titleFa:STYLE_LABEL_FA.realistic,hintFa:"مثل عکس واقعی، بافت و نور طبیعی"},

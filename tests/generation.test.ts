@@ -183,6 +183,19 @@ test("each flag individually blocks; all flags + verified model opens; verified:
   assert.equal(job.mode,"demo");assert.ok(job.providerRequestId?.startsWith("mock-"));
  });
 });
+test("owner (2026-11-08): the user's photo back unchanged is not a result: the job fails, nothing is charged, the card says why",async()=>{
+ await withEnv(LIVE_ENV,async()=>{
+  let status:ProviderStatus={state:"queued",outputs:[]};
+  const provider:MediaProvider={async submit(){return {providerRequestId:"req-u"};},async status(){return status;},async cancel(){throw new NotCancelableError();}};
+  const deps={store:new InMemoryJobStore(),ledger:new ReservationLedger(()=>1000),provider,unchangedCheck:async()=>true};
+  const q=createQuote({modelId:"soul-image",turnId:await turn()});
+  const job=await executeApprovedQuote({token:q.token,approved:true,idempotencyKey:randomUUID(),ownerId:"o",moderation:{decision:"allow",source:"production"}},deps);
+  status={state:"completed",outputs:[{kind:"image",url:"https://cdn.example/x.png",needsMirroring:true}]};
+  const done=(await pollJob(job.id,"o",deps))!;
+  assert.equal(done.state,"failed");assert.equal(done.chargedNeurons,0);assert.equal(deps.ledger.get(job.id)?.state,"released");
+  const pub=toPublicJob(done);assert.deepEqual(pub.outputs,[]);assert.match(pub.messageFa,/بدون تغییر.*نورونی کسر نشد/);
+ });
+});
 test("live path: lexical moderation is not enough; settle exactly once on verified output; release otherwise",async()=>{
  await withEnv(LIVE_ENV,async()=>{
   let status:ProviderStatus={state:"queued",outputs:[]};

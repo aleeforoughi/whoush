@@ -12,9 +12,9 @@ import {enterAction,isTouchOnly} from "@/lib/composer-keys";
 /** One entry of the `#` picker: a file or a generation of this chat, with a short badge («تصویر», «تولید») and an optional caption (role, intent). */
 /** `thumbUrl`/`thumbKind`: the small thumbnail every option shows (components/tag-thumb.tsx). */
 export type MentionOption={id:string;tag:string;badgeFa:string;captionFa?:string;thumbUrl?:string;thumbKind:TagThumbKind};
-/** A conversation file as a picker entry: its kind, and for media its role or «انتخاب اتوماتیک هووش». */
+/** A conversation file as a picker entry: its kind, and for media its role or «انتخاب اتوماتیک قو». */
 export const attachmentOption=(a:Pick<LocalAttachment,"id"|"tag"|"kind"|"role"|"previewUrl">):MentionOption=>({id:a.id,tag:a.tag,badgeFa:ATTACHMENT_KINDS[a.kind].labelFa,
- thumbKind:a.kind==="image"||a.kind==="video"||a.kind==="audio"?a.kind:"file",...(a.kind==="image"&&a.previewUrl?{thumbUrl:a.previewUrl}:{}),...(isMediaKind(a.kind)?{captionFa:a.role?roleLabelFa(a.role,a.kind):"انتخاب اتوماتیک هووش"}:{})});
+ thumbKind:a.kind==="image"||a.kind==="video"||a.kind==="audio"?a.kind:"file",...(a.kind==="image"&&a.previewUrl?{thumbUrl:a.previewUrl}:{}),...(isMediaKind(a.kind)?{captionFa:a.role?roleLabelFa(a.role,a.kind):"انتخاب اتوماتیک قو"}:{})});
 /** What the studio can do with the prompt: focus it, or put a tag badge at the caret (at the end when the prompt is not focused). */
 export type MentionEditorHandle={focus:()=>void;insertTag:(tag:string)=>void;/** Inserts plain text (an emoji) at the caret, or at the end when the prompt is not focused. */insertText:(text:string)=>void};
 const NAV_KEYS=["ArrowUp","ArrowDown","Enter","Tab","Escape"];
