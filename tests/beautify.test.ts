@@ -290,3 +290,18 @@ test("the package after a step (owner, 2026-11-09: a step unchanged twice is ski
  assert.equal(packageMove(at(1),{state:"failed",hasPicture:false}),"end","any other failure ends it");
  assert.equal(packageMove({...at(1),hasSource:false},copy),"end","no picture to work on: it ends");
 });
+
+test("owner (2026-11-09): the first step renders full detail and pores; a low-quality photo is re-rendered at high-resolution detail; later steps do not repeat it",async()=>{
+ const {beautifyPrompt,beautifyBrief,BEAUTIFY_STEPS,BEAUTIFY_PARTS,DETAIL,DETAIL_REBUILD}=await import("../lib/beautify");
+ const s1=BEAUTIFY_STEPS[0].parts,s2=BEAUTIFY_STEPS[1].parts;
+ const plain=beautifyPrompt("the photo",s1,[],false,{n:1,of:4},undefined,"bright");
+ assert.ok(plain.includes(DETAIL)&&!plain.includes(DETAIL_REBUILD));
+ const low=beautifyPrompt("the photo",s1,[],false,{n:1,of:4},undefined,"bright",false,true);
+ assert.ok(low.includes(DETAIL_REBUILD)&&!low.includes(DETAIL+"\n"));
+ assert.match(DETAIL_REBUILD,/pores/);assert.match(DETAIL_REBUILD,/never a new face/);
+ const json=beautifyBrief(low,s1,3000);assert.ok(json.length<=3000);assert.match(json,/"detail":\[/,"the light step's JSON brief carries the detail as an edit");
+ const later=beautifyPrompt("the photo",s2,[],false,{n:2,of:4},undefined,undefined,false,true);
+ assert.ok(!later.includes("DETAIL"),"a later step works on a picture that already has it");
+ assert.ok(beautifyPrompt("the photo",BEAUTIFY_PARTS,[],false,undefined,undefined,"bright",false,true).includes(DETAIL_REBUILD),"a single edit with every part is its own first step");
+ assert.ok(beautifyBrief(beautifyPrompt("the photo",BEAUTIFY_PARTS,[],false,undefined,undefined,"bright",false,true),BEAUTIFY_PARTS,3000).length<=3000);
+});

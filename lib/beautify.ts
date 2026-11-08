@@ -52,6 +52,9 @@ const ON:Record<BeautifyPart,string>={
 };
 /** The cover pose in a few words, for a brief that does every part at once (the package's step 3 gets the full direction). */
 // Short forms for the last resort only: every part at once (never sent by the package, which runs one item per generation) when the full lines do not fit.
+/** The first step's detail (owner, 2026-11-09): every texture rendered in full; a low-quality photo is re-rendered at high-resolution detail. */
+export const DETAIL="DETAIL: high-resolution photographic detail: natural skin texture with fine visible pores, individual hair strands, crisp lashes, brows and irises, real fabric weave; never smoothed into plastic. Whatever stays unchanged keeps its look, in this full detail.";
+export const DETAIL_REBUILD="DETAIL, a full high-resolution re-render of this low-quality photo: the same picture rebuilt sharp and hyper-real, 8K-level detail: natural skin texture with visible fine pores and fine facial hair, individual hair strands, crisp lashes, brows and irises, real fabric weave; no pixelation, blur, noise or compression blocks left; texture only, never a new face. Whatever stays unchanged keeps its look, only sharp and detailed.";
 const LEAN_ON:Partial<Record<BeautifyPart,string>>={
  camera:"CAMERA: a visible re-shoot at the eyes' height, 85 mm, no wide-lens distortion, moved only up or down; reframed as a portrait, the eyes on the upper third.",
  light:"LIGHT: brighter beauty light, never darker; the face's shadows and under-eyes opened; iris colour unchanged.",
@@ -76,7 +79,8 @@ export function beautifyPrompt(ref:string,parts:readonly BeautifyPart[],issues:r
  /** One step of the «زیباسازی» package (BEAUTIFY_STEPS): only its fixes now, the rest exactly as in this picture. */step?:{n:number;of:number},
  /** The shareable pose the photo check picked for this person (lib/beauty-skills.ts SHARE_POSES). */poseIdea?:SharePoseId,
  /** The light and colour look the photo check picked for this photo (lib/beauty-skills.ts LIGHT_LOOKS), when the light is being fixed. */look?:LightLookId,
- /** A second try: the first came back almost unchanged (lib/unchanged-check.ts). */retry=false):string{
+ /** A second try: the first came back almost unchanged (lib/unchanged-check.ts). */retry=false,
+ /** The photo check found the photo pixelated, blurry or over-compressed (lib/reference-inspect.ts coverage.lowQuality). */lowQuality=false):string{
  const on=new Set(parts.filter(p=>!minor||BEAUTIFY_PARTS_MINOR.includes(p)));
  const lookEn=on.has("light")||on.has("color")?lightLookEn(look):undefined;
  // What was seen, in a few words per part (the brief stays within the plan's 3,000-character prompt).
@@ -98,6 +102,9 @@ export function beautifyPrompt(ref:string,parts:readonly BeautifyPart[],issues:r
   ...(on.has("shape")||on.has("skin")||on.has("grooming")?["NATURAL LIMITS: shape changes under 10%, toward their own proportions; eyes barely larger; lips at most 10% fuller; same skin tone, never lighter; wrinkles softened; symmetry eased, never mirrored; makeup partial."]:[]),
   "NEVER GUESS: invent nothing hidden: no hidden side of the face or head, no teeth if the mouth is closed, no opening closed eyes.",
   "REAL: a real photo, never CGI, plastic or airbrushed: full sharpness, every fine texture kept, no smearing or pixelation.",
+  // Owner, 2026-11-09: "the output must be high resolution, fully detailed texture and skin pores at step 1"; a pixelated, low-quality photo is regenerated
+  // with hyper-real detail and a standard relight. Only on the first step (or a single edit): later steps work on a picture that already has it.
+  ...(!step||step.n===1?[lowQuality?DETAIL_REBUILD:DETAIL]:[]),
   ...BEAUTIFY_PARTS.map(p=>on.has(p)?(p==="pose"?(compact?POSE_COMPACT:coverPoseEn(poseIdea)):p==="light"&&look?"LIGHT, beauty light in this look: "+look+"; the face brighter than in the photo, never darker, its shadows and under-eyes opened; a backlit or dim photo brought up bright; small natural catchlights, iris colour unchanged.":p==="color"&&look?"COLOUR: a bright pro grade in the same look: fresh true skin tones, no green, grey or teal cast, recovered highlights, lifted shadows.":(lean&&LEAN_ON[p])||ON[p])+seen(p):OFF[p])].join("\n");}
  // Always within the plan's 3,000-character prompt: the photo check's findings are shortened, then left out, before any instruction is cut.
  // Every part in one generation (not the package): the pose in its short form first, then shorter findings.

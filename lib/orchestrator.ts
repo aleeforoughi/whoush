@@ -994,8 +994,10 @@ export async function orchestrateCreativeTurn(rawInput:unknown,deps:Orchestrator
   plan.hardConstraints=["«"+BEAUTIFY_NAME+"» روی "+displayTag(beautified.tag)+": همان شخص، کاملاً قابل‌شناسایی (چهره، فرم صورت و بدن، رنگ پوست و چشم، خال‌ها و سن)؛ فقط "+parts.map(p=>BEAUTIFY_PART_FA[p]).join("، ")+" بهتر می‌شود",...plan.hardConstraints.filter(c=>!c.startsWith("«"+BEAUTIFY_NAME+"»"))];
   // What the photo check saw in this photo goes with each part (the server's own record: the browser sends only the parts).
   // The brief in the shape that followed it best for this step (lib/beautify.ts, BRIEF_FORMAT_BY_STEP), measured live per step like the models are.
-  plan.mediaPrompt=beautifyBrief(beautifyPrompt(describeTagEn(beautified),parts,rv.beautify?.issues??[],minor,beautified.beautify!.step,rv.coverage?.poseIdea,rv.coverage?.lightLook,Boolean(beautified.beautify!.retry)),parts,3000,Boolean(beautified.beautify!.retry));
-  if(devLiveTest().enabled)console.info("[whoush dev-live] beautify step",beautified.beautify!.step?.n??"-","of",beautified.beautify!.step?.of??"-","pose",rv.coverage?.poseIdea??"-","look",rv.coverage?.lightLook??"-","shape",beautifyStepOf(parts)?(beautified.beautify!.retry?"other":BRIEF_FORMAT_BY_STEP[beautifyStepOf(parts)!]):"prose","retry",Boolean(beautified.beautify!.retry)); // codes only
+  plan.mediaPrompt=beautifyBrief(beautifyPrompt(describeTagEn(beautified),parts,rv.beautify?.issues??[],minor,beautified.beautify!.step,rv.coverage?.poseIdea,
+   // A low-quality photo takes the standard bright relight (owner, 2026-11-09: "standard relight is the key") with the detail re-render.
+   rv.coverage?.lowQuality?"bright":rv.coverage?.lightLook,Boolean(beautified.beautify!.retry),Boolean(rv.coverage?.lowQuality)),parts,3000,Boolean(beautified.beautify!.retry));
+  if(devLiveTest().enabled)console.info("[whoush dev-live] beautify step",beautified.beautify!.step?.n??"-","of",beautified.beautify!.step?.of??"-","pose",rv.coverage?.poseIdea??"-","look",rv.coverage?.lightLook??"-","lowq",Boolean(rv.coverage?.lowQuality),"shape",beautifyStepOf(parts)?(beautified.beautify!.retry?"other":BRIEF_FORMAT_BY_STEP[beautifyStepOf(parts)!]):"prose","retry",Boolean(beautified.beautify!.retry)); // codes only
   content=undefined;
  }
  // Crop and stitch (owner, 2026-11-08): one painted photo with an exact selection that is small enough gets close-ups of the photo and its region map,
