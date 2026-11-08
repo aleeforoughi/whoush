@@ -41,7 +41,8 @@ export function wantsBeautify(text:string):boolean{
 /** Each part as a professional instruction (on), and what stays when it is off. Every one slight and natural (owner, 2026-11-08). */
 const ON:Record<BeautifyPart,string>={
  // Owner, 2026-11-09: "a wide amateur selfie angle deforms the face and head: fix it; framing not aligned: balance and centre it".
- camera:"CAMERA, a clearly visible re-shoot: the lens at the eyes' height, 1.5 m away, 85 mm: no longer seen from below or above; a close phone selfie's wide-lens distortion undone: the same nose, eyes and features, only no longer stretched or bulging; never moved left, right or around the head. Reframe as a balanced portrait: the head moved to the frame's centre as it is, never turned or straightened; the eyes on the upper third, air above the head, chin not cut, horizon level; the background's lines match. Focus on the eyes, f/2.8.",
+ // Owner, 2026-11-09: "reframe only". A re-shoot from a new height redrew her face on every model tried (live, 2026-11-09), so the viewpoint stays.
+ camera:"CAMERA, reframed from the same viewpoint, clearly visible: the camera keeps its height and angle; the head and face exactly as seen, never turned, straightened or redrawn. A balanced portrait frame: the person centred left to right, the eyes on the upper third, air above the head, chin not cut, horizon level. A close phone lens's stretch gently eased, the features' own shapes kept. Focus on the eyes.",
  pose:VOGUE_COVER_POSE_EN,
  light:"LIGHT, beauty light: the face brighter than in the photo, never darker; soft frontal key and fill open its shadows and under-eyes; a backlit or dim photo brought up to a bright, even exposure; a soft highlight in the hair; small catchlights, iris colour unchanged.",
  skin:"SKIN: clean, fresh, healthy skin, even tone, no shine; acne, bumps, blemishes, scars and irregular holes or enlarged pores polished away; tired under-eyes rested; soft, clean, fine pores and texture kept.",
@@ -64,7 +65,7 @@ const DETAIL_REBUILD_LEAN="DETAIL: this low-quality photo re-rendered sharp: rea
 const HEAD_CUT_LEAN="HEAD CUT: zoom back so the whole head shows; only the cut-off hair or chin added, in its own style.";
 const HEAD_LOCK_LEAN=" Never straightened to face the lens.";
 const LEAN_ON:Partial<Record<BeautifyPart,string>>={
- camera:"CAMERA: a visible re-shoot at the eyes' height, 85 mm, a selfie's wide-lens distortion undone, moved only up or down; reframed as a balanced portrait, the head centred as it is, never turned, the eyes on the upper third.",
+ camera:"CAMERA: reframed from the same viewpoint, the head never turned or redrawn; the person centred, the eyes on the upper third, air above the head, horizon level.",
  light:"LIGHT: brighter beauty light, never darker; the face's shadows and under-eyes opened; iris colour unchanged.",
  grooming:"GROOMING: hair smooth, glossy and neat; beard trimmed, cheeks and neck clean-shaven; brows shaped; makeup fresh if worn.",
  shape:"FACE: eyes open and rested, tear troughs smoothed, a defined jaw, the nose subtly refined, all in harmony.",
@@ -107,9 +108,9 @@ export function beautifyPrompt(ref:string,parts:readonly BeautifyPart[],issues:r
   // Owner, 2026-11-08: the face changed angle; there is no other angle of this face to copy, so any turn makes it drift.
   // Owner, 2026-11-08: "the face angle strictly the same; the camera can move, the face angle not: it prevents drift and looks more identical".
   // Live, 2026-11-09: centring a tilted three-quarter selfie turned the head to face the lens, and the nose and eyes drifted.
-  on.has("pose")&&on.has("camera")?"FACE ANGLE: the head keeps its exact turn and tilt; only the camera may rise or lower; never rotate the head."+(lean?HEAD_LOCK_LEAN:headLock)+" Only the expression, the shoulders below the neck and the hands change."
+  on.has("pose")&&on.has("camera")?"FACE ANGLE: the head keeps its exact turn and tilt; the camera keeps its height and angle, only the frame changes; never rotate the head."+(lean?HEAD_LOCK_LEAN:headLock)+" Only the expression, the shoulders below the neck and the hands change."
   :on.has("pose")?"FACE ANGLE: the head stays exactly as in this picture: same angle and tilt; only the expression, the shoulders below the neck and the hands change."
-   :"FACE ANGLE: the head keeps its exact turn and tilt as in the photo; only the camera may rise or lower; never rotate the head or show more of a side."+(on.has("camera")?lean?HEAD_LOCK_LEAN:headLock:""),
+   :"FACE ANGLE: the head keeps its exact turn and tilt as in the photo; "+(on.has("camera")?"the camera keeps its height and angle, only the frame changes":"the camera does not move")+"; never rotate the head or show more of a side."+(on.has("camera")?lean?HEAD_LOCK_LEAN:headLock:""),
   // How the leading beauty apps stay natural (research, 2026-11-08: Meitu kept 97.7% face-recognition similarity; viral filters stay under ~10% per
   // feature; lightening skin was FaceApp's 2017 failure): small changes toward their own proportions, never a template face.
   ...(on.has("shape")||on.has("skin")||on.has("grooming")?["NATURAL LIMITS: shape changes under 10%, toward their own proportions; eyes barely larger; lips at most 10% fuller; same skin tone, never lighter; wrinkles softened; symmetry eased, never mirrored; makeup partial."]:[]),
