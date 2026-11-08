@@ -138,3 +138,9 @@ test("a saved «زیباسازی» card keeps its package of up to four steps (l
  assert.throws(()=>validateProject(job({steps:4,done:5})),/پروژهٔ ذخیره‌شده نامعتبر/);
 });
 
+test("a saved card keeps the price of running its one picture again (owner, 2026-11-09: a package card's «دوباره بساز» showed the whole package's price)",()=>{
+ const job=(rerun:unknown)=>project({messages:[{id:"m",role:"agent",text:"x",at:T0,kind:"job",snapshot:{state:"failed",messageFa:"x",rerun} as never}]});
+ validateProject(job({turnId:"t",modelId:"m",neurons:2}));
+ validateProject(job({turnId:"t",modelId:"m"}));
+ for(const neurons of [0,-2,1.5,"2"])assert.throws(()=>validateProject(job({turnId:"t",modelId:"m",neurons})),/پروژهٔ ذخیره‌شده نامعتبر/);
+});

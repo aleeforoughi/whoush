@@ -25,6 +25,12 @@ export const PKG_FINAL_LABEL_FA="نسخه‌ی نهایی",PKG_RETOUCH_LABEL_FA=
 /** The package could not go on (its model is no longer offered for the next picture): it stops there; nothing more is charged. */
 /** A «زیباسازی» step came back unchanged (not charged) and is being tried once more on the same card. */
 export const PKG_RETRY_FA="بار اول تقریباً همون عکس برگشت؛ نورونی کسر نشد. دارم یه بار دیگه امتحان می‌کنم…";
+/** A «زیباسازی» step that came back unchanged twice is skipped (owner, 2026-11-09: "skip it, continue"): nothing is charged for it, and the package goes on. */
+export const PKG_SKIP_FA="تغییر زیادی لازم نداشت؛ نورونی براش کسر نشد. می‌رم سراغ مرحله‌ی بعد…";
+export const PKG_SKIPPED_FA="زیباسازی آماده‌ست. این مرحله تغییر زیادی لازم نداشت و نورونی براش کسر نشد:";
+/** The step's name in front of a skip line: «چهره و پوست»: … */
+export const pkgSkipFa=(titleFa:string)=>"«"+titleFa+"»: "+PKG_SKIP_FA;
+export const pkgSkippedFa=(titleFa:string)=>PKG_SKIPPED_FA+" «"+titleFa+"»";
 export const PKG_STOPPED_FA="زیباسازی کامل نشد؛ بیشتر از چیزی که ساخته شد نورونی کسر نشد. یه بار دیگه امتحان کن.";
 export const RERUN_GONE_FA="این برنامه دیگه روی سرور نیست؛ درخواستت رو یه بار دیگه بفرست تا از نو بسازمش.";
 /** The states a generation can be run again from: it stopped without an output. */

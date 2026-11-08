@@ -275,3 +275,18 @@ test("an unchanged result is told to the browser (so the package can retry it), 
  assert.equal(jobSnapshot({state:"failed",messageFa:"x"}).unchanged,undefined);
 });
 
+
+test("the package after a step (owner, 2026-11-09: a step unchanged twice is skipped and the package goes on; only made pictures are charged)",async()=>{
+ const {packageMove}=await import("../lib/beautify-package");
+ const at=(n:number,o:{retried?:number;hasGood?:boolean}={})=>({n,steps:4,hasSource:true,hasGood:false,...o});
+ const made={state:"completed",hasPicture:true},copy={state:"failed",unchanged:true,hasPicture:false};
+ assert.equal(packageMove(at(0),made),"next");
+ assert.equal(packageMove(at(3,{hasGood:true}),made),"end","the last picture ends the package");
+ assert.equal(packageMove(at(1,{hasGood:true}),copy),"retry","the first copy of a step is tried once more");
+ assert.equal(packageMove(at(1,{retried:1,hasGood:true}),copy),"skip","a second copy is skipped while steps remain");
+ assert.equal(packageMove(at(2,{retried:1,hasGood:true}),copy),"retry","an earlier step's retry does not count for this one");
+ assert.equal(packageMove(at(3,{retried:3,hasGood:true}),copy),"finish-skipped","the last step copied twice: the picture before it is the result");
+ assert.equal(packageMove({n:0,steps:1,retried:0,hasSource:true,hasGood:false},copy),"end","a one-step package copied twice has nothing to show");
+ assert.equal(packageMove(at(1),{state:"failed",hasPicture:false}),"end","any other failure ends it");
+ assert.equal(packageMove({...at(1),hasSource:false},copy),"end","no picture to work on: it ends");
+});
