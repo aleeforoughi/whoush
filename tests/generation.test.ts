@@ -194,6 +194,7 @@ test("owner (2026-11-08): the user's photo back unchanged is not a result: the j
   const done=(await pollJob(job.id,"o",deps))!;
   assert.equal(done.state,"failed");assert.equal(done.chargedNeurons,0);assert.equal(deps.ledger.get(job.id)?.state,"released");
   const pub=toPublicJob(done);assert.deepEqual(pub.outputs,[]);assert.match(pub.messageFa,/بدون تغییر.*نورونی کسر نشد/);
+  assert.equal((pub as {unchanged?:boolean}).unchanged,true,"the browser is told, so a «زیباسازی» step can be tried once more");
  });
 });
 test("live path: lexical moderation is not enough; settle exactly once on verified output; release otherwise",async()=>{

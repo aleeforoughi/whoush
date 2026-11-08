@@ -4,7 +4,7 @@ import type {JobSnapshot} from "./projects";
 
 export const UNTRACKED_JOB_FA="وضعیت پایانی این تولید ثبت نشده است.";
 export const LOST_JOB_FA="وضعیت این تولید دیگر در دسترس نیست (سرور دوباره راه‌اندازی شده).";
-type JobReply={id?:string;state:string;messageFa:string;outputs?:{kind:"image"|"video";url:string}[];typicalMs?:number;progressFa?:string[];progressFacts?:JobSnapshot["progressFacts"];audioNoteFa?:string;review?:{sayFa?:unknown};beauty?:{shareReady?:unknown;samePerson?:unknown;verdictFa?:unknown};refused?:boolean;alternative?:{modelId:string;name:string;neurons:number}};
+type JobReply={id?:string;state:string;messageFa:string;outputs?:{kind:"image"|"video";url:string}[];typicalMs?:number;progressFa?:string[];progressFacts?:JobSnapshot["progressFacts"];audioNoteFa?:string;review?:{sayFa?:unknown};beauty?:{shareReady?:unknown;samePerson?:unknown;verdictFa?:unknown};refused?:boolean;unchanged?:boolean;alternative?:{modelId:string;name:string;neurons:number}};
 
 /** The transcript's record of a job from the server's view of it (only Whoush-owned output paths are kept). */
 export function jobSnapshot(v:JobReply,tag?:string):JobSnapshot{
@@ -12,7 +12,7 @@ export function jobSnapshot(v:JobReply,tag?:string):JobSnapshot{
   ...(v.typicalMs?{typicalMs:v.typicalMs}:{}),...(tag?{tag}:{}),...(v.audioNoteFa?{audioNoteFa:v.audioNoteFa.slice(0,200)}:{}),
   ...(v.review&&typeof v.review.sayFa==="string"&&v.review.sayFa?{review:{sayFa:v.review.sayFa.slice(0,200)}}:{}),
   ...(v.beauty&&typeof v.beauty.verdictFa==="string"?{beauty:{shareReady:v.beauty.shareReady===true,samePerson:v.beauty.samePerson===true,verdictFa:v.beauty.verdictFa.slice(0,160)}}:{}),...(v.refused?{refused:true as const,...(v.alternative?{alternative:{modelId:String(v.alternative.modelId).slice(0,128),name:String(v.alternative.name).slice(0,80),neurons:Number(v.alternative.neurons)}}:{})}:{}),
-  ...(v.progressFa?.length?{progressFa:[...v.progressFa]}:{}),...(v.progressFacts?{progressFacts:{...v.progressFacts}}:{})};
+  ...(v.unchanged===true&&v.state==="failed"?{unchanged:true as const}:{}),...(v.progressFa?.length?{progressFa:[...v.progressFa]}:{}),...(v.progressFacts?{progressFacts:{...v.progressFacts}}:{})};
 }
 
 /**

@@ -23,6 +23,8 @@ export const PKG_WORKING_FA="دارم زیباسازی رو کامل می‌کن
 export const PKG_FINAL_FA="دارم نسخه‌ی نهایی رو با ژست مدلینگ می‌سازم…";
 export const PKG_FINAL_LABEL_FA="نسخه‌ی نهایی",PKG_RETOUCH_LABEL_FA="بدون ژست";
 /** The package could not go on (its model is no longer offered for the next picture): it stops there; nothing more is charged. */
+/** A «زیباسازی» step came back unchanged (not charged) and is being tried once more on the same card. */
+export const PKG_RETRY_FA="بار اول تقریباً همون عکس برگشت؛ نورونی کسر نشد. دارم یه بار دیگه امتحان می‌کنم…";
 export const PKG_STOPPED_FA="زیباسازی کامل نشد؛ بیشتر از چیزی که ساخته شد نورونی کسر نشد. یه بار دیگه امتحان کن.";
 export const RERUN_GONE_FA="این برنامه دیگه روی سرور نیست؛ درخواستت رو یه بار دیگه بفرست تا از نو بسازمش.";
 /** The states a generation can be run again from: it stopped without an output. */

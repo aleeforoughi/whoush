@@ -253,3 +253,25 @@ test("every step of a four-item package is a valid request (live, 2026-11-08: st
  }
 });
 
+test("a step that came back unchanged is tried once more: the retry flag travels to the server and the brief insists every fix shows",async()=>{
+ const {CreativeTurnInputSchema}=await import("../lib/creative-plan");
+ const {toWireAttachment}=await import("../lib/attachments");
+ const rid=crypto.randomUUID(),a=photo({reviewId:rid,beautify:{parts:["skin","shape","grooming"],step:{n:2,of:4},retry:true}});
+ const wire=toWireAttachment(a as never,rid) as {beautify?:{retry?:true}};assert.equal(wire.beautify?.retry,true,"the browser sends it");
+ assert.ok(CreativeTurnInputSchema.safeParse({text:"x",attachments:[a]}).success,"the server takes it");
+ const again=beautifyPrompt("[r]",["skin","shape","grooming"],[],false,{n:2,of:4},undefined,undefined,true);
+ assert.match(again,/^TASK: .*Step 2 of 4: .* SECOND TRY: the first attempt came back unchanged; this time every fix below must be clearly visible at a glance\./);
+ assert.ok(!beautifyPrompt("[r]",["skin"],[],false,{n:2,of:4}).includes("SECOND TRY"),"only on a retry");
+ assert.ok(again.length<=2990);
+ const {beautifyBrief}=await import("../lib/beautify");
+ assert.ok(JSON.parse(beautifyBrief(again,["skin","shape","grooming"],3000,true)).task.includes("SECOND TRY"),"a second try of a prose step goes as JSON");
+ const light=beautifyPrompt("[r]",["light","color"],[],false,{n:1,of:4},undefined,undefined,true);
+ assert.equal(beautifyBrief(light,["light","color"],3000,true),light,"and a JSON step goes as prose");
+});
+test("an unchanged result is told to the browser (so the package can retry it), and a saved card keeps the mark",async()=>{
+ const {jobSnapshot}=await import("../lib/job-follow");
+ assert.equal(jobSnapshot({state:"failed",messageFa:"x",unchanged:true}).unchanged,true);
+ assert.equal(jobSnapshot({state:"completed",messageFa:"x",unchanged:true}).unchanged,undefined,"only a failed job");
+ assert.equal(jobSnapshot({state:"failed",messageFa:"x"}).unchanged,undefined);
+});
+

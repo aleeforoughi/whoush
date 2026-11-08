@@ -75,7 +75,8 @@ const OFF:Record<BeautifyPart,string>={
 export function beautifyPrompt(ref:string,parts:readonly BeautifyPart[],issues:readonly BeautifyIssue[]=[],minor=false,
  /** One step of the «زیباسازی» package (BEAUTIFY_STEPS): only its fixes now, the rest exactly as in this picture. */step?:{n:number;of:number},
  /** The shareable pose the photo check picked for this person (lib/beauty-skills.ts SHARE_POSES). */poseIdea?:SharePoseId,
- /** The light and colour look the photo check picked for this photo (lib/beauty-skills.ts LIGHT_LOOKS), when the light is being fixed. */look?:LightLookId):string{
+ /** The light and colour look the photo check picked for this photo (lib/beauty-skills.ts LIGHT_LOOKS), when the light is being fixed. */look?:LightLookId,
+ /** A second try: the first came back almost unchanged (lib/unchanged-check.ts). */retry=false):string{
  const on=new Set(parts.filter(p=>!minor||BEAUTIFY_PARTS_MINOR.includes(p)));
  const lookEn=on.has("light")||on.has("color")?lightLookEn(look):undefined;
  // What was seen, in a few words per part (the brief stays within the plan's 3,000-character prompt).
@@ -83,7 +84,7 @@ export function beautifyPrompt(ref:string,parts:readonly BeautifyPart[],issues:r
  const seenAt=(max:number)=>(p:BeautifyPart)=>{if(!max)return "";const n=issues.filter(i=>i.part===p).map(i=>short(i.noteEn).slice(0,max).replace(/[,;\s]+$/,"")).filter(Boolean);return n.length?" Seen: "+n.join("; ")+".":"";};
  // The run the owner judged best (live, 2026-11-08, run 1): the limits first, then each fix. Pinning the exact head pose, keeping a selfie a selfie and
  // keeping the same background made the model play safe and send the photo back almost unchanged (runs 2–4), so they are not in the brief.
-  const lines=(seen:(p:BeautifyPart)=>string,compact=false,lean=false)=>{const look=lean?undefined:lookEn;return ["TASK: EDITORIAL BEAUTIFY of "+ref+": a pro photographer's and retoucher's version of this photo. Every fix below done fully and visibly, all natural; an unchanged copy is a failure."+(step?" Step "+step.n+" of "+step.of+": only the fixes turned on below; everything else exactly as in this picture.":""),
+  const lines=(seen:(p:BeautifyPart)=>string,compact=false,lean=false)=>{const look=lean?undefined:lookEn;return ["TASK: EDITORIAL BEAUTIFY of "+ref+": a pro photographer's and retoucher's version of this photo. Every fix below done fully and visibly, all natural; an unchanged copy is a failure."+(step?" Step "+step.n+" of "+step.of+": only the fixes turned on below; everything else exactly as in this picture.":"")+(retry?" SECOND TRY: the first attempt came back unchanged; this time every fix below must be clearly visible at a glance.":""),
   ...(lean?[]:["GOAL: social-media ready: would I share it? Beautiful? Still them? All three yes."]),
   look?"MOOD: same moment, setting, background and expression; the light and colour take the look below.":on.has("light")||on.has("color")?"MOOD: same moment, setting, background and expression, brighter and fresher.":"MOOD: same moment, setting, background, daylight, colour mood and expression.",
   "KEEP: identity (bones, eye shape, size and colour, skin tone, marks, age), hairline, hairstyle, beard style, outfit, place.",
@@ -220,11 +221,17 @@ export const BRIEF_FORMAT_BY_STEP={light:"json",face:"prose",clothes:"prose",pos
 export function beautifyStepOf(parts:readonly BeautifyPart[]):(typeof BEAUTIFY_STEPS)[number]["id"]|undefined{
  const s=BEAUTIFY_STEPS.find(x=>parts.length>0&&parts.every(p=>(x.parts as readonly BeautifyPart[]).includes(p)));return s?.id;
 }
-/** The brief in its step's best shape, within the 3,000-character plan cap; prose when the parts span steps or the shaped brief would not fit. */
-export function beautifyBrief(brief:string,parts:readonly BeautifyPart[],max=3000):string{
+/**
+ * The brief in its step's best shape, within the 3,000-character plan cap; prose when the parts span steps or the shaped brief would not fit. A second
+ * try (the first came back unchanged) takes the other shape: live, 2026-11-08, the face step in prose came back too subtle twice in a row on one photo,
+ * and JSON made the most visible face edits in the shape test, while prose kept the likeness best on the first try.
+ */
+export function beautifyBrief(brief:string,parts:readonly BeautifyPart[],max=3000,retry=false):string{
  const prose=brief.slice(0,max),step=beautifyStepOf(parts);
  if(!step)return prose;
- const shaped=formatBrief(prose,BRIEF_FORMAT_BY_STEP[step]);
+ const best=BRIEF_FORMAT_BY_STEP[step],shape:BriefFormat=retry?(best==="prose"?"json":"prose"):best;
+ if(shape==="prose")return prose;
+ const shaped=formatBrief(prose,shape);
  return shaped.length<=max?shaped:prose;
 }
 

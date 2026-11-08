@@ -34,7 +34,8 @@ export const AttachmentSchema=z.object({
   mask:z.string().max(800_000).regex(/^[A-Za-z0-9+/]+=*$/).optional()}).strict().optional(),
  /** «Beautify it» (lib/beautify.ts): this photo becomes an editorial portrait of the same person, with these parts. */
  beautify:z.object({parts:z.array(z.enum(BEAUTIFY_PARTS)).min(1).max(BEAUTIFY_PARTS.length),
-  /** One step of the «زیباسازی» package (lib/beautify.ts BEAUTIFY_STEPS). */step:z.object({n:z.number().int().min(1).max(BEAUTIFY_STEPS.length),of:z.number().int().min(1).max(BEAUTIFY_STEPS.length)}).strict().refine(s=>s.n<=s.of).optional()}).strict().optional(),
+  /** One step of the «زیباسازی» package (lib/beautify.ts BEAUTIFY_STEPS). */step:z.object({n:z.number().int().min(1).max(BEAUTIFY_STEPS.length),of:z.number().int().min(1).max(BEAUTIFY_STEPS.length)}).strict().refine(s=>s.n<=s.of).optional(),
+  /** A second try of a step whose result came back unchanged: the brief asks for every fix to be visible. */retry:z.literal(true).optional()}).strict().optional(),
  /** «زیباسازی عکس» from «+»: answer with the «زیباسازی» card for this photo. */
  beautifyAsk:z.literal(true).optional()
 }).strict().superRefine((a,ctx)=>{
