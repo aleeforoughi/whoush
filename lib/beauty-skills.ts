@@ -30,16 +30,17 @@ export const SHARE_POSE_IDS=SHARE_POSES.map(p=>p.id) as unknown as readonly [Sha
  * Light and colour looks that make a portrait more attractive to share (owner, 2026-11-08: "golden hour natural light, or unique lighting and colour
  * filters; get inspired by popular filter apps"), in Qooe's own words; no app is named. The photo check picks the one that suits the photo and its
  * setting (lib/reference-inspect.ts); the «زیباسازی» package's light step relights and grades toward it. The moment and the place stay the same.
- * Every look is a beauty light: the face ends brighter than in the photo, never darker (feedback, 2026-11-08: "a face portrait must never be darkened,
- * especially a woman's; it was backlit and you made it darker, half the face dark, harsh, the makeup darker, a green tone; it should have been brighter,
- * the hair with a little highlight"). Low-key, shadow-pattern and black-and-white looks were removed for that reason.
+ * A "never darker, always bright" rule from a tester's feedback (2026-11-08) was tried and undone by the owner (2026-11-09: unsuccessful); the original
+ * looks are back.
  */
 export const LIGHT_LOOKS=[
- {id:"bright",en:"bright beauty light: a large soft key in front of the face with a gentle fill, the whole face evenly and brightly lit, luminous fresh skin, soft highlights in the hair, clean airy whites"},
- {id:"golden",en:"golden hour: a warm low sun in front and to one side, the face fully and softly lit in amber, a glowing rim light in the hair and on the shoulders, creamy warm skin"},
- {id:"sunset",en:"sunset glow: a soft pink-orange light wrapping the face and the scene, warm rim light in the hair (only where a window or sky is in view)"},
- {id:"film",en:"warm film: bright and soft, lifted blacks, fine grain, creamy skin and a gently faded warm palette, like 35 mm film"},
- {id:"glow",en:"dreamy glow: a soft bloom on the highlights, a gentle haze and pastel warmth, clean glowing skin"}
+ {id:"golden",en:"golden hour: a low warm sun from one side, an amber key on the face, a glowing rim light in the hair and on the shoulders, long soft shadows, creamy warm skin"},
+ {id:"blinds",en:"sunlight through a window: warm light with soft striped shadows from blinds or the frame across the background and body, never across the eyes"},
+ {id:"sunset",en:"sunset glow: a soft pink-orange sky light wrapping the scene, warm rim light, gently cooler shadows (only where a window or sky is in view)"},
+ {id:"film",en:"warm film: soft contrast, lifted blacks, fine grain, creamy skin and a gently faded warm palette, like 35 mm film"},
+ {id:"glow",en:"dreamy glow: a soft bloom on the highlights, a gentle haze and pastel warmth, clean glowing skin"},
+ {id:"moody",en:"moody editorial: sculpted low-key side light, deep soft shadows, rich contrast and a subtle warm-cool split"},
+ {id:"bw",en:"editorial black and white: a rich tonal range, deep blacks, luminous skin and catchlights"}
 ] as const;
 export type LightLookId=(typeof LIGHT_LOOKS)[number]["id"];
 export const LIGHT_LOOK_IDS=LIGHT_LOOKS.map(l=>l.id) as unknown as readonly [LightLookId,...LightLookId[]];
@@ -131,8 +132,7 @@ export const BEAUTY_SKILLS={
    "Youthful structure: cheeks softly full (a gentle S-curve from cheek to jaw), no heavy smile lines, a clean defined jawline and chin, no double chin.",
    "Nose and lips: the nose subtly refined in proportion; lips even and softly defined, never inflated.",
    "A gently more balanced, average-proportioned version of the same face reads as more attractive (averageness); perfect symmetry adds little and looks artificial, so ease asymmetry, never mirror it.",
-   "The person's own femininity or masculinity gently emphasised (perceived femininity goes with attractiveness in women's faces across cultures); never change sex characteristics, ethnicity, age or skin tone.",
-   "Never darken the face: a beauty result is brighter, fresher and more rested than the photo."
+   "The person's own femininity or masculinity gently emphasised (perceived femininity goes with attractiveness in women's faces across cultures); never change sex characteristics, ethnicity, age or skin tone."
   ]
  },
  vogue:{
@@ -144,10 +144,10 @@ export const BEAUTY_SKILLS={
    "With the person's photo, the head keeps its exact angle, tilt and place (no other angle of the person is known, and moving it invents them and drifts); the pose comes from the eyes, the expression, the shoulders (at most about 20°) and the hands.",
    "Body: shoulders angled about 20° from the camera, the near shoulder lower, tall posture, long neck, chest open; asymmetric and alive, never square, stiff or ID-like.",
    "Hands only with a purpose: soft fingers, edges toward the camera, lightly at the collar, lapel, jaw or hair; never a fist, never covering the face; out of frame is fine.",
-   "Cover framing and look: a tight head-and-chest or chest-up crop, the eyes on the upper third, room above for a masthead; bright, soft beauty light on the whole face (a large soft key and fill, never darker than the photo), catchlights in the eyes, a fresh clean grade with true skin tones; wardrobe crisp and styled.",
+   "Cover framing and look: a tight head-and-chest or chest-up crop, the eyes on the upper third, room above for a masthead; sculpted key light (loop or soft Rembrandt) shaping the cheekbones, catchlights in the eyes, a rich grade or clean black and white; wardrobe crisp and styled.",
    "Shareable poses (attractive on Instagram), the head kept exactly as it is: hand at the collar; hand brushing the hair back; fingers lightly along the jaw; arms loosely crossed; hands adjusting a cuff or watch. Pick the one that suits the person's framing, hair, clothes and mood; warm window or golden light and a soft background help.",
    "Smiles are closed-mouth unless the photo shows the teeth (never invent them); hands are natural, five relaxed fingers.",
-   "Light and colour that make it shareable and always brighter on the face: bright beauty light, golden hour, a sunset glow, a warm film look or a dreamy glow, chosen to suit the photo's setting, believable for it; never darker, never a green, grey or teal cast.",
+   "Light and colour that make it shareable: golden hour, sunlight through a window, a sunset glow, a warm film look, a dreamy glow, moody editorial light or editorial black and white, chosen to suit the photo's setting, believable for it.",
    "Elegant and powerful, never sexualised; the person stays recognisably themselves."
   ]
  },

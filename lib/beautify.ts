@@ -44,13 +44,13 @@ const ON:Record<BeautifyPart,string>={
  // Owner, 2026-11-09: "re-shoot + lock with Nano Banana works": preferred over a reframe-only brief (which kept the cut head) and Seedream (more drift).
  camera:"CAMERA, a clearly visible re-shoot: the lens at the eyes' height, 1.5 m away, 85 mm: no longer seen from below or above; a close phone selfie's wide-lens distortion undone: the same nose, eyes and features, only no longer stretched or bulging; never moved left, right or around the head. Reframe as a balanced portrait: the head moved to the frame's centre as it is, never turned or straightened; the eyes on the upper third, air above the head, chin not cut, horizon level; the background's lines match. Focus on the eyes, f/2.8.",
  pose:VOGUE_COVER_POSE_EN,
- light:"LIGHT, beauty light: the face brighter than in the photo, never darker; soft frontal key and fill open its shadows and under-eyes; a backlit or dim photo brought up to a bright, even exposure; a soft highlight in the hair; small catchlights, iris colour unchanged.",
+ light:"LIGHT: soften harsh, top or back light; soft frontal fill on face and eyes, even flattering exposure, small natural catchlights, iris colour unchanged.",
  skin:"SKIN: clean, fresh, healthy skin, even tone, no shine; acne, bumps, blemishes, scars and irregular holes or enlarged pores polished away; tired under-eyes rested; soft, clean, fine pores and texture kept.",
  grooming:"GROOMING, clearly visible at a glance: hair brushed smooth and glossy, every strand in place, even clean ends and fringe, no frizz or flyaways; thinning filled, hairline unchanged. Beard freshly barber-trimmed, even; upper cheeks above the beard line (stray stubble included) and the neck below it clean-shaven and smooth, crisp lines; same style. Brows shaped. Makeup, if worn: fresh and clean, smudges, creases and patchiness fixed, neat edges, same look.",
  shape:"FACE, an aesthetic doctor's touch, in harmony and still them: eyes open, bright and rested, outer corners gently lifted; brow tails a touch lifted; tear troughs and dark circles smoothed; cheeks softly full; less puffiness, a clean defined jawline and chin; the nose subtly refined in proportion; lips even; their own femininity or masculinity gently emphasised.",
  clothes:"CLOTHES, clearly visible at a glance: the same garment as if brand new: freshly laundered, steamed and lint-rolled; smooth fabric with no lint, hairs, dust, pilling, stains or creases; a neat, unstretched neckline and seams; fresh, even colour.",
  background:"BACKGROUND, clearly visible at a glance: the same place tidied as for a photo shoot: clutter, bags, piles, rubbish, cables and stray objects removed; surfaces clear, cushions and throws neat; layout, furniture, colours and light kept.",
- color:"COLOUR: a bright, clean pro grade: fresh true skin tones, no green, grey or teal cast, recovered highlights, lifted shadows."
+ color:"COLOUR: natural pro grade in the photo's mood: balanced exposure and contrast, richer true colour, recovered highlights, lifted shadows."
 };
 /** The cover pose in a few words, for a brief that does every part at once (the package's step 3 gets the full direction). */
 // Short forms for the last resort only: every part at once (never sent by the package, which runs one item per generation) when the full lines do not fit.
@@ -66,7 +66,7 @@ const HEAD_CUT_LEAN="HEAD CUT: zoom back so the whole head shows; only the cut-o
 const HEAD_LOCK_LEAN=" Never straightened to face the lens.";
 const LEAN_ON:Partial<Record<BeautifyPart,string>>={
  camera:"CAMERA: a visible re-shoot at the eyes' height, 85 mm, a selfie's wide-lens distortion undone, moved only up or down; reframed as a balanced portrait, the head centred as it is, never turned, the eyes on the upper third.",
- light:"LIGHT: brighter beauty light, never darker; the face's shadows and under-eyes opened; iris colour unchanged.",
+ light:"LIGHT: soft flattering fill on the face and eyes, even exposure; iris colour unchanged.",
  grooming:"GROOMING: hair smooth, glossy and neat; beard trimmed, cheeks and neck clean-shaven; brows shaped; makeup fresh if worn.",
  shape:"FACE: eyes open and rested, tear troughs smoothed, a defined jaw, the nose subtly refined, all in harmony.",
  clothes:"CLOTHES: the same garment as if brand new: no lint, pilling, stains or creases.",
@@ -103,7 +103,7 @@ export function beautifyPrompt(ref:string,parts:readonly BeautifyPart[],issues:r
  // keeping the same background made the model play safe and send the photo back almost unchanged (runs 2–4), so they are not in the brief.
   const lines=(seen:(p:BeautifyPart)=>string,compact=false,lean=false)=>{const look=lean?undefined:lookEn;return ["TASK: EDITORIAL BEAUTIFY of "+ref+": a pro photographer's and retoucher's version of this photo. Every fix below done fully and visibly, all natural; an unchanged copy is a failure."+(step?" Step "+step.n+" of "+step.of+": only the fixes turned on below; everything else exactly as in this picture.":"")+(retry?" SECOND TRY: the first attempt came back unchanged; this time every fix below must be clearly visible at a glance.":""),
   ...(lean?[]:["GOAL: social-media ready: would I share it? Beautiful? Still them? All three yes."]),
-  look?"MOOD: same moment, setting, background and expression; the light and colour take the look below.":on.has("light")||on.has("color")?"MOOD: same moment, setting, background and expression, brighter and fresher.":"MOOD: same moment, setting, background, daylight, colour mood and expression.",
+  look?"MOOD: same moment, setting, background and expression; the light and colour take the look below.":"MOOD: same moment, setting, background, daylight, colour mood and expression.",
   "KEEP: identity (bones, eye shape, size and colour, skin tone, marks, age), makeup and lip colour, hairline, hairstyle, beard style, outfit, place.",
   // Owner, 2026-11-08: the face changed angle; there is no other angle of this face to copy, so any turn makes it drift.
   // Owner, 2026-11-08: "the face angle strictly the same; the camera can move, the face angle not: it prevents drift and looks more identical".
@@ -121,7 +121,7 @@ export function beautifyPrompt(ref:string,parts:readonly BeautifyPart[],issues:r
   ...(!step||step.n===1?[lean?(lowQuality?DETAIL_REBUILD_LEAN:DETAIL_LEAN):lowQuality?DETAIL_REBUILD:DETAIL]:[]),
   // Owner, 2026-11-09: "if the head is cut it needs to change framing or zoom back a bit".
   ...(cut?[lean?HEAD_CUT_LEAN:HEAD_CUT]:[]),
-  ...BEAUTIFY_PARTS.map(p=>on.has(p)?(p==="pose"?(compact?POSE_COMPACT:coverPoseEn(poseIdea)):p==="light"&&look?"LIGHT, beauty light in this look: "+look+"; the face brighter than in the photo, never darker, its shadows and under-eyes opened; a backlit or dim photo brought up bright; small natural catchlights, iris colour unchanged.":p==="color"&&look?"COLOUR: a bright pro grade in the same look: fresh true skin tones, no green, grey or teal cast, recovered highlights, lifted shadows.":(lean&&LEAN_ON[p])||ON[p])+seen(p):OFF[p])].join("\n");}
+  ...BEAUTIFY_PARTS.map(p=>on.has(p)?(p==="pose"?(compact?POSE_COMPACT:coverPoseEn(poseIdea)):p==="light"&&look?"LIGHT: relight in this look: "+look+"; soft flattering fill on the face and eyes, small natural catchlights, iris colour unchanged.":p==="color"&&look?"COLOUR: a pro grade in the same look, natural skin tones, recovered highlights and shadows.":(lean&&LEAN_ON[p])||ON[p])+seen(p):OFF[p])].join("\n");}
  // Always within the plan's 3,000-character prompt: the photo check's findings are shortened, then left out, before any instruction is cut.
  // Every part in one generation (not the package): the pose in its short form first, then shorter findings.
  const tries:[number,boolean][]=[[40,false],[40,true],[24,true],[0,true]];
