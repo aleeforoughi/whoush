@@ -27,7 +27,7 @@ test("the «زیباسازی» package: one generation per ticked item (light, f
  assert.deepEqual(beautifySteps(["light","color","clothes","background"]).map(s=>s.parts),[["light","color"],["clothes","background"]],"only the ticked items");
  assert.equal(beautifySteps(["skin","shape","grooming"]).length,1,"owner: one item alone is one generation");
  const both=beautifyPrompt("[r]",["camera","pose"],[],false,{n:4,of:4});
- assert.ok(both.includes("only the camera may rise or lower")&&/only the expression, the shoulders below the neck and the hands change/i.test(both)&&both.includes("CAMERA, a clearly visible re-shoot")&&both.includes("Reframe as a portrait: the eyes on the upper third")&&!both.includes("place in the frame"),"angle and pose together: the camera may rise or lower, the head keeps its turn and tilt");
+ assert.ok(both.includes("only the camera may rise or lower")&&/only the expression, the shoulders below the neck and the hands change/i.test(both)&&both.includes("CAMERA, a clearly visible re-shoot")&&both.includes("Reframe as a balanced portrait: the face centred left to right, the eyes on the upper third")&&!both.includes("place in the frame"),"angle and pose together: the camera may rise or lower, the head keeps its turn and tilt");
  const s2=beautifyPrompt("[r]",["skin","grooming","clothes"],[],false,{n:2,of:3});
  assert.match(s2,/Step 2 of 3: only the fixes turned on below; everything else exactly as in this picture\./);
  assert.ok(s2.includes("Camera: the same angle, lens and focus.")&&s2.includes("GROOMING, clearly visible at a glance:")&&!s2.includes("POSE: a Vogue"),"the camera and the pose stay for this step; grooming clearly visible");
@@ -66,7 +66,7 @@ test("Beautify brief: identity, place, outfit and styles locked; never guesses; 
  // Owner, 2026-11-08: Whoush never guesses what the photo does not show; never CGI or plastic; full detail, pores and texture.
  assert.match(all,/NEVER GUESS: invent nothing hidden: no hidden side of the face or head, no teeth if the mouth is closed, no opening closed eyes\./);
  assert.match(all,/REAL: a real photo, never CGI, plastic or airbrushed: full sharpness, every fine texture kept, no smearing or pixelation\./);
- assert.match(all,/CAMERA, a clearly visible re-shoot: the lens at the eyes' height, 1\.5 m away, 85 mm: no longer seen from below or above, no wide-lens distortion; never moved left, right or around the head\. Reframe as a portrait: the eyes on the upper third/);
+ assert.match(all,/CAMERA, a clearly visible re-shoot: the lens at the eyes' height, 1\.5 m away, 85 mm: no longer seen from below or above; a close phone selfie's wide-lens distortion undone: [^;]+; never moved left, right or around the head\. Reframe as a balanced portrait: the face centred left to right, the eyes on the upper third/);
 
  assert.ok(!/turn(ed)? the head|three-quarter|profile/i.test(all),"the pose never turns the face left or right (a side no photo shows)");
  const lean=beautifyPrompt("[reference image 1]",BEAUTIFY_PARTS);
@@ -304,4 +304,18 @@ test("owner (2026-11-09): the first step renders full detail and pores; a low-qu
  assert.ok(!later.includes("DETAIL"),"a later step works on a picture that already has it");
  assert.ok(beautifyPrompt("the photo",BEAUTIFY_PARTS,[],false,undefined,undefined,"bright",false,true).includes(DETAIL_REBUILD),"a single edit with every part is its own first step");
  assert.ok(beautifyBrief(beautifyPrompt("the photo",BEAUTIFY_PARTS,[],false,undefined,undefined,"bright",false,true),BEAUTIFY_PARTS,3000).length<=3000);
+});
+
+test("owner (2026-11-09): the camera step undoes a selfie's wide-lens distortion and centres the face; a cut head is reframed with the camera zoomed back",async()=>{
+ const {beautifyPrompt,beautifyBrief,BEAUTIFY_STEPS,BEAUTIFY_PARTS,HEAD_CUT}=await import("../lib/beautify");
+ const s4=BEAUTIFY_STEPS[3].parts,s1=BEAUTIFY_STEPS[0].parts;
+ const plain=beautifyPrompt("the photo",s4,[],false,{n:4,of:4});
+ assert.match(plain,/wide-lens distortion undone/);assert.match(plain,/face centred left to right/);
+ assert.ok(!plain.includes(HEAD_CUT),"no zoom-back when the head is whole");
+ const cut=beautifyPrompt("the photo",s4,[],false,{n:4,of:4},undefined,undefined,false,false,true);
+ assert.ok(cut.includes(HEAD_CUT));assert.match(cut,/NEVER GUESS:[^\n]*only the head's cut-off top or chin/);
+ assert.ok(!beautifyPrompt("the photo",s1,[],false,{n:1,of:4},undefined,"bright",false,false,true).includes(HEAD_CUT),"only a step that moves the camera reframes");
+ assert.ok(beautifyBrief(cut,s4,3000).length<=3000);
+ assert.ok(beautifyPrompt("the photo",BEAUTIFY_PARTS,[],false,undefined,undefined,"bright",false,true,true).length<=3000);
+ assert.match(plain,/KEEP:[^\n]*makeup and lip colour/,"live, 2026-11-09: the pose step turned her red lipstick pink");
 });
