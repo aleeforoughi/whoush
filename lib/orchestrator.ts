@@ -996,8 +996,8 @@ export async function orchestrateCreativeTurn(rawInput:unknown,deps:Orchestrator
   // The brief in the shape that followed it best for this step (lib/beautify.ts, BRIEF_FORMAT_BY_STEP), measured live per step like the models are.
   plan.mediaPrompt=beautifyBrief(beautifyPrompt(describeTagEn(beautified),parts,rv.beautify?.issues??[],minor,beautified.beautify!.step,rv.coverage?.poseIdea,
    // A low-quality photo takes the standard bright relight (owner, 2026-11-09: "standard relight is the key") with the detail re-render.
-   rv.coverage?.lowQuality?"bright":rv.coverage?.lightLook,Boolean(beautified.beautify!.retry),Boolean(rv.coverage?.lowQuality),Boolean(rv.coverage?.headCut)),parts,3000,Boolean(beautified.beautify!.retry));
-  if(devLiveTest().enabled)console.info("[whoush dev-live] beautify step",beautified.beautify!.step?.n??"-","of",beautified.beautify!.step?.of??"-","pose",rv.coverage?.poseIdea??"-","look",rv.coverage?.lightLook??"-","lowq",Boolean(rv.coverage?.lowQuality),"cut",Boolean(rv.coverage?.headCut),"shape",beautifyStepOf(parts)?(beautified.beautify!.retry?"other":BRIEF_FORMAT_BY_STEP[beautifyStepOf(parts)!]):"prose","retry",Boolean(beautified.beautify!.retry)); // codes only
+   rv.coverage?.lowQuality?"bright":rv.coverage?.lightLook,Boolean(beautified.beautify!.retry),Boolean(rv.coverage?.lowQuality),Boolean(rv.coverage?.headCut),rv.coverage?.headAngle),parts,3000,Boolean(beautified.beautify!.retry));
+  if(devLiveTest().enabled)console.info("[whoush dev-live] beautify step",beautified.beautify!.step?.n??"-","of",beautified.beautify!.step?.of??"-","pose",rv.coverage?.poseIdea??"-","look",rv.coverage?.lightLook??"-","lowq",Boolean(rv.coverage?.lowQuality),"cut",Boolean(rv.coverage?.headCut),"angle",rv.coverage?.headAngle??"-","shape",beautifyStepOf(parts)?(beautified.beautify!.retry?"other":BRIEF_FORMAT_BY_STEP[beautifyStepOf(parts)!]):"prose","retry",Boolean(beautified.beautify!.retry)); // codes only
   content=undefined;
  }
  // Crop and stitch (owner, 2026-11-08): one painted photo with an exact selection that is small enough gets close-ups of the photo and its region map,

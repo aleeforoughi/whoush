@@ -41,7 +41,7 @@ export function wantsBeautify(text:string):boolean{
 /** Each part as a professional instruction (on), and what stays when it is off. Every one slight and natural (owner, 2026-11-08). */
 const ON:Record<BeautifyPart,string>={
  // Owner, 2026-11-09: "a wide amateur selfie angle deforms the face and head: fix it; framing not aligned: balance and centre it".
- camera:"CAMERA, a clearly visible re-shoot: the lens at the eyes' height, 1.5 m away, 85 mm: no longer seen from below or above; a close phone selfie's wide-lens distortion undone: nose, forehead, chin and head back to their true proportions, nothing stretched or bulging; never moved left, right or around the head. Reframe as a balanced portrait: the face centred left to right, the eyes on the upper third, air above the head, chin not cut, horizon level; the background's lines match. Focus on the eyes, f/2.8.",
+ camera:"CAMERA, a clearly visible re-shoot: the lens at the eyes' height, 1.5 m away, 85 mm: no longer seen from below or above; a close phone selfie's wide-lens distortion undone: the same nose, eyes and features, only no longer stretched or bulging; never moved left, right or around the head. Reframe as a balanced portrait: the head moved to the frame's centre as it is, never turned or straightened; the eyes on the upper third, air above the head, chin not cut, horizon level; the background's lines match. Focus on the eyes, f/2.8.",
  pose:VOGUE_COVER_POSE_EN,
  light:"LIGHT, beauty light: the face brighter than in the photo, never darker; soft frontal key and fill open its shadows and under-eyes; a backlit or dim photo brought up to a bright, even exposure; a soft highlight in the hair; small catchlights, iris colour unchanged.",
  skin:"SKIN: clean, fresh, healthy skin, even tone, no shine; acne, bumps, blemishes, scars and irregular holes or enlarged pores polished away; tired under-eyes rested; soft, clean, fine pores and texture kept.",
@@ -57,9 +57,14 @@ const ON:Record<BeautifyPart,string>={
 export const DETAIL="DETAIL: high-resolution photographic detail: natural skin texture with fine visible pores, individual hair strands, crisp lashes, brows and irises, real fabric weave; never smoothed into plastic. Whatever stays unchanged keeps its look, in this full detail.";
 export const DETAIL_REBUILD="DETAIL, a full high-resolution re-render of this low-quality photo: the same picture rebuilt sharp and hyper-real, 8K-level detail: natural skin texture with visible fine pores and fine facial hair, individual hair strands, crisp lashes, brows and irises, real fabric weave; no pixelation, blur, noise or compression blocks left; texture only, never a new face. Whatever stays unchanged keeps its look, only sharp and detailed.";
 /** A head cut by the frame (owner, 2026-11-09): the camera zooms back so the whole head shows; only the cut-off hair or chin is added, in its own style. */
-export const HEAD_CUT="HEAD CUT, reframed: the photo cuts off the top of the head or the chin: zoom back a little so the whole head shows with air above it, the face centred; the cut-off hair continues in its own style, colour and length; nothing else added.";
+export const HEAD_CUT="HEAD CUT: the frame cuts the top of the head or the chin: zoom back a little so the whole head shows with air above it; only the cut-off hair or chin added, in its own style.";
+/** The short forms, when every part is on at once and the full brief would pass the 3,000-character cap. */
+const DETAIL_LEAN="DETAIL: full photographic detail: real pores, hair strands, lashes, fabric weave.";
+const DETAIL_REBUILD_LEAN="DETAIL: this low-quality photo re-rendered sharp: real pores, hair strands, lashes, fabric weave; no pixelation; never a new face.";
+const HEAD_CUT_LEAN="HEAD CUT: zoom back so the whole head shows; only the cut-off hair or chin added, in its own style.";
+const HEAD_LOCK_LEAN=" Never straightened to face the lens.";
 const LEAN_ON:Partial<Record<BeautifyPart,string>>={
- camera:"CAMERA: a visible re-shoot at the eyes' height, 85 mm, a selfie's wide-lens distortion undone, moved only up or down; reframed as a balanced portrait, the face centred, the eyes on the upper third.",
+ camera:"CAMERA: a visible re-shoot at the eyes' height, 85 mm, a selfie's wide-lens distortion undone, moved only up or down; reframed as a balanced portrait, the head centred as it is, never turned, the eyes on the upper third.",
  light:"LIGHT: brighter beauty light, never darker; the face's shadows and under-eyes opened; iris colour unchanged.",
  grooming:"GROOMING: hair smooth, glossy and neat; beard trimmed, cheeks and neck clean-shaven; brows shaped; makeup fresh if worn.",
  shape:"FACE: eyes open and rested, tear troughs smoothed, a defined jaw, the nose subtly refined, all in harmony.",
@@ -84,8 +89,11 @@ export function beautifyPrompt(ref:string,parts:readonly BeautifyPart[],issues:r
  /** The light and colour look the photo check picked for this photo (lib/beauty-skills.ts LIGHT_LOOKS), when the light is being fixed. */look?:LightLookId,
  /** A second try: the first came back almost unchanged (lib/unchanged-check.ts). */retry=false,
  /** The photo check found the photo pixelated, blurry or over-compressed (lib/reference-inspect.ts coverage.lowQuality). */lowQuality=false,
- /** The frame cuts off the top of the head or the chin (coverage.headCut). */headCut=false):string{
+ /** The frame cuts off the top of the head or the chin (coverage.headCut). */headCut=false,
+ /** The side of the head the photo shows (coverage.headAngle): the camera step names it, so the head is moved in the frame, never turned. */headAngle?:string):string{
  const on=new Set(parts.filter(p=>!minor||BEAUTIFY_PARTS_MINOR.includes(p))),cut=headCut&&on.has("camera");
+ const angleEn={three_quarter:"a three-quarter view",profile:"a profile",front:"a frontal view"}[headAngle??""];
+ const headLock=" A tilted or turned head stays tilted and turned, never straightened to face the lens"+(angleEn?" (here "+angleEn+", kept)":"")+".";
  const lookEn=on.has("light")||on.has("color")?lightLookEn(look):undefined;
  // What was seen, in a few words per part (the brief stays within the plan's 3,000-character prompt).
  const short=(t:string)=>{const x=t.trim().replace(/[.;\s]+$/,"");if(x.length<=40)return x;const c=x.slice(0,40);return c.slice(0,Math.max(c.lastIndexOf(" "),20)).replace(/[,;\s]+$/,"");};
@@ -98,19 +106,20 @@ export function beautifyPrompt(ref:string,parts:readonly BeautifyPart[],issues:r
   "KEEP: identity (bones, eye shape, size and colour, skin tone, marks, age), makeup and lip colour, hairline, hairstyle, beard style, outfit, place.",
   // Owner, 2026-11-08: the face changed angle; there is no other angle of this face to copy, so any turn makes it drift.
   // Owner, 2026-11-08: "the face angle strictly the same; the camera can move, the face angle not: it prevents drift and looks more identical".
-  on.has("pose")&&on.has("camera")?"FACE ANGLE: the head keeps its exact turn and tilt; only the camera may rise or lower; never rotate the head. Only the expression, the shoulders below the neck and the hands change."
+  // Live, 2026-11-09: centring a tilted three-quarter selfie turned the head to face the lens, and the nose and eyes drifted.
+  on.has("pose")&&on.has("camera")?"FACE ANGLE: the head keeps its exact turn and tilt; only the camera may rise or lower; never rotate the head."+(lean?HEAD_LOCK_LEAN:headLock)+" Only the expression, the shoulders below the neck and the hands change."
   :on.has("pose")?"FACE ANGLE: the head stays exactly as in this picture: same angle and tilt; only the expression, the shoulders below the neck and the hands change."
-   :"FACE ANGLE: the head keeps its exact turn and tilt as in the photo; only the camera may rise or lower; never rotate the head or show more of a side.",
+   :"FACE ANGLE: the head keeps its exact turn and tilt as in the photo; only the camera may rise or lower; never rotate the head or show more of a side."+(on.has("camera")?lean?HEAD_LOCK_LEAN:headLock:""),
   // How the leading beauty apps stay natural (research, 2026-11-08: Meitu kept 97.7% face-recognition similarity; viral filters stay under ~10% per
   // feature; lightening skin was FaceApp's 2017 failure): small changes toward their own proportions, never a template face.
   ...(on.has("shape")||on.has("skin")||on.has("grooming")?["NATURAL LIMITS: shape changes under 10%, toward their own proportions; eyes barely larger; lips at most 10% fuller; same skin tone, never lighter; wrinkles softened; symmetry eased, never mirrored; makeup partial."]:[]),
-  "NEVER GUESS: invent nothing hidden: no hidden side of the face or head, no teeth if the mouth is closed, no opening closed eyes"+(cut?"; only the head's cut-off top or chin, continued as below":"")+".",
+  "NEVER GUESS: invent nothing hidden: no hidden side of the face or head, no teeth if the mouth is closed, no opening closed eyes"+(cut?"; except a cut-off head top or chin":"")+".",
   "REAL: a real photo, never CGI, plastic or airbrushed: full sharpness, every fine texture kept, no smearing or pixelation.",
   // Owner, 2026-11-09: "the output must be high resolution, fully detailed texture and skin pores at step 1"; a pixelated, low-quality photo is regenerated
   // with hyper-real detail and a standard relight. Only on the first step (or a single edit): later steps work on a picture that already has it.
-  ...(!step||step.n===1?[lowQuality?DETAIL_REBUILD:DETAIL]:[]),
+  ...(!step||step.n===1?[lean?(lowQuality?DETAIL_REBUILD_LEAN:DETAIL_LEAN):lowQuality?DETAIL_REBUILD:DETAIL]:[]),
   // Owner, 2026-11-09: "if the head is cut it needs to change framing or zoom back a bit".
-  ...(cut?[HEAD_CUT]:[]),
+  ...(cut?[lean?HEAD_CUT_LEAN:HEAD_CUT]:[]),
   ...BEAUTIFY_PARTS.map(p=>on.has(p)?(p==="pose"?(compact?POSE_COMPACT:coverPoseEn(poseIdea)):p==="light"&&look?"LIGHT, beauty light in this look: "+look+"; the face brighter than in the photo, never darker, its shadows and under-eyes opened; a backlit or dim photo brought up bright; small natural catchlights, iris colour unchanged.":p==="color"&&look?"COLOUR: a bright pro grade in the same look: fresh true skin tones, no green, grey or teal cast, recovered highlights, lifted shadows.":(lean&&LEAN_ON[p])||ON[p])+seen(p):OFF[p])].join("\n");}
  // Always within the plan's 3,000-character prompt: the photo check's findings are shortened, then left out, before any instruction is cut.
  // Every part in one generation (not the package): the pose in its short form first, then shorter findings.
