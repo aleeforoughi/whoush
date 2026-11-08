@@ -1,11 +1,12 @@
 /** The «+» insert menu as pure data: what each entry does and where its title and hint come from. Safe in the browser and on the server. */
 import {ATTACHMENT_ROLES,FILE_MENU_FA,roleLabelFa,type AttachmentKind,type AttachmentRole} from "./attachments";
+import {BEAUTIFY_MENU_FA} from "./beautify";
 
-export type InsertIconKey="auto"|"reference_image"|"reference_video"|"frame"|"character"|"characters"|"start_frame"|"end_frame"|"environment"|"object"|"outfit"|"hairstyle"|"makeup"|"graphic"|"edit_image"|"motion"|"edit_video"|"continue"|"continue_back"|"speech"|"music"|"document";
+export type InsertIconKey="beautify"|"auto"|"reference_image"|"reference_video"|"frame"|"character"|"characters"|"start_frame"|"end_frame"|"environment"|"object"|"outfit"|"hairstyle"|"makeup"|"graphic"|"edit_image"|"motion"|"edit_video"|"continue"|"continue_back"|"speech"|"music"|"document";
 /** `auto`: any file, no role (Whoush infers it). `role`: a file picker restricted to `kind`, the file gets `role` with `roleSource: "user"`. `file`: documents. `characters`: the saved-character dialog. */
 export type InsertAction=
  |{type:"auto"}
- |{type:"role";kind:"image"|"video"|"audio";role:AttachmentRole}
+ |{type:"role";kind:"image"|"video"|"audio";role:AttachmentRole;/** «زیباسازی عکس»: Whoush answers with the «زیباسازی» card once it is sent. */beautifyAsk?:true}
  |{type:"file"}
  |{type:"characters"};
 export type InsertItem={id:string;titleFa:string;hintFa:string;icon:InsertIconKey;action:InsertAction};
@@ -28,6 +29,8 @@ const byId=new Map([...imageItems,...roleItems("video"),...roleItems("audio"),ed
 const item=(id:string)=>byId.get(id)!;
 /** «امتداد ویدیو به جلو» / «از عقب» (owner, 2026-11-08). */
 const extendItem=(role:"continue"|"extend_back"):InsertItem=>({id:"video:"+role,titleFa:roleLabelFa(role,"video"),hintFa:role==="continue"?"ویدیو از آخرین فریمش ادامه پیدا می‌کنه":"یه تکه‌ی تازه قبل از شروع همین ویدیو ساخته می‌شه",icon:role==="continue"?"continue":"continue_back",action:{type:"role",kind:"video",role}});
+/** «زیباسازی عکس» (owner, 2026-11-08): a photo of a person to edit, sent to the «زیباسازی» card, like «ادیت عکس» and its edit card. */
+const BEAUTIFY_ITEM:InsertItem={id:"image:beautify",...BEAUTIFY_MENU_FA,icon:"beautify",action:{type:"role",kind:"image",role:"edit_reference",beautifyAsk:true}};
 const FILE_ITEM:InsertItem={id:"file",titleFa:FILE_MENU_FA.labelFa,hintFa:FILE_MENU_FA.hintFa,icon:"document",action:{type:"file"}};
 /**
  * The menu in the owner's order (2026-11-08), four groups set apart by a line: references (automatic, photo, video, then «ادیت عکس» and «ادیت ویدیو»
@@ -36,14 +39,14 @@ const FILE_ITEM:InsertItem={id:"file",titleFa:FILE_MENU_FA.labelFa,hintFa:FILE_M
  */
 export const INSERT_MENU:readonly InsertGroup[]=[
  {id:"popular",featured:true,labelFa:"پرکاربردترین",items:[{id:"popular:auto",...AUTO_UPLOAD_FA,icon:"auto",action:{type:"auto"}},...POPULAR_IDS.map(id=>({...byId.get(id)!,id:"popular:"+id}))]},
- {id:"references",labelFa:"رفرنس",items:[{id:"auto",...AUTO_UPLOAD_FA,icon:"auto",action:{type:"auto"}},item("image:reference"),item("video:reference"),item("image:edit_reference"),item("video:edit_reference"),FILE_ITEM]},
+ {id:"references",labelFa:"رفرنس",items:[{id:"auto",...AUTO_UPLOAD_FA,icon:"auto",action:{type:"auto"}},item("image:reference"),item("video:reference"),item("image:edit_reference"),BEAUTIFY_ITEM,item("video:edit_reference"),FILE_ITEM]},
  // The saved characters («کاراکتر») come right after the character role («شخص»).
  {id:"image",labelFa:"تصویر",items:[...imageItems.slice(1,characterAt+1),{id:"characters",...MY_CHARACTERS_FA,icon:"characters",action:{type:"characters"}},...imageItems.slice(characterAt+1)]},
  {id:"video",labelFa:"ویدیو",items:[item("video:motion_reference"),extendItem("continue"),extendItem("extend_back")]},
  {id:"audio",labelFa:"صدا",items:roleItems("audio")}
 ];
 /** Every (kind, role) pair the menu uploads with, in menu order (the «پرکاربردترین» shortcuts are not counted twice). */
-export const menuRoles=():{kind:AttachmentKind;role:AttachmentRole}[]=>INSERT_MENU.filter(g=>!g.featured).flatMap(g=>g.items.flatMap(i=>i.action.type==="role"?[{kind:i.action.kind,role:i.action.role}]:[]));
+export const menuRoles=():{kind:AttachmentKind;role:AttachmentRole}[]=>INSERT_MENU.filter(g=>!g.featured).flatMap(g=>g.items.flatMap(i=>i.action.type==="role"&&!i.action.beautifyAsk?[{kind:i.action.kind,role:i.action.role}]:[]));
 
 /** «پرکاربردترین» is hidden for now (owner, 2026-11-05). Flip to bring it back; `INSERT_MENU` keeps the full definition. */
 export const SHOW_POPULAR=false;

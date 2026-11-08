@@ -31,7 +31,7 @@ import {inspectReferences,locateEdit,type EditLocation} from "./reference-inspec
 import {faPlain} from "./format";
 import {devLiveTest} from "./policy";
 import {continuesWork} from "./follow-up";
-import {BEAUTIFY_NAME,BEAUTIFY_OFFER_FA,BEAUTIFY_OFFER_FINGLISH,BEAUTIFY_PART_FA,BEAUTIFY_PARTS_MINOR,beautifyOffer,beautifyPrompt,wantsBeautify,type BeautifyOffer} from "./beautify";
+import {BEAUTIFY_NAME,BEAUTIFY_NO_PERSON_FA,BEAUTIFY_NO_PERSON_FINGLISH,BEAUTIFY_OFFER_FA,BEAUTIFY_OFFER_FINGLISH,BEAUTIFY_PART_FA,BEAUTIFY_PARTS_MINOR,beautifyOffer,beautifyPrompt,wantsBeautify,type BeautifyOffer} from "./beautify";
 import {EDIT_CARDS_FA,EDIT_CARD_FA,EDIT_CARD_FINGLISH,EDIT_WHOLE_FA,EDIT_WHOLE_FINGLISH,SUGGESTED_FA,SUGGESTED_FINGLISH,editCheckSkip,mightEditPhoto,wantsEditCard,type SuggestedEdit} from "./edit-card";
 import {safeReview} from "./upload-review";
 import {cropForEdit,rememberRegionEdit,regionEditFor} from "./region-restore";
@@ -507,7 +507,8 @@ export async function orchestrateCreativeTurn(rawInput:unknown,deps:Orchestrator
  let roleAsk:string|undefined;
  {
   const words=splitMentions(parsed.text).flatMap(p=>"text" in p?[p.text]:[]).join("").replace(/[\s.,،!?؟:؛]+/g,"");
-  const roled=(parsed.attachments??[]).filter(a=>a.role&&isMediaKind(a.kind as never));
+  // A photo added with «زیباسازی عکس» is not asked «چی عوض بشه؟»: it gets the «زیباسازی» card below.
+  const roled=(parsed.attachments??[]).filter(a=>a.role&&!a.beautifyAsk&&isMediaKind(a.kind as never));
   if(!words&&roled.length){
    const fi=parsed.uiScript==="finglish";
    const briefs=roled.flatMap(a=>{const b=roleBrief(a.kind as AttachmentKind,a.role!,fi?"@"+a.tag:displayTag(a.tag),fi?"fi":"fa");return b?[b]:[];});
@@ -545,6 +546,15 @@ export async function orchestrateCreativeTurn(rawInput:unknown,deps:Orchestrator
  const safeHistory=(parsed.history??[]).filter(t=>evaluateTextSafety(t.text).decision==="allow");
  const lastAsked=[...safeHistory].reverse().find(t=>t.role==="agent")?.text??"";
  const answered=(marker:string,fing:string)=>Boolean(parsed.answersQuestion)&&(lastAsked.includes(marker)||lastAsked.includes(fing));
+ // «زیباسازی عکس» from «+» (owner, 2026-11-08: "like «ادیت عکس» triggers the edit widget"): the «زیباسازی» card for that photo, for sure, whatever the
+ // words say; they go with the answer when the user goes ahead. Only for a photo of a person: anything else is said plainly.
+ const askedBeautify=files0.find(f=>f.kind==="image"&&f.beautifyAsk&&!f.regionEdit&&!f.beautify&&safeReview(f.reviewId));
+ if(askedBeautify){
+  const rv=safeReview(askedBeautify.reviewId)!;
+  if(!rv.person)return {status:"needs_input",turnId:askTurn,message:finglish?BEAUTIFY_NO_PERSON_FINGLISH:BEAUTIFY_NO_PERSON_FA,question:BEAUTIFY_NO_PERSON_FA};
+  const minor=minorPhotos.has(rv.mediaId)||Boolean(rv.beautify?.minor||rv.minorLikely);
+  return {status:"needs_input",turnId:askTurn,message:finglish?BEAUTIFY_OFFER_FINGLISH:BEAUTIFY_OFFER_FA,question:BEAUTIFY_OFFER_FA,beautify:beautifyOffer(askedBeautify.tag,rv.beautify?.issues??[],minor)};
+ }
  // The edit card (owner, 2026-11-06): a local change with no place named («اینجاشو عوض کن», «با قلم مشخص کنم») gets the picture to mark, once.
  if(!parsed.answersQuestion&&!files0.some(f=>f.regionEdit||f.beautify)&&wantsEditCard(parsed.text)){
   // One card per picture to edit: the photos and generations the message names, else the photos it carries, else the one generation of this chat.
@@ -968,7 +978,7 @@ export async function orchestrateCreativeTurn(rawInput:unknown,deps:Orchestrator
  // locked, each chosen part a professional instruction, every other part kept), like a brush edit's; the planner's scene and camera lines are not used.
  const beautified=painted.length?undefined:photos.find(f=>f.beautify);
  if(beautified&&kind==="image"){
-  const rv=safeReview(beautified.reviewId)!,minor=minorPhotos.has(rv.mediaId)||Boolean(rv.beautify?.minor),parts=beautified.beautify!.parts.filter(p=>!minor||BEAUTIFY_PARTS_MINOR.includes(p));
+  const rv=safeReview(beautified.reviewId)!,minor=minorPhotos.has(rv.mediaId)||Boolean(rv.beautify?.minor||rv.minorLikely),parts=beautified.beautify!.parts.filter(p=>!minor||BEAUTIFY_PARTS_MINOR.includes(p));
   plan.hardConstraints=["«"+BEAUTIFY_NAME+"» روی "+displayTag(beautified.tag)+": همان شخص، کاملاً قابل‌شناسایی (چهره، فرم صورت و بدن، رنگ پوست و چشم، خال‌ها و سن)؛ فقط "+parts.map(p=>BEAUTIFY_PART_FA[p]).join("، ")+" بهتر می‌شود",...plan.hardConstraints.filter(c=>!c.startsWith("«"+BEAUTIFY_NAME+"»"))];
   // What the photo check saw in this photo goes with each part (the server's own record: the browser sends only the parts).
   plan.mediaPrompt=beautifyPrompt(describeTagEn(beautified),parts,rv.beautify?.issues??[],minor).slice(0,3000);content=undefined;

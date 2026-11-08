@@ -11,6 +11,7 @@ import "server-only";
 import {readMedia,MEDIA_ROUTE} from "./media-store";
 import {assessResult,checkShareReady,type ResultAssessment,type ShareCheck} from "./reference-inspect";
 import {evaluatePlanTextSafety} from "./safety";
+import {devLiveTest} from "./policy";
 
 /** The «زیباسازی» self-check's line on the card: ready to share or not, and its sentence. */
 export type BeautyVerdict={shareReady:boolean;samePerson:boolean;verdictFa:string};
@@ -29,27 +30,30 @@ const clean=(t:string,max=160)=>{const s=t.trim().slice(0,max),fa=(s.match(/[؀-
 const cleanEn=(t:string)=>{const s=t.trim().slice(0,400);return s&&!/[<>{}]|https?:/.test(s)&&evaluatePlanTextSafety(s).decision==="allow"?s:"";};
 const review=(sayFa:string,fixEn:string,turnId:string):ResultReview|undefined=>{
  if(fixed().has(turnId))return undefined;const say=clean(sayFa,200),fix=cleanEn(fixEn);return say&&fix?{sayFa:say,fixEn:fix}:undefined;};
+/** Why a check could not run, in development only (the error's kind and message; never the prompt or the photo). */
+const devWhy=(what:string,e:unknown)=>{if(devLiveTest().enabled)console.info("[whoush dev-live] "+what+" failed:",e instanceof Error?e.name+": "+e.message.slice(0,200):"error");};
 const firstImage=(outputs:readonly {kind:string;url:string}[])=>outputs.find(o=>o.kind==="image"&&o.url.startsWith(MEDIA_ROUTE));
 
 /** The self-check of a finished «زیباسازی» image (its verdict, and what to fix when not ready), or undefined (another kind of turn, or no check). */
 export async function beautyVerdictFor(turnId:string,outputs:readonly {kind:string;url:string}[],deps:{check?:typeof checkShareReady}={}):Promise<{verdict:BeautyVerdict;review?:ResultReview}|undefined>{
  const sourceId=turns().get(turnId),out=firstImage(outputs);
+ if(devLiveTest().enabled)console.info("[whoush dev-live] share check for turn: source",Boolean(sourceId),"image",Boolean(out));
  if(!sourceId||!out)return undefined;
  try{
   const [src,res]=await Promise.all([readMedia(sourceId),readMedia(out.url.slice(MEDIA_ROUTE.length))]);if(!src||!res)return undefined;
   const c:ShareCheck=await (deps.check??checkShareReady)({bytes:new Uint8Array(src.bytes),mime:src.mime},{bytes:new Uint8Array(res.bytes),mime:res.mime});
   const ready=c.shareReady&&c.beautiful&&c.samePerson&&c.moodKept,verdict=clean(c.verdictFa),r=ready?undefined:review(c.fixFa,c.fixEn,turnId);
   return {verdict:{shareReady:ready,samePerson:c.samePerson,verdictFa:verdict||(ready?"آماده‌ی انتشاره.":"هنوز کامل آماده‌ی انتشار نیست.")},...(r?{review:r}:{})};
- }catch{return undefined;}
+ }catch(e){devWhy("share check",e);return undefined;}
 }
 
 /** The quality assessor on any other finished picture: what Whoush would still fix, or undefined (good, a «زیباسازی» result, or no check). */
 export async function reviewFor(turnId:string,outputs:readonly {kind:string;url:string}[],deps:{assess?:typeof assessResult}={}):Promise<ResultReview|undefined>{
  if(turns().has(turnId))return undefined;
- const out=firstImage(outputs);if(!out)return undefined;
+ const out=firstImage(outputs);if(devLiveTest().enabled)console.info("[whoush dev-live] quality assessment: image",Boolean(out));if(!out)return undefined;
  try{
   const res=await readMedia(out.url.slice(MEDIA_ROUTE.length));if(!res)return undefined;
   const a:ResultAssessment=await (deps.assess??assessResult)({bytes:new Uint8Array(res.bytes),mime:res.mime});
   return a.good?undefined:review(a.sayFa,a.fixEn,turnId);
- }catch{return undefined;}
+ }catch(e){devWhy("quality assessment",e);return undefined;}
 }

@@ -102,6 +102,11 @@ export function parseBeautifyOffer(v:unknown):Omit<BeautifyOffer,"tag">|undefine
  return {parts:[...new Set(o.parts as BeautifyPart[])],...(Object.keys(notes).length?{notes:notes as Partial<Record<BeautifyPart,string>>}:{}),...(o.minor===true?{minor:true as const}:{})};
 }
 /** On upload (owner, 2026-11-08): Whoush saw this photo can look much better, and offers to edit it first. */
+/** «زیباسازی عکس» asked for a photo with no person in it. */
+export const BEAUTIFY_NO_PERSON_FA="توی این عکس آدمی ندیدم؛ «زیباسازی» برای عکس آدم‌هاست. بگو باهاش چی کار کنم.";
+export const BEAUTIFY_NO_PERSON_FINGLISH="Tooye in aks adami nadidam; \"Zibasazi\" baraye akse adamhast. Begoo bahash chi kar konam.";
+/** «زیباسازی عکس» in «+» (owner, 2026-11-08). */
+export const BEAUTIFY_MENU_FA={titleFa:"زیباسازی عکس",hintFa:"عکس یه آدم؛ هووش آماده‌ی انتشارش می‌کنه، طبیعی و شبیه خودش"} as const;
 export const BEAUTIFY_UPLOAD_FA="این عکس رو دیدم؛ قبل از هر کاری می‌تونم با «زیباسازی» آماده‌ی انتشارش کنم، طبیعی و با همون حس‌وحال.";
 
 /**

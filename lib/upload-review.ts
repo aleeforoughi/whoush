@@ -30,6 +30,7 @@ export type ReviewVideoMime=(typeof REVIEW_VIDEO_MIMES)[number];
 /** A video's review (lib/video-review.ts) is kept here too, under the same kind of id: `kind` says which; `messageFa`/`labelFa` override the photo wording. */
 export type UploadReview={reviewId:string;sha256:string;at:string;kind?:"video"}&({state:"safe";mediaId:string;mime:ReviewImageMime|ReviewVideoMime;person:boolean;
   /** «Beautify it» (lib/beautify.ts): this everyday photo of a person would clearly improve; what it needs, and whether the person looks under 18. */beautify?:{minor:boolean;issues:BeautifyIssue[]};
+  /** The person looks under 18 (from the same check), kept even when the photo needs no «زیباسازی»: one asked for from «+» is limited the same way. */minorLikely?:true;
   /** What the photo shows of its person (lib/drift.ts): the framing, the head's angle, teeth, open eyes. */coverage?:PhotoCoverage;
   /** The role the photo most likely plays, from the picture alone (shown on its card as automatic). */role?:string}
  |{state:"blocked";category:Exclude<UploadCategory,"none">;fixFa:string;messageFa?:string;labelFa?:string});
@@ -78,7 +79,7 @@ export async function reviewUpload(bytes:Uint8Array,mime:ReviewImageMime,deps:{i
  const v=await (deps.inspect??inspectUpload)({bytes,mime});
  const base={reviewId:randomUUID(),sha256:createHash("sha256").update(bytes).digest("hex"),at:(deps.now?.()??new Date()).toISOString()};
  const r:UploadReview=v.category==="none"
-  ?{...base,state:"safe",mediaId:(await (deps.store??storeMedia)(bytes,mime)).id,mime,person:v.person,...(beautifyFindings(v.beautify,v.person)?{beautify:beautifyFindings(v.beautify,v.person)!}:{}),...(v.person&&v.coverage?{coverage:v.coverage}:{}),...(v.role&&v.role!=="general"?{role:v.role}:{})}
+  ?{...base,state:"safe",mediaId:(await (deps.store??storeMedia)(bytes,mime)).id,mime,person:v.person,...(beautifyFindings(v.beautify,v.person)?{beautify:beautifyFindings(v.beautify,v.person)!}:{}),...(v.person&&v.coverage?{coverage:v.coverage}:{}),...(v.person&&v.beautify?.minor?{minorLikely:true as const}:{}),...(v.role&&v.role!=="general"?{role:v.role}:{})}
   :{...base,state:"blocked",category:v.category,fixFa:safeFix(v.fixFa,v.category)};
  keep(r);return r;
 }

@@ -49,7 +49,8 @@ const isJobOutputs=(v:unknown)=>Array.isArray(v)&&v.length<=4&&v.every(o=>isObje
  * `generationTags`: generations a user message referred to with a card (older projects), shown with it and sent again on a rerun. `brief`: what was actually sent
  * when the message answered Whoush's question (the original request plus the answer); a rerun sends it again.
  */
-type MessageBase={id:string;role:"user"|"agent";text:string;at:string;attachmentIds?:string[];generationTags?:string[];brief?:string;reactions?:Reaction[]};
+type MessageBase={id:string;role:"user"|"agent";text:string;at:string;attachmentIds?:string[];generationTags?:string[];brief?:string;reactions?:Reaction[];
+ /** A user turn sent by a card's button (lib/widget-confirm.ts): the chat shows this line from Whoush instead of a message from the user. */confirmFa?:string};
 /** A Slack-style emoji reaction on a message, by the user or by Whoush; at most one of each emoji per reactor. */
 export type Reaction={emoji:ReactionEmoji;by:"user"|"whoush"};
 /** A GIF sent in the chat (by the user or by Whoush): GIPHY's own media URLs, as the API returned them (never cached or rewritten). */
@@ -158,6 +159,7 @@ function checkMessage(m:unknown,i:number){
  if(m.attachmentIds!==undefined&&!(Array.isArray(m.attachmentIds)&&m.attachmentIds.length<=MAX_ATTACHMENTS&&m.attachmentIds.every(x=>typeof x==="string"&&ID.test(x))))bad("پیوست‌های پیام");
  if(m.reactions!==undefined&&!(Array.isArray(m.reactions)&&m.reactions.length<=REACTION_EMOJIS.length*2&&m.reactions.every(r=>isObject(r)&&(REACTION_EMOJIS as readonly unknown[]).includes(r.emoji)&&(r.by==="user"||r.by==="whoush"))))bad("واکنش‌ها");
  if(m.brief!==undefined&&!(typeof m.brief==="string"&&m.brief.length<=4000))bad("متن ارسال‌شده");
+ if(m.confirmFa!==undefined&&!(m.role==="user"&&typeof m.confirmFa==="string"&&m.confirmFa.length>0&&m.confirmFa.length<=300))bad("تأیید انتخاب");
  if(m.generationTags!==undefined&&!(Array.isArray(m.generationTags)&&m.generationTags.length<=MAX_GENERATION_REFS&&m.generationTags.every(x=>typeof x==="string"&&isGenerationTag(x))))bad("تولیدهای پیام");
  const s=m.snapshot;
  switch(m.kind){

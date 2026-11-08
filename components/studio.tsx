@@ -1,16 +1,17 @@
 "use client";
 import {prepare} from "@/lib/segment";
 import {EDIT_AS_ASKED_FA} from "@/lib/edit-card";
+import {REFERENCES_CONFIRM_FA,REVIEW_FIX_CONFIRM_FA,REVIEW_KEEP_CONFIRM_FA,alternativeConfirmFa,sceneConfirmFa,beautifyConfirmFa,choiceConfirmFa,editConfirmFa} from "@/lib/widget-confirm";
 import {TagBadge} from "@/components/attachment-chip";
 import {changeTitleFa,type CanvasSection} from "@/lib/staging";
 import {WidgetHeader} from "@/components/widget";
 import {suggestedMasks} from "@/lib/suggested-masks";
-import {BEAUTIFY_UPLOAD_FA,beautifyRequestFa,parseBeautifyOffer,type BeautifyOffer,type BeautifyPart} from "@/lib/beautify";
+import {BEAUTIFY_NAME,BEAUTIFY_UPLOAD_FA,beautifyRequestFa,parseBeautifyOffer,type BeautifyOffer,type BeautifyPart} from "@/lib/beautify";
 import {useUiLang} from "@/components/ui-language";
 import {useEffect,useLayoutEffect,useRef,useState,type ClipboardEvent,type DragEvent,type FormEvent} from "react";
 import Link from "next/link";
 import {useRouter,useSearchParams} from "next/navigation";
-import {ArrowUp,ChevronLeft,CircleAlert,Clapperboard,Eye,Hash,Info,LoaderCircle,Mic,Smile,Sparkles,Star,Upload as UploadIcon,UserRound,X,ScanSearch,SlidersHorizontal,Lightbulb,Frame,Camera} from "lucide-react";
+import {CircleCheck,ArrowUp,ChevronLeft,CircleAlert,Clapperboard,Eye,Hash,Info,LoaderCircle,Mic,Smile,Sparkles,Star,Upload as UploadIcon,UserRound,X,ScanSearch,SlidersHorizontal,Lightbulb,Frame,Camera} from "lucide-react";
 import {Alert,AlertDescription,AlertTitle,Badge,Button,Icon,ScrollArea,Tabs,TabsContent,TabsList,TabsTrigger,Label,Tooltip,TooltipContent,TooltipTrigger} from "@aleeforoughi/feather-react";
 import {CLOSE_PREVIEW_FA,OPEN_PREVIEW_FA,PreviewCard,RERUN_GONE_FA} from "@/components/preview-card";
 import {ChatEmpty} from "@/components/chat-empty";
@@ -551,12 +552,28 @@ export function Studio(){
   reviewJobs.current.set(a.id,job);return job;
  }
  /** The photos Beautify was already offered for on upload (once each), and the chat box's files as they are now (read after the check returns). */
- const beautifyOffered=useRef(new Set<string>()),tray=useRef(attachments);
- useEffect(()=>{tray.current=attachments;});
+ const beautifyOffered=useRef(new Set<string>()),tray=useRef(attachments),mainRef=useRef(mainSubject);
+ // What each photo's check found: the role it detected and a «زیباسازی» it would offer (maybeOfferBeautify decides which photo gets it).
+ const detectedRoles=useRef(new Map<string,string>()),beautifyFound=useRef(new Map<string,BeautifyOffer>());
+ useEffect(()=>{tray.current=attachments;mainRef.current=mainSubject;});
  /**
   * The check of a just-added photo found it would look much better (owner, 2026-11-08): Whoush posts the «Beautify it» card at once, with what it saw. Once
   * per photo, and only while the photo is still waiting in the chat box (once it is sent, the reply handles it).
   */
+ /**
+  * Which photo in the chat box gets the «زیباسازی» offer (owner, 2026-11-08): only a photo whose role is a person («شخص»), never a setting, an object or an
+  * outfit; with several people, only the main subject (the starred «سوژه»), or when none is starred Whoush's guess: the first photo of a person. And only
+  * when its check saw an amateur photo with clear room to improve. It waits until every photo in the box is checked, so the guess sees them all.
+  */
+ function maybeOfferBeautify(){
+  const photos=tray.current.filter(x=>x.kind==="image");
+  if(photos.some(x=>{const st=reviewsRef.current[x.id]?.state;return !st||st==="checking";}))return;
+  const roleOf=(x:LocalAttachment)=>x.role&&!x.roleAuto?x.role:detectedRoles.current.get(x.id)??x.role;
+  const people=photos.filter(x=>roleOf(x)==="character"&&!x.beautifyAsk),starred=mainRef.current;
+  const subject=starred?people.find(x=>x.tag===starred):people[0];
+  const offer=subject?beautifyFound.current.get(subject.id):undefined;
+  if(subject&&offer)offerBeautifyOnUpload(subject,{...offer,tag:subject.tag});
+ }
  function offerBeautifyOnUpload(a:LocalAttachment,offer:BeautifyOffer){
   // Never annoying (owner, 2026-11-08): once per photo, and no more offers in a chat where two were turned down.
   if(skips.current>=2||beautifyOffered.current.has(a.sha256)||!tray.current.some(x=>x.id===a.id))return;
@@ -582,7 +599,7 @@ export function Studio(){
     if(sameSent){
      if(read.previewUrl)URL.revokeObjectURL(read.previewUrl);
      if(!blobs.current.has(sameSent.id))blobs.current.set(sameSent.id,file);
-     const again={...(upload?.role?withRole(sameSent,upload.role):sameSent),regionEdit:undefined};next.push(again);added.push(again);continue;
+     const again={...(upload?.role?withRole(sameSent,upload.role):sameSent),regionEdit:undefined,...(upload?.beautifyAsk?{beautifyAsk:true as const}:{})};next.push(again);added.push(again);continue;
     }
     const check=validateAttachmentSet([...next,read]);
     if(!check.ok){if(read.previewUrl)URL.revokeObjectURL(read.previewUrl);fail(check.error);continue;}
@@ -594,7 +611,7 @@ export function Studio(){
     const tag=reservedTag&&!added.length?reservedTag:lowestFreeTag([...tagsInUse(messages.flatMap(m=>m.attachments??[]),slots),...next.map(x=>x.tag)],read.kind);
     if(!tag){if(read.previewUrl)URL.revokeObjectURL(read.previewUrl);fail(ATTACHMENT_ERRORS_FA.tagsExhausted);continue;}
     tagCounters.current=bumpTagCounters(tagCounters.current,tag);
-    const tagged1:LocalAttachment={...read,tag},a=upload?.role?withRole(tagged1,upload.role):tagged1;
+    const tagged1:LocalAttachment={...read,tag,...(upload?.beautifyAsk?{beautifyAsk:true as const}:{})},a=upload?.role?withRole(tagged1,upload.role):tagged1;
     if(a.previewUrl)urls.current.add(a.previewUrl);
     blobs.current.set(a.id,file);
     next.push(a);added.push(a);
@@ -603,12 +620,15 @@ export function Studio(){
   setAttachments(cur=>[...cur,...added]);setProblems(bad);
   // Each photo is checked right away, so it is ready by the time the message goes.
   if(reviewOn)for(const a of added)if((a.kind==="image"||(a.kind==="video"&&videoReviewOn))&&reviewsRef.current[a.id]?.state!=="safe")void checkPhoto(a).then(r=>{
-   // «Beautify it» on upload (owner, 2026-11-08): the check saw an everyday photo of a person that would look much better: Whoush offers it first.
-   if(a.kind==="image"&&r.state==="safe"&&r.beautify)offerBeautifyOnUpload(a,{...r.beautify,tag:a.tag});
    // The role the check detected, shown on the card (owner, 2026-11-08), only for a photo with no role yet; the user can change it, and the message's
    // words still decide (roleAuto).
    const detected=a.kind==="image"&&r.state==="safe"?r.role:undefined;
+   if(detected)detectedRoles.current.set(a.id,detected);
    if(detected&&roleAllowed("image",detected as AttachmentRole))setAttachments(list=>list.map(x=>x.id===a.id&&!x.role?{...withRole(x,detected as AttachmentRole),roleAuto:true}:x));
+   // «Beautify it» on upload (owner, 2026-11-08): the check saw an everyday photo of a person that would look much better: Whoush offers it first
+   // (lib/beautify.ts, only for the main person; see maybeOfferBeautify). A photo added with «زیباسازی عکس» gets its card once it is sent instead.
+   if(a.kind==="image"&&r.state==="safe"&&r.beautify&&!a.beautifyAsk)beautifyFound.current.set(a.id,{...r.beautify,tag:a.tag});
+   if(a.kind==="image")maybeOfferBeautify();
   });
   setAnnounce((added.length?fa(added.length)+" فایل اضافه شد. ":"")+(bad.length?fa(bad.length)+" فایل رد شد.":""));
   readingRef.current=false;setReading(false);
@@ -692,7 +712,7 @@ export function Studio(){
   */
  async function generateSuggested(tag:string,suggested:readonly SuggestedEdit[]){
   // Nothing marked (a whole-photo edit): «بساز» is the answer that goes ahead with the request as asked.
-  if(!suggested.length){answer(EDIT_AS_ASKED_FA);return;}
+  if(!suggested.length){answer(EDIT_AS_ASKED_FA,false,editConfirmFa(0));return;}
   // The button shows it is working at once (the masks can take seconds on a phone) and cannot be pressed twice.
   if(preparingEdit)return;setPreparingEdit(tag);
   try{await generateSuggestedNow(tag,suggested);}finally{setPreparingEdit(null);}
@@ -705,7 +725,7 @@ export function Studio(){
   let r:{masks:HTMLCanvasElement[];regions:Region[]};
   try{r=await suggestedMasks(a.previewUrl,suggested);}catch{setError("علامت‌ها ساخته نشد. «ادیت» رو بزن و خودت علامت بزن.");return;}
   if(!r.regions.length)return;
-  await applyEditTo({a:{...a,regionEdit:undefined},fromTray},r);
+  await applyEditTo({a:{...a,regionEdit:undefined},fromTray},r,editConfirmFa(r.regions.length));
  }
  /**
   * «Beautify it» (owner, 2026-11-08, lib/beautify.ts): the photo goes to Whoush with the parts left on, as the answer to the question that offered it, and
@@ -718,9 +738,10 @@ export function Studio(){
    if(isGenerationTag(tag)){const g=await generationPhoto(tag);if("errorFa" in g){setError(g.errorFa);return;}a=g;}
    else{a=attachments.find(x=>x.tag===tag);fromTray=Boolean(a);a??=[...[...messages].reverse().flatMap(m=>m.attachments??[]),...genCopies.current.values()].find(x=>x.tag===tag);}
    if(!a||a.kind!=="image"||!blobs.current.get(a.id)){setError("این عکس دیگه توی این مرورگر نیست؛ دوباره اضافه‌ش کن.");return;}
-   if(fromTray){setAttachments(l=>l.filter(x=>x.id!==a!.id));setSlots(l=>forgetAttachment(l,a!.id));}
+   // Out of the chat box with its # too (it would come back as a card «از همین گفت‌وگو»).
+   if(fromTray){setAttachments(l=>l.filter(x=>x.id!==a!.id));setSlots(l=>forgetAttachment(l,a!.id));dropMention(a.tag);}
    const text=beautifyRequestFa(displayTag(a.tag),parts),asked=questionAwaitingAnswer();
-   await runTurn(text,[{...a,regionEdit:undefined,beautify:{parts:[...parts]}}],[],false,asked?answerBrief(asked.brief??asked.text,text):undefined);
+   await runTurn(text,[{...a,regionEdit:undefined,beautify:{parts:[...parts]}}],[],false,asked?answerBrief(asked.brief??asked.text,text):undefined,undefined,beautifyConfirmFa(parts));
   }finally{setBeautifying(null);}
  }
  /**
@@ -737,7 +758,7 @@ export function Studio(){
   const gone=()=>{setMessages(list=>list.filter(x=>x.id!==id));setFolding(f=>{const n=new Set(f);n.delete(id);return n;});};
   if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)gone();else window.setTimeout(gone,300);
  }
- async function applyEditTo(e:{a:LocalAttachment;fromTray:boolean},{masks,regions}:{masks:HTMLCanvasElement[];regions:Region[]}){
+ async function applyEditTo(e:{a:LocalAttachment;fromTray:boolean},{masks,regions}:{masks:HTMLCanvasElement[];regions:Region[]},confirmFa?:string){
   const blob=blobs.current.get(e.a.id);if(!blob)return;
   // The user sees the photo with its marks (`guide`); the model gets the region map (black, flat colour areas), never the painted photo, which it would copy.
   let guide:Blob,map:Blob;try{[guide,map]=await Promise.all([renderGuide(blob,masks),renderRegionMap(masks)]);}catch{setError("علامت‌ها ذخیره نشد. دوباره امتحان کن.");return;}
@@ -746,10 +767,10 @@ export function Studio(){
   const mask=await renderMask(masks).catch(()=>undefined);
   const edited:LocalAttachment={...e.a,regionEdit:{regions,guideId,guideUrl,...(mask?{mask}:{})}};
   if(reviewOn)void checkPhoto(guideOf(edited)!);
-  if(e.fromTray){setAttachments(l=>l.filter(x=>x.id!==e.a.id));setSlots(l=>forgetAttachment(l,e.a.id));}
+  if(e.fromTray){setAttachments(l=>l.filter(x=>x.id!==e.a.id));setSlots(l=>forgetAttachment(l,e.a.id));dropMention(e.a.tag);}
   const text=displayTag(edited.tag)+" رو ادیت کن — "+regions.map(r=>"ادیت "+fa(r.n)+" ("+REGION_COLOR_FA[r.color]+"): "+r.note).join("؛ ");
   const asked=questionAwaitingAnswer();
-  void runTurn(text,[edited],[],false,asked?answerBrief(asked.brief??asked.text,text):undefined);
+  void runTurn(text,[edited],[],false,asked?answerBrief(asked.brief??asked.text,text):undefined,undefined,confirmFa);
  }
  function removeAttachment(id:string){
   const a=attachments.find(x=>x.id===id);if(a)releaseUrl(a);
@@ -788,7 +809,7 @@ export function Studio(){
   if(!lines.length)return;
   const text=displayTag(tag)+" رو با این صحنه بساز:\n"+lines.map(l=>"• "+l).join("\n");
   setPastEdits(p=>{const n={...p};delete n[id];return n;});
-  void runTurn(text.slice(0,4000),[],[],false,undefined,{stagingOverride:{...e.staging,subject:e.staging.subject??"person"},...(e.aspect&&e.aspect!==beforeAspect?{aspectOverride:e.aspect}:{})});
+  void runTurn(text.slice(0,4000),[],[],false,undefined,{stagingOverride:{...e.staging,subject:e.staging.subject??"person"},...(e.aspect&&e.aspect!==beforeAspect?{aspectOverride:e.aspect}:{})},sceneConfirmFa(displayTag(tag),lines).slice(0,300));
  }
  /** Toggles a Slack-style reaction on a message (the user's from the palette or a chip; Whoush's from its reply). */
  function react(id:string,emoji:ReactionEmoji,by:"user"|"whoush"){
@@ -870,20 +891,23 @@ export function Studio(){
   * A file added with a role from «+» can go alone (owner, 2026-11-08): the message is its tag, and the server's pipeline for that role is the brief
   * (lib/role-briefs.ts). Nothing is written into the chat box for the user.
   */
- const roleFiles=attachments.filter(a=>Boolean(a.role));
+ // A message can be only its files (owner, 2026-11-08: "users sometimes have no text even with a reference in the input"): the message is their tags, and
+ // a photo added with «زیباسازی عکس» says so.
+ const roleFiles=attachments;
  function send(e:FormEvent){
-  e.preventDefault();const text=draft.trim()||roleFiles.map(a=>displayTag(a.tag)).join(" ");if(!text)return;
+  e.preventDefault();
+  const text=draft.trim()||roleFiles.map(a=>a.beautifyAsk?displayTag(a.tag)+" رو "+BEAUTIFY_NAME+" کن":displayTag(a.tag)).join(" ");if(!text)return;
   answer(text,true);
  }
  /** Sends `text`; an answer to Whoush's question goes with the original request (and its files), so the planner sees the whole brief and decides instead of asking again. */
- function answer(text:string,typed=false){
+ function answer(text:string,typed=false,confirmFa?:string){
   const asked=questionAwaitingAnswer(typed);
-  void runTurn(text,asked?[...(asked.attachments??[]).filter(a=>!attachments.some(x=>x.id===a.id)),...attachments]:attachments,[],true,asked?answerBrief(asked.brief??asked.text,text):undefined);
+  void runTurn(text,asked?[...(asked.attachments??[]).filter(a=>!attachments.some(x=>x.id===a.id)),...attachments]:attachments,[],true,asked?answerBrief(asked.brief??asked.text,text):undefined,undefined,confirmFa);
  }
  /** «اجرای دوباره» under a message: sends that user message (or the one an agent message answered) again as a new turn, with its files and today's settings. */
  function rerun(id:string){
   const source=rerunSource(messages,id);
-  if(source)void runTurn(source.text,source.attachments??[],source.generationTags??[],false,source.brief);
+  if(source)void runTurn(source.text,source.attachments??[],source.generationTags??[],false,source.brief,undefined,source.confirmFa);
  }
  /**
   * One turn: a user message with `files` and the generations it asks to change (`changes`, the «اصلاح» cards) goes to the agent, with every generation of this
@@ -900,7 +924,7 @@ export function Studio(){
    return b.resolved&&Array.isArray(b.tags)?b.tags.filter(t=>typeof t==="string"):undefined;
   }catch{return undefined;}
  }
- async function runTurn(text:string,files:LocalAttachment[],changes:string[],fromComposer:boolean,brief?:string,scene?:{stagingOverride:Staging;aspectOverride?:string}){
+ async function runTurn(text:string,files:LocalAttachment[],changes:string[],fromComposer:boolean,brief?:string,scene?:{stagingOverride:Staging;aspectOverride?:string},confirmFa?:string){
   if(!text||busy||reading||loadingProject)return;
   if(messages.length>=MAX_MESSAGES-4){setError(LIMIT_FA);return;}
   // This message's own files plus any earlier file it mentions as #تصویر-۱ or @image1 (metadata only, as before).
@@ -948,7 +972,8 @@ export function Studio(){
   const main=fromComposer?mainSubject:null;
   if(fromComposer){setDraft("");setAttachments([]);setSlots([]);setProblems([]);setMainSubject(null);}
   setError("");setNotice("");setBusy(true);setProposal(null);setLiveId(null);setAnnounce("");
-  const userMsg=item({role:"user",text,...(sent.length?{attachments:sent}:{}),...(cardRefs.length?{generationTags:cardRefs}:{}),...(brief?{brief}:{})});
+  // A card's button (`confirmFa`, lib/widget-confirm.ts): the turn is the user's, but the chat shows Whoush confirming the choice, not a message from the user.
+  const userMsg=item({role:"user",text,...(sent.length?{attachments:sent}:{}),...(cardRefs.length?{generationTags:cardRefs}:{}),...(brief?{brief}:{}),...(confirmFa?{confirmFa}:{})});
   setMessages(m=>[...m,userMsg]);touch();
   // Whoush's emoji reaction lands on this message (Slack-style), when it chose one.
   const whoushReacts=(emoji?:ReactionEmoji)=>{if(emoji)react(userMsg.id,emoji,"whoush");};
@@ -980,7 +1005,7 @@ export function Studio(){
    const planRoles=new Map<string,string>((lastPlan?.references??[]).map(r=>[r.tag,r.role]));
    const continueWith=outgoing.length?[]:prior.filter(a=>planRoles.has(a.tag)).map(a=>a.tag);
    const withPlanRole=(a:LocalAttachment)=>{const r=planRoles.get(a.tag);return !a.role&&r&&roleAllowed(a.kind,r as AttachmentRole)?withRole(a,r as AttachmentRole):a;};
-   const body=()=>JSON.stringify({text:sentText,...(brief?{answersQuestion:true}:{}),...(uiLang==="fi"?{uiScript:"finglish"}:{}),...(messages.length?{history:historyFor(messages)}:{}),...(scene?{stagingOverride:scene.stagingOverride,...(scene.aspectOverride?{aspectOverride:scene.aspectOverride}:{})}:{}),preference:mode,...(style?{style}:{}),...(characterRef&&characterRef.angles.length>0?{characterRef}:{}),...(outgoing.length?{attachments:outgoing.map(a=>toWireAttachment(a,reviewIdOf(a),a.regionEdit?reviewIdOf(guideOf(a)!):undefined))}:{}),...(prior.length?{priorAttachments:prior.map(a=>toWireAttachment(withPlanRole(a),reviewIdOf(a)))}:{}),...(continueWith.length?{continueWith}:{}),...(main?{mainSubject:main}:{}),...(generations.length?{generations}:{})}),onStage=(stage:TurnStage)=>setThinking(t=>t&&(t.stage===stage?t:{...t,done:[...t.done,t.stage],stage})),
+   const body=()=>JSON.stringify({text:sentText,...(brief?{answersQuestion:true}:{}),...(uiLang==="fi"?{uiScript:"finglish"}:{}),...(messages.length?{history:historyFor(messages)}:{}),...(scene?{stagingOverride:scene.stagingOverride,...(scene.aspectOverride?{aspectOverride:scene.aspectOverride}:{})}:{}),preference:mode,...(style?{style}:{}),...(characterRef&&characterRef.angles.length>0?{characterRef}:{}),...(outgoing.length?{attachments:outgoing.map(a=>toWireAttachment(own.has(a.id)||!a.beautifyAsk?a:{...a,beautifyAsk:undefined},reviewIdOf(a),a.regionEdit?reviewIdOf(guideOf(a)!):undefined))}:{}),...(prior.length?{priorAttachments:prior.map(a=>toWireAttachment(withPlanRole(a),reviewIdOf(a)))}:{}),...(continueWith.length?{continueWith}:{}),...(main?{mainSubject:main}:{}),...(generations.length?{generations}:{})}),onStage=(stage:TurnStage)=>setThinking(t=>t&&(t.stage===stage?t:{...t,done:[...t.done,t.stage],stage})),
     onNote=(n:TurnNote)=>setThinking(t=>{if(!t)return t;const had=t.notes[n.stage]??{story:[],facts:[]};return {...t,notes:{...t.notes,[n.stage]:{...had,[n.kind]:[...had[n.kind],...n.lines].slice(0,8)}}};});
    type ErrorBody={beautify?:unknown;editCards?:unknown;error?:string;reason?:UnsupportedReason;unreviewed?:unknown;message?:string;question?:string;reaction?:ReactionEmoji;plan?:AgentProposal["plan"];references?:unknown;choices?:unknown};
    const postTurn=async()=>{const res=await postAgentTurn(body(),onStage,onNote);return {r:res,errorBody:(res.ok?{}:await res.json().catch(()=>({}))) as ErrorBody};};
@@ -1122,14 +1147,18 @@ export function Studio(){
    if(!execution.ok)throw new Error("خطا در شروع تولید");
    const current=await execution.json() as {id:string;state:string;messageFa:string;outputs?:JobView["outputs"];typicalMs?:number;progressFacts?:JobView["progressFacts"]};
    const tag=nextGenerationTag(generationTagsIn(messages)),snap:JobSnapshot={...jobSnapshot(current,tag),rerun:{...r,turnId:quote.turnId}};
-   const msg=item({role:"agent",text:current.messageFa,kind:"job",snapshot:snap});
-   setMessages(ms=>[...ms.map(x=>x.id===messageId&&x.kind==="job"?{...x,snapshot:{...x.snapshot,reviewDone:true as const}} as TranscriptItem:x),msg]);
+   const msg=item({role:"agent",text:current.messageFa,kind:"job",snapshot:snap}),said=agentItem({role:"agent",text:REVIEW_FIX_CONFIRM_FA,kind:"text"});
+   setMessages(ms=>[...ms.map(x=>x.id===messageId&&x.kind==="job"?{...x,snapshot:{...x.snapshot,reviewDone:true as const}} as TranscriptItem:x),said,msg]);
    setJob(snap);setPreview(current.messageFa);touch();followJob(msg.id,snap);
   }catch(err){setError(err instanceof Error?err.message:"خطای ناشناخته");}
   finally{setBusy(false);setFixing(null);}
  }
  /** «همین خوبه»: the review is settled; the result stays as it is. */
- function keepResult(messageId:string){setMessages(ms=>ms.map(x=>x.id===messageId&&x.kind==="job"?{...x,snapshot:{...x.snapshot,reviewDone:true as const}} as TranscriptItem:x));touch();}
+ function keepResult(messageId:string){
+  // Whoush confirms when the result is the latest thing in the chat; an older one just loses its buttons.
+  setMessages(ms=>{const next=ms.map(x=>x.id===messageId&&x.kind==="job"?{...x,snapshot:{...x.snapshot,reviewDone:true as const}} as TranscriptItem:x);
+   return ms[ms.length-1]?.id===messageId?[...next,agentItem({role:"agent",text:REVIEW_KEEP_CONFIRM_FA,kind:"text"})]:next;});touch();
+ }
  async function rerunJob(messageId:string,switchTo?:string){
   const m=messages.find(x=>x.id===messageId);
   if(busy||!m||m.kind!=="job"||!m.snapshot.rerun)return;
@@ -1259,6 +1288,11 @@ export function Studio(){
       {messages.map((m,i)=>{
        const actions=<MessageActions edge={atStart||atEnd} text={m.text} at={m.at} now={now} onRerun={m.kind==="gif"?undefined:()=>rerun(m.id)} rerunDisabled={busy||reading||loadingProject} onReact={e=>react(m.id,e,"user")}/>;
        const reactions=<MessageReactions reactions={m.reactions} onToggle={e=>react(m.id,e,"user")}/>;
+       // A card's button answered (lib/widget-confirm.ts): Whoush's confirmation of the choice, not a message from the user.
+       if(m.role==="user"&&m.confirmFa)return <div key={m.id} className="group flex flex-col gap-2">
+        <p className="flex items-start gap-2 type-body-sm text-fg-primary"><Icon icon={CircleCheck} size={16} aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary"/>
+         <span className="min-w-0 whitespace-pre-wrap break-words"><span className="sr-only">هووش: </span><MessageText text={m.confirmFa} attachments={byTag} onOpen={openViewer} generations={generationSet} onGeneration={showGeneration}/></span></p>
+       </div>;
        if(m.role==="user")return <div key={m.id} className="group flex flex-col items-start gap-2">
         {((m.attachments?.length??0)>0||(m.generationTags?.length??0)>0)&&<ul aria-label="پیوست‌های این پیام" className="flex max-w-full flex-wrap gap-2">
          {(m.generationTags??[]).flatMap(t=>{const g=generationMap.get(t);return g?[<GenerationRefCard key={t} snapshot={g} onMention={()=>mentionTag(t)} onOpen={()=>showGeneration(t)}/>]:[];})}
@@ -1284,15 +1318,16 @@ export function Studio(){
            <p className="whitespace-pre-wrap break-words"><span className="sr-only">هووش: </span>{m.text}</p>
            {/* Safe ideas, one tap each (lib/safe-alternatives.ts): each is sent as a new message. Only under the latest message. */}
            {m.snapshot?.choices&&i===messages.length-1&&!busy&&<div role="group" aria-label="پیشنهادهای جایگزین" className="flex flex-wrap gap-2">
-            {m.snapshot.choices.map((c,k)=><Button key={k} type="button" size="sm" variant="secondary" onClick={()=>void runTurn(c.replyFa,[],[],false)}><Icon icon={Sparkles} aria-hidden="true"/>{c.labelFa}</Button>)}
+            {m.snapshot.choices.map((c,k)=><Button key={k} type="button" size="sm" variant="secondary" onClick={()=>void runTurn(c.replyFa,[],[],false,undefined,undefined,alternativeConfirmFa(c.labelFa))}><Icon icon={Sparkles} aria-hidden="true"/>{c.labelFa}</Button>)}
            </div>}
           </div>
          </div>
          :m.kind==="gif"?<div><span className="sr-only">هووش: </span><ChatGif gif={m.snapshot}/></div>
-         :m.kind!=="job"&&<p className="whitespace-pre-wrap break-words type-body-sm text-fg-primary">
+         // A question's words are inside its card (owner, 2026-11-08), not above it.
+         :m.kind!=="job"&&m.kind!=="question"&&<p className="whitespace-pre-wrap break-words type-body-sm text-fg-primary">
           <span className="sr-only">هووش: </span><span data-translate-exact=""><TypeOut text={m.text} animate={fresh.has(m.id)}/></span>
          </p>}
-        {m.kind==="job"&&<PreviewCard onFix={busy||!m.snapshot.rerun?undefined:()=>void fixJob(m.id)} onKeep={()=>keepResult(m.id)} fixing={fixing===m.id} aspect={m.snapshot.rerun?.aspectRatio} tag={m.snapshot.tag} state={m.snapshot.state} messageFa={m.snapshot.messageFa} job={m.snapshot} model={m.snapshot.draft?draftLabelFa(m.snapshot.draft):m.snapshot.tag?generationMap.get(m.snapshot.tag)?.modelName:undefined}
+        {m.kind==="job"&&<PreviewCard busy={busy} onFix={!m.snapshot.rerun?undefined:()=>void fixJob(m.id)} onKeep={()=>keepResult(m.id)} fixing={fixing===m.id} aspect={m.snapshot.rerun?.aspectRatio} tag={m.snapshot.tag} state={m.snapshot.state} messageFa={m.snapshot.messageFa} job={m.snapshot} model={m.snapshot.draft?draftLabelFa(m.snapshot.draft):m.snapshot.tag?generationMap.get(m.snapshot.tag)?.modelName:undefined}
          output={(m.snapshot.outputs??(m.snapshot.messageFa===job?.messageFa?job?.outputs:undefined))?.find(o=>isOwnedOutputUrl(o.url,window.location.origin))} video={m.snapshot.draft?Boolean(m.snapshot.draft.video):(m.snapshot.tag?generationMap.get(m.snapshot.tag)?.plan.mediaKind==="video":false)} onOpen={()=>openPreview(m.snapshot,m.id)}
          onView={()=>openGenerationViewer(m.id)}
          onRetry={m.snapshot.rerun&&!busy?()=>void rerunJob(m.id):undefined}
@@ -1330,15 +1365,15 @@ export function Studio(){
          </>;})()}
         {m.kind==="no_model"&&<NoModelCard result={m.snapshot}/>}
         {/* The question is always the last item of the agent's message; it waits for an answer until something is sent after it. */}
-        {m.kind==="question"&&<AgentQuestion question={m.snapshot.question} repeated={m.text.trim()===m.snapshot.question.trim()} waiting={i===messages.length-1&&!busy} onAnswer={()=>promptRef.current?.focus()}
-         choices={m.snapshot.choices} onChoose={reply=>answer(reply)}
+        {m.kind==="question"&&<AgentQuestion question={!m.text.trim()||m.text.includes(m.snapshot.question)?m.text.trim()||m.snapshot.question:m.text.trim()+"\n"+m.snapshot.question} waiting={i===messages.length-1&&!busy} onAnswer={()=>promptRef.current?.focus()}
+         choices={m.snapshot.choices} onChoose={(reply,c)=>answer(reply,false,choiceConfirmFa(c.id,c.labelFa))}
          editCards={(m.snapshot.editCards??(m.snapshot.editCard?[m.snapshot.editCard]:[])).map((c:{tag:string;suggested?:SuggestedEdit[]})=>({tag:c.tag,thumbUrl:thumbFor(c.tag),...(c.suggested?{suggested:c.suggested}:{})}))}
-         onEdit={(tag,suggested)=>void openEditFor(tag,suggested)} onGenerate={busy?undefined:(tag,suggested)=>void generateSuggested(tag,suggested)} preparing={preparingEdit}
-         beautify={m.snapshot.beautify?{...m.snapshot.beautify,thumbUrl:thumbFor(m.snapshot.beautify.tag)}:undefined} onBeautify={busy?undefined:(tag,parts)=>void beautifyPhoto(tag,parts)} beautifying={Boolean(beautifying)}
+         onEdit={(tag,suggested)=>void openEditFor(tag,suggested)} onGenerate={(tag,suggested)=>void generateSuggested(tag,suggested)} preparing={preparingEdit}
+         beautify={m.snapshot.beautify?{...m.snapshot.beautify,thumbUrl:thumbFor(m.snapshot.beautify.tag)}:undefined} onBeautify={(tag,parts)=>void beautifyPhoto(tag,parts)} beautifying={Boolean(beautifying)}
          onSkipBeautify={()=>skipBeautify(m.id)}
          references={m.snapshot.references} uploaded={m.snapshot.references?Object.fromEntries(m.snapshot.references.angles.map(a=>[a.id,Boolean(slots.find(s=>s.id==="ref-"+m.id+"-"+a.id)?.attachmentId)])):undefined}
          onUpload={m.snapshot.references?a=>uploadForRequest(m.id,m.snapshot.references!,a):undefined}
-         onContinue={m.snapshot.references&&i===messages.length-1&&!busy?()=>answer(replyScriptFor(m.text)==="finglish"?"Aksa ro gozashtam":"عکس‌ها رو گذاشتم"):undefined}/>}
+         onContinue={m.snapshot.references?()=>answer(replyScriptFor(m.text)==="finglish"?"Aksa ro gozashtam":"عکس‌ها رو گذاشتم",false,REFERENCES_CONFIRM_FA):undefined}/>}
         {(m.kind==="proposal"||m.kind==="no_model")&&m.snapshot.plan?.clarifyingQuestionFa&&<AgentQuestion question={m.snapshot.plan.clarifyingQuestionFa} waiting={i===messages.length-1&&!busy} onAnswer={()=>promptRef.current?.focus()}/>}
         {reactions}
         <div className="-mt-2">{actions}</div>

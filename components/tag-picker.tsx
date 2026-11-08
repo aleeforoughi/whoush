@@ -20,14 +20,14 @@ export function TagPicker({options,trigger,onPick,main,onToggleMain}:{options:re
   <PopoverTrigger render={trigger}/>
   <PopoverContent side="top" align="start" sideOffset={8} aria-label={TAG_PICKER_LABEL_FA} className="flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-1 p-1!">
    {options.length
-    ?<ul aria-label={TAG_PICKER_LABEL_FA} className="scrollbar-right flex max-h-64 flex-col overflow-y-auto">
+    // As tall as the space above the button allows (owner, 2026-11-08: "the # list is cut, not visible"), like the «+» menu, never past the screen.
+    ?<ul aria-label={TAG_PICKER_LABEL_FA} className="scrollbar-right flex max-h-[min(55dvh,calc(var(--available-height)-0.5rem))] flex-col overflow-y-auto overscroll-contain">
      {options.map(o=><li key={o.id} className="flex items-center gap-1">
       <button type="button" onClick={()=>{setOpen(false);onPick(o.tag);}}
-       className="flex min-h-control min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 rounded-control px-3 py-2 text-start motion-hover hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
+       className="flex min-h-control min-w-0 flex-1 items-center gap-2 rounded-control px-3 py-2 text-start motion-hover hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
        <TagThumb url={o.thumbUrl} kind={o.thumbKind}/>
        <bdi className="type-label text-fg-primary">{displayTag(o.tag)}</bdi>
        <Badge variant="outline">{o.badgeFa}</Badge>
-       {o.captionFa&&<span className="min-w-0 truncate type-caption text-fg-secondary">{o.captionFa}</span>}
       </button>
       {onToggleMain&&<MainSubjectStar tag={o.tag} on={main===o.tag} onToggle={()=>onToggleMain(o.tag)}/>}
      </li>)}

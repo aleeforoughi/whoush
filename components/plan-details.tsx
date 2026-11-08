@@ -1,4 +1,5 @@
 "use client";
+import {CHAT_MEDIA_W,ChatMediaRow,ChatPicture,chatMediaStyle} from "@/components/chat-picture";
 import {TagText} from "@/components/message-text";
 import {useState,type ReactNode} from "react";
 import {Aperture,ArrowLeft,Brush,Camera,SlidersHorizontal,CircleCheck,CircleHelp,Clapperboard,ImagePlus,Image as ImageIcon,Film,Focus,Frame,Gauge,Layers,Lightbulb,ListChecks,MessageCircle,Move,Paperclip,RefreshCw,RectangleHorizontal,Ruler,ShieldCheck,Sparkles,Star,Thermometer,Timer,Upload,type LucideIcon,LoaderCircle,WandSparkles,Check,X,ScanFace,SunMedium,Shirt} from "lucide-react";
@@ -202,7 +203,8 @@ export type BeautifyCardOffer={tag:string;parts:readonly BeautifyPart[];notes?:P
  * The «Beautify it» card (owner, 2026-11-08): the photo, what it does, a switch per part (all on as offered; tap to turn one off), and «Beautify it» at the
  * bottom, the full width. On its own it is the whole widget; under an edit card it is the other way to go, with its own title.
  */
-function BeautifySection({offer,alone,busy,onBeautify,onSkip}:{offer:BeautifyCardOffer;alone:boolean;busy?:boolean;onBeautify?:(tag:string,parts:BeautifyPart[])=>void;
+function BeautifySection({offer,alone,busy,answered,onBeautify,onSkip}:{offer:BeautifyCardOffer;alone:boolean;busy?:boolean;onBeautify?:(tag:string,parts:BeautifyPart[])=>void;
+ /** The offer was answered (or Whoush is busy) (owner, 2026-11-08): its switches stay, disabled; its action buttons are gone. */answered?:boolean;
  /** «لازم نیست» (owner, 2026-11-08): the offer can always be turned down. */onSkip?:()=>void}){
  // Up to four general switches (owner, 2026-11-08: not a long checklist; only what the photo needs): a group shows when one of its parts was offered.
  const allowed=offer.minor?BEAUTIFY_PARTS_MINOR:BEAUTIFY_PARTS,groups=BEAUTIFY_GROUPS.filter(g=>g.parts.some(p=>allowed.includes(p)&&offer.parts.includes(p)));
@@ -211,17 +213,14 @@ function BeautifySection({offer,alone,busy,onBeautify,onSkip}:{offer:BeautifyCar
  const chosen=groups.filter(g=>on.has(g.id)).flatMap(g=>g.parts.filter(p=>allowed.includes(p)&&offer.parts.includes(p))),seen=beautifySeenFa(offer.notes);
  return <section aria-label={BEAUTIFY_NAME} className="flex flex-col gap-3">
   {!alone&&<h3 className="flex items-center gap-2 type-label text-fg-primary"><Icon icon={WandSparkles} size={16} aria-hidden="true" className="size-4 text-primary"/>{BEAUTIFY_NAME}</h3>}
-  {alone&&<span className="relative block w-full overflow-hidden rounded-control bg-surface-hover">
-   {offer.thumbUrl
-    // eslint-disable-next-line @next/next/no-img-element -- a local or owned image
-    ?<img src={offer.thumbUrl} alt="" className="block h-auto w-full"/>
-    :<span className="flex aspect-video items-center justify-center text-fg-secondary"><Icon icon={ImageIcon} size={24} aria-hidden="true"/></span>}
-  </span>}
-  {seen&&<p className="type-body-sm text-fg-primary">{seen}</p>}
+  {/* The photo with what Whoush saw (at its top) and the switches (at its bottom) beside it where there is room (owner, 2026-11-08: no large empty space). */}
+  <ChatMediaRow media={alone?(offer.thumbUrl?<ChatPicture src={offer.thumbUrl}/>
+   :<span style={chatMediaStyle()} className={"flex aspect-video items-center justify-center overflow-hidden rounded-control bg-surface-hover text-fg-secondary "+CHAT_MEDIA_W}><Icon icon={ImageIcon} size={24} aria-hidden="true"/></span>):null}
+  bottom={<>
   {/* A switch per group, stacked the full width (owner, 2026-11-08): its icon and label on the right, the check on the left; on is tinted with a filled
       check, off is plain with an empty box. */}
   <ul role="group" aria-label={"بخش‌های "+BEAUTIFY_NAME} className="flex flex-col gap-1.5">
-   {groups.map(g=>{const active=on.has(g.id);return <li key={g.id}><button type="button" aria-pressed={active} onClick={()=>toggle(g.id)} disabled={!onBeautify}
+   {groups.map(g=>{const active=on.has(g.id);return <li key={g.id}><button type="button" aria-pressed={active} onClick={()=>toggle(g.id)} disabled={answered||!onBeautify}
     className={"flex min-h-12 w-full items-center gap-2.5 rounded-control px-3 py-2.5 text-start type-body-sm motion-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60 "
      +(active?"bg-primary/10 text-fg-primary hover:bg-primary/20":"bg-transparent text-fg-secondary hover:bg-surface-hover")}>
     <Icon icon={GROUP_ICON[g.id]} size={20} aria-hidden="true" className={"size-5 shrink-0 "+(active?"text-primary":"")}/>
@@ -230,7 +229,10 @@ function BeautifySection({offer,alone,busy,onBeautify,onSkip}:{offer:BeautifyCar
    </button></li>;})}
   </ul>
   {offer.minor&&<p className="type-caption text-fg-secondary">{BEAUTIFY_MINOR_FA}</p>}
-  {onBeautify&&<WidgetActions label={BEAUTIFY_NAME}>
+  </>}>
+  {seen&&<p className="type-body-sm text-fg-primary">{seen}</p>}
+  </ChatMediaRow>
+  {!answered&&onBeautify&&<WidgetActions label={BEAUTIFY_NAME}>
    <Button type="button" onClick={()=>onBeautify(offer.tag,chosen)} disabled={!chosen.length||busy} aria-busy={busy||undefined} className={WIDGET_BUTTON}>
     <Icon icon={busy?LoaderCircle:WandSparkles} aria-hidden="true" className={busy?"animate-spin motion-reduce:animate-none":undefined}/>{BEAUTIFY_GO_FA}</Button>
    {onSkip&&<Button type="button" variant="outline" onClick={onSkip} disabled={busy} className={WIDGET_BUTTON}><Icon icon={X} aria-hidden="true"/>{BEAUTIFY_SKIP_FA}</Button>}
@@ -251,7 +253,7 @@ export function AgentQuestion({question,repeated,preparing,waiting,onAnswer,refe
  /** The tag whose «بساز» is preparing (its button shows it is working). */preparing?:string|null;
  /** «بساز» (owner, 2026-11-08): the areas Whoush marked go as they are, without opening the editor. */onGenerate?:(tag:string,suggested:readonly SuggestedEdit[])=>void;
  references?:ReferenceRequest;uploaded?:Record<string,boolean>;onUpload?:(angle:{id:string;titleFa:string})=>void;onContinue?:()=>void;
- /** One-tap answers («عکس»، «ویدیو»، «هر دو»): each sends its reply as the user's answer. */choices?:readonly QuestionChoice[];onChoose?:(reply:string)=>void}){
+ /** One-tap answers («عکس»، «ویدیو»، «هر دو»): each sends its reply as the user's answer. */choices?:readonly QuestionChoice[];onChoose?:(reply:string,choice:QuestionChoice)=>void}){
  const done=references?references.angles.filter(a=>uploaded?.[a.id]).length:0;
  const edits=editCards??[];
  // Every widget has a clear title (owner, 2026-11-08): what it is for, then the content, then its actions at the bottom.
@@ -263,36 +265,33 @@ export function AgentQuestion({question,repeated,preparing,waiting,onAnswer,refe
     <span aria-hidden="true" className="size-1.5 rounded-full bg-current"/>{NEEDS_INPUT_FA}
    </span>}
   </WidgetHeader>
-  {!repeated&&<p className="type-body-sm text-fg-primary">{text(question)}</p>}
+  {!repeated&&<p className="whitespace-pre-wrap break-words type-body-sm text-fg-primary">{text(question)}</p>}
   {references&&<ul className="flex flex-col gap-1.5" aria-label={"عکس‌های لازم: "+references.titleFa}>
    {references.angles.map(a=><li key={a.id} className="flex min-h-12 items-center gap-2 rounded-control border border-line-secondary px-2.5 py-1.5">
     <Icon icon={uploaded?.[a.id]?CircleCheck:ImageIcon} size={16} aria-hidden="true" className={"size-4 shrink-0 "+(uploaded?.[a.id]?"text-primary":"text-fg-secondary")}/>
     <span className="min-w-0 flex-1 type-caption text-fg-primary">{a.titleFa}</span>
-    {waiting&&onUpload&&<Button type="button" size="sm" variant={uploaded?.[a.id]?"ghost":"secondary"} onClick={()=>onUpload(a)}><Icon icon={uploaded?.[a.id]?RefreshCw:Upload} aria-hidden="true"/>{uploaded?.[a.id]?"عوض کن":"آپلود"}</Button>}
+    {onUpload&&<Button type="button" size="sm" variant={uploaded?.[a.id]?"ghost":"secondary"} onClick={()=>onUpload(a)} disabled={!waiting}><Icon icon={uploaded?.[a.id]?RefreshCw:Upload} aria-hidden="true"/>{uploaded?.[a.id]?"عوض کن":"آپلود"}</Button>}
    </li>)}
   </ul>}
   {references&&waiting&&onContinue&&<p className="type-caption text-fg-secondary">هووش خودش نقش عکس‌ها رو تعیین می‌کنه و به {references.titleFa} وصلشون می‌کنه.</p>}
   {/* One card per picture: its #, the picture the full width with the areas Whoush marked, their comments, then «بساز» and «ادیت» at the bottom. */}
   {edits.length>0&&<ul className="flex flex-col gap-4">{edits.map(c=><li key={c.tag} className="flex flex-col gap-2.5">
    {edits.length>1&&<TagBadge tag={c.tag}/>}
-   <span className="relative block w-full overflow-hidden rounded-control bg-surface-hover">
-    {c.thumbUrl
-     // eslint-disable-next-line @next/next/no-img-element -- a local or owned image
-     ?<img src={c.thumbUrl} alt="" className="block h-auto w-full"/>
-     :<span className="flex aspect-video items-center justify-center text-fg-secondary"><Icon icon={ImageIcon} size={24} aria-hidden="true"/></span>}
-    {c.thumbUrl&&c.suggested?.length?<AreaOverlay photoUrl={c.thumbUrl} areas={c.suggested}/>:null}
-   </span>
-   {c.suggested&&c.suggested.length>0&&<ul className="flex flex-col gap-1.5">{c.suggested.map((sg,i)=><li key={i} className="flex items-start gap-2 type-body-sm text-fg-primary">
-    <RegionChip n={i+1} color={REGION_COLORS[i%REGION_COLORS.length].name}/><span className="min-w-0 break-words">{sg.note}</span></li>)}</ul>}
-   {(onEdit||onGenerate)&&<WidgetActions label={displayTag(c.tag)}>
+   {/* The picture with the marked areas' notes beside it where there is room (owner, 2026-11-08: no large empty space in a card). */}
+   <ChatMediaRow media={c.thumbUrl?<ChatPicture src={c.thumbUrl}>{c.suggested?.length?<AreaOverlay photoUrl={c.thumbUrl} areas={c.suggested}/>:null}</ChatPicture>
+    :<span style={chatMediaStyle()} className={"flex aspect-video items-center justify-center overflow-hidden rounded-control bg-surface-hover text-fg-secondary "+CHAT_MEDIA_W}><Icon icon={ImageIcon} size={24} aria-hidden="true"/></span>}>
+   {c.suggested&&c.suggested.length>0?<ul className="flex flex-col gap-1.5">{c.suggested.map((sg,i)=><li key={i} className="flex items-start gap-2 type-body-sm text-fg-primary">
+    <RegionChip n={i+1} color={REGION_COLORS[i%REGION_COLORS.length].name}/><span className="min-w-0 break-words">{sg.note}</span></li>)}</ul>:null}
+   </ChatMediaRow>
+   {waiting&&(onEdit||onGenerate)&&<WidgetActions label={displayTag(c.tag)}>
     {onGenerate&&<Button type="button" onClick={()=>onGenerate(c.tag,c.suggested??[])} disabled={Boolean(preparing)} aria-busy={preparing===c.tag||undefined} className={WIDGET_BUTTON}>
      <Icon icon={preparing===c.tag?LoaderCircle:Sparkles} aria-hidden="true" className={preparing===c.tag?"animate-spin motion-reduce:animate-none":undefined}/>{preparing===c.tag?EDIT_PREPARING_FA:EDIT_CARD_GENERATE_FA}</Button>}
     {onEdit&&<Button type="button" variant={onGenerate?"outline":"default"} onClick={()=>onEdit(c.tag,c.suggested)} aria-label={EDIT_CARD_OPEN_FA+" "+displayTag(c.tag)} className={WIDGET_BUTTON}><Icon icon={Brush} aria-hidden="true"/>{EDIT_CARD_OPEN_FA}</Button>}
    </WidgetActions>}
   </li>)}</ul>}
-  {beautify&&<BeautifySection offer={beautify} alone={!edits.length} busy={beautifying} onBeautify={waiting?onBeautify:undefined} onSkip={waiting?onSkipBeautify:undefined}/>}
+  {beautify&&<BeautifySection offer={beautify} alone={!edits.length} busy={beautifying} answered={!waiting} onBeautify={onBeautify} onSkip={onSkipBeautify}/>}
   {choices&&waiting&&onChoose&&<WidgetActions label={question}>
-   {choices.map(c=><Button key={c.id} type="button" variant="secondary" onClick={()=>onChoose(c.replyFa)} className={WIDGET_BUTTON}><Icon icon={CHOICE_ICON[c.id]??CircleCheck} aria-hidden="true"/>{c.labelFa}</Button>)}
+   {choices.map(c=><Button key={c.id} type="button" variant="secondary" onClick={()=>onChoose(c.replyFa,c)} className={WIDGET_BUTTON}><Icon icon={CHOICE_ICON[c.id]??CircleCheck} aria-hidden="true"/>{c.labelFa}</Button>)}
   </WidgetActions>}
   {references&&waiting&&onContinue&&<WidgetActions>
    <Button type="button" onClick={onContinue} disabled={!done} className={WIDGET_BUTTON}>ادامه با {fa(done)} عکس<Icon icon={ArrowLeft} aria-hidden="true"/></Button>

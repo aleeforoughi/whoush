@@ -488,6 +488,7 @@ export type LocalAttachment={
  width?:number;height?:number;durationSeconds?:number;textExcerpt?:string;speech?:AttachmentSpeech;previewUrl?:string;
  /** «ویرایش با قلم» (lib/region-edit.ts): each painted region (number, colour, what to change) and the marked copy (its blob kept by the studio under `guideId`). Memory only. */
  /** «Beautify it» with these parts (lib/beautify.ts). */beautify?:{parts:import("./beautify").BeautifyPart[]};
+ /** Added with «زیباسازی عکس» from «+» (owner, 2026-11-08): once sent, Whoush answers with the «زیباسازی» card for it, like «ادیت عکس» and its edit card. */beautifyAsk?:true;
  regionEdit?:{regions:{n:number;color:RegionColorName;note:string;target?:import("./region-targets").RegionTarget;grow?:true}[];guideId:string;guideUrl:string;/** The exact selection, a base64 PNG (white = selected). */mask?:string};
  /** The generation this photo is a copy of (opened for «ادیت»): one copy per generation, and the # list shows the generation once. */
  fromGeneration?:string;
@@ -515,7 +516,7 @@ export const REGION_COLOR_NAMES=["red","blue","green","yellow","magenta"] as con
 export type RegionColorName=(typeof REGION_COLOR_NAMES)[number];
 export const REGION_COLOR_FA:Record<RegionColorName,string>={red:"قرمز",blue:"آبی",green:"سبز",yellow:"زرد",magenta:"بنفش"};
 export function toWireAttachment(a:LocalAttachment,reviewId?:string,guideReviewId?:string){
- return {...(reviewId&&(a.kind==="image"||a.kind==="video")?{reviewId}:{}),...(a.regionEdit&&guideReviewId&&a.kind==="image"?{regionEdit:{guideReviewId,regions:a.regionEdit.regions.map(r=>({n:r.n,color:r.color,note:r.note,...(r.target?{target:r.target}:{}),...(r.grow?{grow:true as const}:{})})),...(a.regionEdit.mask?{mask:a.regionEdit.mask}:{})}}:{}),...(a.beautify&&a.kind==="image"&&!a.regionEdit?{beautify:{parts:[...a.beautify.parts]}}:{}),id:a.id,tag:a.tag,kind:a.kind,mime:a.mime,bytes:a.bytes,sha256:a.sha256,...(a.role?{role:a.role,...(a.roleAuto?{roleAuto:true as const}:{})}:{}),
+ return {...(reviewId&&(a.kind==="image"||a.kind==="video")?{reviewId}:{}),...(a.regionEdit&&guideReviewId&&a.kind==="image"?{regionEdit:{guideReviewId,regions:a.regionEdit.regions.map(r=>({n:r.n,color:r.color,note:r.note,...(r.target?{target:r.target}:{}),...(r.grow?{grow:true as const}:{})})),...(a.regionEdit.mask?{mask:a.regionEdit.mask}:{})}}:{}),...(a.beautify&&a.kind==="image"&&!a.regionEdit?{beautify:{parts:[...a.beautify.parts]}}:{}),...(a.beautifyAsk&&a.kind==="image"&&!a.regionEdit&&!a.beautify?{beautifyAsk:true as const}:{}),id:a.id,tag:a.tag,kind:a.kind,mime:a.mime,bytes:a.bytes,sha256:a.sha256,...(a.role?{role:a.role,...(a.roleAuto?{roleAuto:true as const}:{})}:{}),
   ...(a.width!==undefined?{width:a.width}:{}),...(a.height!==undefined?{height:a.height}:{}),
   ...(a.durationSeconds!==undefined?{durationSeconds:a.durationSeconds}:{}),
   ...(a.textExcerpt!==undefined?{textExcerpt:a.textExcerpt}:{}),...(a.speech&&a.role==="lip_sync"?{speech:a.speech}:{})};

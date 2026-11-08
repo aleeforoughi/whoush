@@ -1,4 +1,5 @@
 "use client";
+import {BEAUTIFY_MENU_FA} from "@/lib/beautify";
 import {VideoThumb} from "@/components/video-poster";
 import {AudioLines,Brush,FileJson,FileText,Image as ImageIcon,Play,Video,X,type LucideIcon} from "lucide-react";
 import {Icon,Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from "@aleeforoughi/feather-react";
@@ -91,7 +92,7 @@ export function AttachmentCard({item:a,onChange,onRemove,onPreview,onMention,mai
   </span>
   {/* A role the user chose is fixed: the card shows it, and changing it means removing the card and adding another. A file with no role, or with a role
       Whoush detected (owner, 2026-11-08: «if Whoush got it wrong, the user changes it»), keeps the menu, the detected role selected. */}
-  {media&&a.role&&!a.roleAuto&&<CardRoleRow icon={roleIconKey(a.kind,a.role)} label={roleLabelFa(a.role,a.kind)} remove={remove}/>}
+  {media&&a.role&&!a.roleAuto&&(a.beautifyAsk?<CardRoleRow icon="beautify" label={BEAUTIFY_MENU_FA.titleFa} remove={remove}/>:<CardRoleRow icon={roleIconKey(a.kind,a.role)} label={roleLabelFa(a.role,a.kind)} remove={remove}/>)}
   {media&&(!a.role||a.roleAuto)&&<span className={CARD_FOOT}>
    <Select value={a.role??AUTO_ROLE} onValueChange={v=>onChange({role:v===AUTO_ROLE?null:v as AttachmentRole})} items={roles}>
     <SelectTrigger size="sm" aria-label={"نقش "+displayTag(a.tag)} className="min-w-0 flex-1"><SelectValue/></SelectTrigger>
@@ -128,7 +129,7 @@ export function SentAttachmentCard({item:a,onPreview,onMention,review,onBrush}:{
    {a.durationSeconds!==undefined&&<span className="type-caption text-fg-secondary"><bdi>{faDuration(a.durationSeconds)}</bdi></span>}
   </span>
   {media
-   ?<CardRoleRow icon={a.role?roleIconKey(a.kind,a.role):"auto"} label={a.role?roleLabelFa(a.role,a.kind):CARD_AUTO_ROLE_FA}/>
+   ?a.beautifyAsk?<CardRoleRow icon="beautify" label={BEAUTIFY_MENU_FA.titleFa}/>:<CardRoleRow icon={a.role?roleIconKey(a.kind,a.role):"auto"} label={a.role?roleLabelFa(a.role,a.kind):CARD_AUTO_ROLE_FA}/>
    :<CardRoleRow icon="document" label={a.name}/>}
   {lip&&<span className={CARD_FOOT+" type-caption text-fg-secondary"}>{label(LANGUAGES,lip.language)} · {label(ACCENTS,lip.accent)}</span>}
  </li>;

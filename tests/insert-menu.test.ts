@@ -7,11 +7,13 @@ test("owner (2026-11-08): INSERT_MENU in four groups: references, photo roles, v
  assert.deepEqual(INSERT_MENU.map(g=>g.labelFa),["پرکاربردترین","رفرنس","تصویر","ویدیو","صدا"]);
  assert.deepEqual(INSERT_MENU[0].items.map(i=>[i.titleFa,i.action.type]),[["رفرنس اتوماتیک","auto"],["عکس رفرنس","role"],["شخص","role"],["فریم","role"],["پوشاک","role"],["الگوی گفتار","role"]]);
  const titles=(id:string)=>INSERT_MENU.find(g=>g.id===id)!.items.map(i=>i.titleFa);
- assert.deepEqual(titles("references"),["رفرنس اتوماتیک","عکس رفرنس","ویدیو رفرنس","ادیت عکس","ادیت ویدیو","فایل"],"the two edits just above «فایل» (owner, 2026-11-08)");
+ assert.deepEqual(titles("references"),["رفرنس اتوماتیک","عکس رفرنس","ویدیو رفرنس","ادیت عکس","زیباسازی عکس","ادیت ویدیو","فایل"],"the edits, with «زیباسازی عکس» after «ادیت عکس», just above «فایل» (owner, 2026-11-08)");
+ const beautify=INSERT_MENU[1].items.find(i=>i.titleFa==="زیباسازی عکس")!;
+ assert.deepEqual([beautify.icon,beautify.action],["beautify",{type:"role",kind:"image",role:"edit_reference",beautifyAsk:true}],"a photo to edit, answered with the «زیباسازی» card");
  assert.deepEqual(titles("image"),["شخص","کاراکتر","پیرایش و آرایش","پوشاک","محیط","اشیا و محصول","گرافیک","فریم"],"the owner's list, «فریم» kept last");
  assert.deepEqual(titles("video"),["الگوی حرکت","امتداد ویدیو به جلو","امتداد ویدیو از عقب"]);
  assert.deepEqual(titles("audio"),["الگوی گفتار","موزیک"]);
- assert.equal(INSERT_MENU[1].items[5].hintFa,"متن یا سند (PDF، JSON یا Markdown) برای توضیح بیشتر");assert.equal(FILE_MENU_FA.labelFa,"فایل");
+ assert.equal(INSERT_MENU[1].items.at(-1)!.hintFa,"متن یا سند (PDF، JSON یا Markdown) برای توضیح بیشتر");assert.equal(FILE_MENU_FA.labelFa,"فایل");
 });
 test("INSERT_MENU: every role of the role table appears exactly once, plus the edit and extend roles; nothing else, and voice_clone is absent",()=>{
  const pairs=menuRoles().map(r=>r.kind+":"+r.role);
@@ -40,7 +42,7 @@ test("INSERT_MENU: «پرکاربردترین» shortcuts repeat entries of the 
 test("INSERT_MENU: style is no longer a menu group (it is the «سبک» setting beside the build mode); every group uploads",()=>{
  assert.ok(!INSERT_MENU.some(g=>(g.id as string)==="style"));
  assert.ok(INSERT_MENU.flatMap(g=>g.items).every(i=>["auto","role","file","characters"].includes(i.action.type)));
- assert.equal(menuRoles().length,INSERT_MENU.filter(x=>!x.featured).flatMap(x=>x.items).filter(i=>i.action.type==="role").length,"popular shortcuts are not counted twice");
+ assert.equal(menuRoles().length,INSERT_MENU.filter(x=>!x.featured).flatMap(x=>x.items).filter(i=>i.action.type==="role"&&!i.action.beautifyAsk).length,"popular shortcuts are not counted twice; «زیباسازی عکس» is «ادیت عکس» again");
 });
 test("visible menu: «پرکاربردترین» is hidden for now; four groups set apart by lines, the automatic upload first",async()=>{
  const {SHOW_POPULAR,visibleInsertMenu}=await import("../lib/insert-menu");
