@@ -9,7 +9,7 @@ import {orchestrateCreativeTurn,type OrchestratorResult} from "../lib/orchestrat
 import {resetRouterStateForTests} from "../lib/llm-routing";
 import {newTagCounters,toWireAttachment,type LocalAttachment} from "../lib/attachments";
 import {BEAUTIFY_NO_PERSON_FA} from "../lib/beautify";
-import {beautifyConfirmFa,choiceConfirmFa,editConfirmFa,sceneConfirmFa} from "../lib/widget-confirm";
+import {PHOTO_WHAT_MARKER_FA,beautifyConfirmFa,choiceConfirmFa,editConfirmFa,photoWhatFa,sceneConfirmFa} from "../lib/widget-confirm";
 import {validateProject} from "../lib/projects";
 
 const ENV_KEYS=["LLM_PROVIDER_AUTHORIZED","ALLOW_LIVE_LLM","ANTHROPIC_API_KEY","OPENAI_API_KEY"];
@@ -26,6 +26,8 @@ test("a card's button: Whoush confirms the choice in its own words",()=>{
  assert.match(choiceConfirmFa("drift_skip","همین‌طوری بساز"),/بهترین حدسم/);
  assert.equal(choiceConfirmFa("image","عکس"),"باشه، «عکس».");
  assert.equal(sceneConfirmFa("#تولید-۱",["نور از چپ"]),"باشه، #تولید-۱ رو با صحنه‌ی جدید آماده می‌کنم:\n• نور از چپ");
+ // An offer turned down for a photo with no request of its own: Whoush asks what to do with it (the marker tells the studio a reply is about that photo).
+ assert.equal(photoWhatFa("#تصویر-۱"),"یه عکس گذاشتی؛ می‌خوای با #تصویر-۱ چی کار کنم؟");assert.ok(photoWhatFa("#تصویر-۲").startsWith(PHOTO_WHAT_MARKER_FA));
 });
 
 test("a saved chat keeps the confirmation of a user turn, and only there",()=>{

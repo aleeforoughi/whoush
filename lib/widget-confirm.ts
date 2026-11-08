@@ -28,3 +28,9 @@ export const REVIEW_FIX_CONFIRM_FA="باشه، با یه پرامپت تازه �
 export const REVIEW_KEEP_CONFIRM_FA="باشه، همین می‌مونه.";
 /** «این صحنه رو بساز» on a scene arranged in «بوم»: what changed, as Whoush understood it. */
 export const sceneConfirmFa=(tagFa:string,changes:readonly string[])=>"باشه، "+tagFa+" رو با صحنه‌ی جدید آماده می‌کنم:\n"+changes.map(l=>"• "+l).join("\n");
+/**
+ * A photo with no request of its own whose offer was turned down (owner, 2026-11-08): Whoush does not guess, it asks what to do with it. The marker
+ * starts the question, so the studio knows a reply to it is about that photo.
+ */
+export const PHOTO_WHAT_MARKER_FA="یه عکس گذاشتی";
+export const photoWhatFa=(tagFa:string)=>PHOTO_WHAT_MARKER_FA+"؛ می‌خوای با "+tagFa+" چی کار کنم؟";

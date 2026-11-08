@@ -1,4 +1,5 @@
 "use client";
+import {WaitingStage} from "@/components/wait-game";
 import {CHAT_MEDIA_MAX_H,CHAT_MEDIA_W,chatMediaStyle} from "@/components/chat-picture";
 import {useState} from "react";
 import {TagText} from "@/components/message-text";
@@ -8,7 +9,7 @@ import {Badge,Button,Icon} from "@aleeforoughi/feather-react";
 import {displayTag} from "@/lib/attachments";
 import {jobStateFa} from "@/lib/projects";
 import {fa} from "@/lib/format";
-import {GenerationProgress,useJobLive} from "@/components/generation-preview";
+import {useJobLive} from "@/components/generation-preview";
 import type {JobView} from "@/lib/studio-types";
 
 /** «زیباسازی»'s self-check on the card. */
@@ -73,9 +74,9 @@ export function PreviewCard({tag,state,messageFa,job,model,output,video,onOpen,o
    ?<span className="relative order-2 block w-full">{onView&&<button type="button" onClick={onView} aria-label={"نمایش تمام‌صفحه"+(tag?" "+displayTag(tag):"")} title="نمایش تمام‌صفحه"
      className="absolute end-1.5 top-1.5 z-10 flex size-7 items-center justify-center rounded-[4px] bg-background/85 text-fg-primary shadow-sm backdrop-blur-sm motion-hover hover:bg-surface-pressed"><Icon icon={Maximize2} size={16} aria-hidden="true"/></button>}<video src={output.url+"#t=0.1"} controls playsInline preload="metadata" onLoadedMetadata={e=>{const v=e.currentTarget;if(v.videoWidth&&v.videoHeight)onSize(output.url,v.videoWidth,v.videoHeight);}} aria-label={"ویدیوی "+(tag?displayTag(tag):"پیش‌نمایش")} className={"block h-auto w-full rounded-control bg-background "+CHAT_MEDIA_MAX_H}/></span>
    :working
-    ?<button type="button" onClick={onOpen} aria-label={label} className="relative order-2 flex aspect-video w-full items-center justify-center overflow-hidden rounded-control bg-surface-hover motion-hover hover:bg-surface-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-     <GenerationProgress compact status={live.status} percent={live.percent!}/>
-    </button>
+    // Waiting (owner, 2026-11-08): hover the frame to play a tiny highway game until the picture is ready (components/wait-game.tsx). The title row
+    // above still opens the preview panel.
+    ?<WaitingStage status={live.status} percent={live.percent!}><span className="whoush-generating pointer-events-none absolute inset-0"/></WaitingStage>
    :<span className="group relative order-2 block w-full">{output&&onView&&<button type="button" onClick={onView} tabIndex={-1} aria-hidden="true"
      className="absolute end-1.5 top-1.5 z-10 flex size-7 items-center justify-center rounded-[4px] bg-background/85 text-fg-primary shadow-sm backdrop-blur-sm motion-hover hover:bg-surface-pressed"><Icon icon={Maximize2} size={16} aria-hidden="true"/></button>}<button type="button" onClick={output&&onView?onView:onOpen} aria-label={output&&onView?"نمایش تمام‌صفحه"+(tag?" "+displayTag(tag):""):label} className={media+" motion-hover not-disabled:hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"}>
     {output

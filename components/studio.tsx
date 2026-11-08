@@ -1,7 +1,9 @@
 "use client";
+import {BUZZ_IDLE_MS,BuzzSticker,playBuzz,primeBuzz} from "@/components/buzz";
 import {prepare} from "@/lib/segment";
 import {EDIT_AS_ASKED_FA} from "@/lib/edit-card";
-import {REFERENCES_CONFIRM_FA,REVIEW_FIX_CONFIRM_FA,REVIEW_KEEP_CONFIRM_FA,alternativeConfirmFa,sceneConfirmFa,beautifyConfirmFa,choiceConfirmFa,editConfirmFa} from "@/lib/widget-confirm";
+import {needsRefConfirm,refsAsk,refsConfirmFa,refsQuestionFa,type RefsAsk,type RefsFound} from "@/lib/ref-confirm";
+import {PHOTO_WHAT_MARKER_FA,photoWhatFa,REFERENCES_CONFIRM_FA,REVIEW_FIX_CONFIRM_FA,REVIEW_KEEP_CONFIRM_FA,alternativeConfirmFa,sceneConfirmFa,beautifyConfirmFa,choiceConfirmFa,editConfirmFa} from "@/lib/widget-confirm";
 import {TagBadge} from "@/components/attachment-chip";
 import {changeTitleFa,type CanvasSection} from "@/lib/staging";
 import {WidgetHeader} from "@/components/widget";
@@ -33,7 +35,7 @@ import type {AttachmentPatch} from "@/components/attachment-chip";
 import {MediaViewer,type ViewerItem} from "@/components/media-viewer";
 import {MentionTextarea,attachmentOption,type MentionEditorHandle,type MentionOption} from "@/components/mention-textarea";
 import {GenerationRefCard} from "@/components/generation-ref-card";
-import {AgentQuestion,PlanStory,RegionChip} from "@/components/plan-details";
+import {AgentQuestion,PlanStory,RegionChip,type RefItem} from "@/components/plan-details";
 import {MessageText} from "@/components/message-text";
 import {AttachmentTray,type AttachmentProblem} from "@/components/attachment-tray";
 import {RailShell} from "@/components/studio-rail";
@@ -266,6 +268,8 @@ export function Studio(){
  const [thinking,setThinking]=useState<{stage:TurnStage;done:TurnStage[];script:"fa"|"finglish";notes:Partial<Record<TurnStage,{story:string[];facts:string[]}>>}|null>(null);
  /** Agent messages that arrived in this session: their text types out once. */
  const [fresh,setFresh]=useState<ReadonlySet<string>>(()=>new Set());
+ // «الو!؟» (owner, 2026-11-08, components/buzz.tsx): the question Whoush buzzed about, once each.
+ const [buzzed,setBuzzed]=useState<string|null>(null),buzzedIds=useRef(new Set<string>());
  /** The live generation's scene as the user arranged it in «بوم» (only while it differs from Whoush's): «بساز» builds exactly this scene. */
  const [sceneEdit,setSceneEdit]=useState<{id:string;staging:Staging;aspect:string}|null>(null);
  /** Arranged scenes on older generations (their quotes expired): their card offers «این صحنه رو بساز», a revision turn with exactly that scene. */
@@ -556,6 +560,20 @@ export function Studio(){
  // What each photo's check found: the role it detected and a «زیباسازی» it would offer (maybeOfferBeautify decides which photo gets it).
  const detectedRoles=useRef(new Map<string,string>()),beautifyFound=useRef(new Map<string,BeautifyOffer>());
  useEffect(()=>{tray.current=attachments;mainRef.current=mainSubject;});
+ // «الو!؟»: while Whoush waits for an answer to a question it asked in this visit, two minutes with no key, tap, scroll or typing buzzes once.
+ const lastMessage=messages[messages.length-1],waitingQuestion=lastMessage?.kind==="question"&&!busy&&fresh.has(lastMessage.id)?lastMessage.id:null;
+ useEffect(()=>{
+  if(!waitingQuestion||buzzedIds.current.has(waitingQuestion))return;
+  // The sticker comes into view at the chat's end, above the chat box.
+  const fire=()=>{buzzedIds.current.add(waitingQuestion);setBuzzed(waitingQuestion);playBuzz();requestAnimationFrame(()=>requestAnimationFrame(()=>{const sc=logRef.current?.parentElement;if(sc)sc.scrollTop=sc.scrollHeight;}));};
+  // `?buzz-test` (development only) waits 5 seconds instead of two minutes.
+  const idle=process.env.NODE_ENV!=="production"&&new URLSearchParams(window.location.search).has("buzz-test")?5000:BUZZ_IDLE_MS;
+  let timer=window.setTimeout(fire,idle);
+  const reset=()=>{primeBuzz();window.clearTimeout(timer);timer=window.setTimeout(fire,idle);};
+  const events=["keydown","pointerdown","input","wheel","touchstart"] as const;
+  for(const e of events)window.addEventListener(e,reset,{passive:true,capture:true});
+  return ()=>{window.clearTimeout(timer);for(const e of events)window.removeEventListener(e,reset,{capture:true});};
+ },[waitingQuestion]);
  /**
   * The check of a just-added photo found it would look much better (owner, 2026-11-08): Whoush posts the «Beautify it» card at once, with what it saw. Once
   * per photo, and only while the photo is still waiting in the chat box (once it is sent, the reply handles it).
@@ -753,6 +771,13 @@ export function Studio(){
   const m=messages.find(x=>x.id===id);if(!m||m.kind!=="question"||!m.snapshot.beautify)return;
   const {beautify:_b,...rest}=m.snapshot,keep=Boolean(rest.editCards?.length||rest.editCard||rest.choices||rest.references);
   if(keep){setMessages(list=>list.map(x=>x.id===id?{...m,snapshot:rest}:x));return;}
+  // Turned down, and the photo came with no request of its own (owner, 2026-11-08): Whoush asks what to do with it instead of going quiet. The photo
+  // is in the chat box with no words typed, or it was sent alone (its # only, or «زیباسازی» only).
+  const tag=m.snapshot.beautify.tag,i=messages.indexOf(m),before=[...messages.slice(0,i)].reverse().find(x=>x.role==="user");
+  const words=(t:string)=>splitMentions(t).flatMap(p=>"text" in p?[p.text]:[]).join("").replace(new RegExp("رو\\s*"+BEAUTIFY_NAME+"\\s*کن"),"").replace(/[\s.,،!?؟:؛]+/g,"");
+  const inBox=attachments.some(a=>a.tag===tag)&&!words(draft);
+  const sentAlone=!inBox&&Boolean(before?.attachments?.some(a=>a.tag===tag))&&!words(before!.brief??before!.text);
+  if(inBox||sentAlone)window.setTimeout(()=>{setMessages(list=>[...list,agentItem({role:"agent",text:photoWhatFa(displayTag(tag)),kind:"question",snapshot:{question:photoWhatFa(displayTag(tag))}})]);touch();},320);
   // The whole card folds away, then leaves the conversation (instantly with reduced motion).
   setFolding(f=>new Set(f).add(id));
   const gone=()=>{setMessages(list=>list.filter(x=>x.id!==id));setFolding(f=>{const n=new Set(f);n.delete(id);return n;});};
@@ -881,6 +906,8 @@ export function Studio(){
  /** The user message Whoush's latest message asked about, when that message is a question still waiting for its answer. */
  function questionAwaitingAnswer(typed=false){
   const lastMsg=messages[messages.length-1];
+  // «یه عکس گذاشتی؛ باهاش چی کار کنم؟» about a photo still in the chat box: the reply is a new request that carries it, not an answer to an older message.
+  if(lastMsg?.kind==="question"&&lastMsg.text.startsWith(PHOTO_WHAT_MARKER_FA)&&attachments.some(a=>lastMsg.text.includes(displayTag(a.tag))))return undefined;
   // An edit card is answered with its own buttons («اعمال کن», «ادیت»): a message typed after it is a new request (owner, 2026-11-08: a new edit
   // request typed under a waiting card went on as its answer and never got its own edit card).
   const snap=lastMsg?.kind==="question"?lastMsg.snapshot as {editCards?:unknown[];editCard?:unknown;beautify?:unknown}|undefined:undefined;
@@ -915,24 +942,33 @@ export function Studio(){
   * message answers Whoush's question (the original request plus the answer); the transcript keeps the answer as typed.
   */
  /** The earlier files and generations `text` is about (lib/ref-resolver.ts), or undefined when that could not be read (the word rules then decide). */
- async function readReferences(text:string):Promise<string[]|undefined>{
+ async function readReferences(text:string):Promise<RefsFound|undefined>{
   try{
    const works=earlierWorks.map(w=>({tag:w.tag,kind:w.kind,ready:Boolean(w.done),summaryFa:(generationMap.get(w.tag)?.intentSummaryFa??"").slice(0,400)})).slice(0,20);
    const files=uniqueById(messages.flatMap(m=>m.attachments??[])).filter(a=>isMediaKind(a.kind)).map(a=>({tag:a.tag,kind:a.kind})).slice(-30);
    const r=await fetch("/api/agent/refs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:text.slice(0,4000),history:historyFor(messages).map(t=>({role:t.role,text:t.text.slice(0,1500)})),works,files})});
-   const b=await r.json() as {tags?:string[];resolved?:boolean};
-   return b.resolved&&Array.isArray(b.tags)?b.tags.filter(t=>typeof t==="string"):undefined;
+   const b=await r.json() as {tags?:unknown;sure?:unknown;options?:unknown;resolved?:boolean};
+   const strs=(x:unknown)=>Array.isArray(x)?x.filter((t):t is string=>typeof t==="string"):[];
+   return b.resolved&&Array.isArray(b.tags)?{tags:strs(b.tags),sure:b.sure===true,options:strs(b.options)}:undefined;
   }catch{return undefined;}
  }
- async function runTurn(text:string,files:LocalAttachment[],changes:string[],fromComposer:boolean,brief?:string,scene?:{stagingOverride:Staging;aspectOverride?:string},confirmFa?:string){
+ async function runTurn(text:string,files:LocalAttachment[],changes:string[],fromComposer:boolean,brief?:string,scene?:{stagingOverride:Staging;aspectOverride?:string},confirmFa?:string,
+  /** The earlier #s the user confirmed in «منظورت کدومه؟» (none: start fresh): used as read, without asking again. */refsChosen?:string[]){
   if(!text||busy||reading||loadingProject)return;
   if(messages.length>=MAX_MESSAGES-4){setError(LIMIT_FA);return;}
   // This message's own files plus any earlier file it mentions as #تصویر-۱ or @image1 (metadata only, as before).
   const sentText=brief??text,mentioned=parseMentions(sentText),own=new Set(files.map(a=>a.id));
   // What the message is about, read from the whole chat (owner, 2026-11-08: lib/ref-resolver.ts): a message with no files, # or cards of its own in a
   // chat with earlier work gets the files and generations it means, as if the user had typed their #. If it cannot be read, the word rules decide.
-  let readRefs:string[]|undefined;
-  if(!files.length&&!mentioned.length&&!changes.length&&(earlierWorks.length||messages.some(m=>m.attachments?.length)))readRefs=await readReferences(sentText);
+  let readRefs:string[]|undefined,askRefs:RefsAsk|undefined;
+  if(refsChosen)readRefs=refsChosen;
+  else if(!files.length&&!mentioned.length&&!changes.length&&(earlierWorks.length||messages.some(m=>m.attachments?.length))){
+   const found=await readReferences(sentText);readRefs=found?[...found.tags]:undefined;
+   // «منظورت #… هست؟» (owner, 2026-11-08, lib/ref-confirm.ts): what was read from the chat is confirmed first, except the result just made when the
+   // message plainly continues it. Not for an answer to Whoush's question or a card's button: those already say what they are about.
+   let latestWork:string|undefined;for(const m of [...messages].reverse())if(m.kind==="job"&&m.snapshot.tag){latestWork=m.snapshot.tag;break;}
+   if(found&&!brief&&!confirmFa&&needsRefConfirm(found,latestWork))askRefs=refsAsk(found);
+  }
   // A change to a generation goes to that picture alone (its source photo as a second image would make the edit ambiguous); otherwise the files named.
   if(readRefs&&!readRefs.some(t=>t.startsWith("generation")))for(const t of readRefs)if(!mentioned.includes(t))mentioned.push(t);
   // Keeping the thread in the session (owner, 2026-11-07): a message with no files, tags or cards of its own that continues the work («روشن‌ترش کن»،
@@ -975,6 +1011,12 @@ export function Studio(){
   // A card's button (`confirmFa`, lib/widget-confirm.ts): the turn is the user's, but the chat shows Whoush confirming the choice, not a message from the user.
   const userMsg=item({role:"user",text,...(sent.length?{attachments:sent}:{}),...(cardRefs.length?{generationTags:cardRefs}:{}),...(brief?{brief}:{}),...(confirmFa?{confirmFa}:{})});
   setMessages(m=>[...m,userMsg]);touch();
+  // Whoush asks which earlier # the message means before going on; the choice continues it (chooseRefs).
+  if(askRefs){
+   const q=refsQuestionFa(askRefs,displayTag);
+   setMessages(m=>[...m,agentItem({role:"agent",text:q,kind:"question",snapshot:{question:q,refs:askRefs}})]);
+   setBusy(false);adoptProject(firstText,characterId);return;
+  }
   // Whoush's emoji reaction lands on this message (Slack-style), when it chose one.
   const whoushReacts=(emoji?:ReactionEmoji)=>{if(emoji)react(userMsg.id,emoji,"whoush");};
   const characterRef=current?{id:current.id,name:current.name,angles:characterCoverage(current.references).uploaded,version:current.version}:undefined;
@@ -1153,6 +1195,18 @@ export function Studio(){
   }catch(err){setError(err instanceof Error?err.message:"خطای ناشناخته");}
   finally{setBusy(false);setFixing(null);}
  }
+ /** «آره، همینه» / «تأیید» / «هیچ‌کدوم» on «منظورت کدومه؟»: the same message goes on with the checked #s (none: as something new); Whoush confirms. */
+ function chooseRefs(questionId:string,tags:string[]){
+  const source=rerunSource(messages,questionId);
+  if(source)void runTurn(source.text,[],[],false,undefined,undefined,refsConfirmFa(tags,displayTag),tags);
+ }
+ /** What each # offered in «منظورت کدومه؟» is: its picture and a short line. */
+ function refItemsFor(ask:RefsAsk):RefItem[]{
+  return [...ask.picked,...ask.options].map(tag=>{
+   const g=generationMap.get(tag),file=[...messages].reverse().flatMap(m=>m.attachments??[]).find(a=>a.tag===tag),video=g?g.plan.mediaKind==="video":file?.kind==="video";
+   return {tag,thumbUrl:thumbFor(tag),video,captionFa:g?(g.intentSummaryFa||"ساخته‌ی هووش"):video?"ویدیویی که فرستادی":"عکسی که فرستادی"};
+  });
+ }
  /** «همین خوبه»: the review is settled; the result stays as it is. */
  function keepResult(messageId:string){
   // Whoush confirms when the result is the latest thing in the chat; an older one just loses its buttons.
@@ -1310,7 +1364,7 @@ export function Studio(){
         {reactions}
         <div className="-mt-1">{actions}</div>
        </div>;
-       return <div key={m.id} className="whoush-fold" data-folding={folding.has(m.id)||undefined}><div className="group flex flex-col gap-3">
+       return <div key={m.id} className="whoush-fold" data-folding={folding.has(m.id)||undefined} data-buzzed={buzzed===m.id||undefined}><div className="group flex flex-col gap-3">
         {m.kind==="restricted"
          ?<div role="status" className="flex items-start gap-2 type-body-sm text-fg-primary">
           <Icon icon={Info} size={16} aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-fg-secondary"/>
@@ -1365,7 +1419,7 @@ export function Studio(){
          </>;})()}
         {m.kind==="no_model"&&<NoModelCard result={m.snapshot}/>}
         {/* The question is always the last item of the agent's message; it waits for an answer until something is sent after it. */}
-        {m.kind==="question"&&<AgentQuestion question={!m.text.trim()||m.text.includes(m.snapshot.question)?m.text.trim()||m.snapshot.question:m.text.trim()+"\n"+m.snapshot.question} waiting={i===messages.length-1&&!busy} onAnswer={()=>promptRef.current?.focus()}
+        {m.kind==="question"&&<AgentQuestion refs={m.snapshot.refs} refItems={m.snapshot.refs?refItemsFor(m.snapshot.refs):undefined} onRefs={tags=>chooseRefs(m.id,tags)} question={!m.text.trim()||m.text.includes(m.snapshot.question)?m.text.trim()||m.snapshot.question:m.text.trim()+"\n"+m.snapshot.question} waiting={i===messages.length-1&&!busy} onAnswer={()=>promptRef.current?.focus()}
          choices={m.snapshot.choices} onChoose={(reply,c)=>answer(reply,false,choiceConfirmFa(c.id,c.labelFa))}
          editCards={(m.snapshot.editCards??(m.snapshot.editCard?[m.snapshot.editCard]:[])).map((c:{tag:string;suggested?:SuggestedEdit[]})=>({tag:c.tag,thumbUrl:thumbFor(c.tag),...(c.suggested?{suggested:c.suggested}:{})}))}
          onEdit={(tag,suggested)=>void openEditFor(tag,suggested)} onGenerate={(tag,suggested)=>void generateSuggested(tag,suggested)} preparing={preparingEdit}
@@ -1379,6 +1433,7 @@ export function Studio(){
         <div className="-mt-2">{actions}</div>
        </div></div>;
       })}
+      {buzzed&&lastMessage?.id===buzzed&&lastMessage.kind==="question"&&<BuzzSticker/>}
       {editing&&editing.a.previewUrl&&<RegionEditor tag={editing.a.tag} photoUrl={editing.a.previewUrl} suggested={editing.suggested} onClose={()=>setEditing(null)} onDone={r=>void applyEdit(r)}/>}
       {waitingFor&&<div role="status" aria-live="polite" className="whoush-widget flex w-full flex-col gap-4 rounded-card p-4">
        <WidgetHeader icon={ScanSearch} title="بررسی فایل‌ها"/>

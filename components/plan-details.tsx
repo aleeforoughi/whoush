@@ -19,6 +19,7 @@ import {NEON_SHADOW,REGION_COLORS,regionTagFa} from "@/lib/region-edit";
 import {fa,faText,faAuto} from "@/lib/format";
 import type {QuestionChoice} from "@/lib/media-intent";
 import {MAIN_SUBJECT_FA,shownTag} from "@/lib/main-subject";
+import {REFS_NONE_FA,REFS_OK_FA,REFS_TITLE_FA,REFS_YES_FA,type RefsAsk} from "@/lib/ref-confirm";
 import {expandFocus,lensFor} from "@/lib/staging";
 
 const latin=(v:string|number)=><bdi dir="ltr">{faText(String(v))}</bdi>;
@@ -240,13 +241,49 @@ function BeautifySection({offer,alone,busy,answered,onBeautify,onSkip}:{offer:Be
  </section>;
 }
 
+/** One earlier # Whoush thinks the message may mean: its picture, its # and a line about it. */
+export type RefItem={tag:string;thumbUrl?:string;captionFa:string;video?:boolean};
+/**
+ * «منظورت کدومه؟» (owner, 2026-11-08, lib/ref-confirm.ts): the earlier #s a message seems to be about, each a full-width row with its picture and # on the
+ * right and its check on the left, Whoush's picks checked. «آره، همینه» (or «تأیید» once changed) goes on with the checked ones; «هیچ‌کدوم» starts fresh.
+ * Answered: the rows stay, disabled, and the buttons are gone.
+ */
+function RefsSection({ask,items,answered,onChoose}:{ask:RefsAsk;items:readonly RefItem[];answered:boolean;onChoose?:(tags:string[])=>void}){
+ const [on,setOn]=useState<ReadonlySet<string>>(()=>new Set(ask.picked));
+ const toggle=(t:string)=>setOn(s=>{const n=new Set(s);if(n.has(t))n.delete(t);else n.add(t);return n;});
+ const order=[...ask.picked,...ask.options],shown=order.flatMap(t=>items.filter(i=>i.tag===t)),chosen=order.filter(t=>on.has(t));
+ const same=chosen.length===ask.picked.length&&ask.picked.every(t=>on.has(t));
+ return <section aria-label={REFS_TITLE_FA} className="flex flex-col gap-3">
+  <ul role="group" aria-label={REFS_TITLE_FA} className="flex flex-col gap-1.5">
+   {shown.map(i=>{const active=on.has(i.tag);return <li key={i.tag}><button type="button" aria-pressed={active} onClick={()=>toggle(i.tag)} disabled={answered||!onChoose}
+    className={"flex min-h-16 w-full items-center gap-3 rounded-control px-3 py-2 text-start motion-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60 "
+     +(active?"bg-primary/10 text-fg-primary hover:bg-primary/20":"bg-transparent text-fg-secondary hover:bg-surface-hover")}>
+    <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface-hover">
+     {/* eslint-disable-next-line @next/next/no-img-element -- a local or owned image */}
+     {i.thumbUrl?<img src={i.thumbUrl} alt="" className="size-full object-cover"/>:<Icon icon={i.video?Clapperboard:ImageIcon} size={20} aria-hidden="true"/>}
+    </span>
+    <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+     <TagBadge tag={i.tag}/>
+     <span className="line-clamp-2 type-caption text-fg-secondary">{text(i.captionFa)}</span>
+    </span>
+    <span aria-hidden="true" className={"flex size-5 shrink-0 items-center justify-center rounded-[4px] "+(active?"bg-primary text-primary-foreground":"ring-1 ring-line-primary")}>{active&&<Icon icon={Check} size={16} className="size-3.5"/>}</span>
+   </button></li>;})}
+  </ul>
+  {!answered&&onChoose&&<WidgetActions label={REFS_TITLE_FA}>
+   <Button type="button" onClick={()=>onChoose(chosen)} disabled={!chosen.length} className={WIDGET_BUTTON}><Icon icon={Check} aria-hidden="true"/>{same&&ask.sure?REFS_YES_FA:REFS_OK_FA}</Button>
+   <Button type="button" variant="outline" onClick={()=>onChoose([])} className={WIDGET_BUTTON}><Icon icon={X} aria-hidden="true"/>{REFS_NONE_FA}</Button>
+  </WidgetActions>}
+ </section>;
+}
+
 /**
  * Whoush's question, always the last item of its message while it waits («نیاز به پاسخ تو»). When Whoush asked for photos (a reference request: the user's
  * tattoos, logo, product...), it lists the angles it needs, each with «آپلود» (the photo lands in the chat input as a card with the right role) and a check
  * once it is in, then «ادامه» sends them with the original request.
  */
-export function AgentQuestion({question,repeated,preparing,waiting,onAnswer,references,uploaded,onUpload,onContinue,choices,onChoose,editCards,onEdit,onGenerate,beautify,onBeautify,beautifying,onSkipBeautify}:{question:string;waiting:boolean;onAnswer:()=>void;
+export function AgentQuestion({refs,refItems,onRefs,question,repeated,preparing,waiting,onAnswer,references,uploaded,onUpload,onContinue,choices,onChoose,editCards,onEdit,onGenerate,beautify,onBeautify,beautifying,onSkipBeautify}:{question:string;waiting:boolean;onAnswer:()=>void;
  /** «لازم نیست» on the «زیباسازی» offer. */onSkipBeautify?:()=>void;
+ /** «منظورت کدومه؟» (lib/ref-confirm.ts): Whoush's picks and other options, their pictures, and the choice (none: start fresh). */refs?:RefsAsk;refItems?:readonly RefItem[];onRefs?:(tags:string[])=>void;
  /** «Beautify it» offered for a photo (lib/beautify.ts), and its button; `beautifying` while it is being sent. */beautify?:BeautifyCardOffer;onBeautify?:(tag:string,parts:BeautifyPart[])=>void;beautifying?:boolean;
  /** The question is the message just above it word for word: the widget shows only its title and its content, not the same text twice. */repeated?:boolean;
  /** The edit cards (lib/edit-card.ts): one per picture to open full screen for «ادیت», maybe with the areas Whoush painted. */editCards?:readonly {tag:string;thumbUrl?:string;suggested?:readonly SuggestedEdit[]}[];onEdit?:(tag:string,suggested?:readonly SuggestedEdit[])=>void;
@@ -257,9 +294,9 @@ export function AgentQuestion({question,repeated,preparing,waiting,onAnswer,refe
  const done=references?references.angles.filter(a=>uploaded?.[a.id]).length:0;
  const edits=editCards??[];
  // Every widget has a clear title (owner, 2026-11-08): what it is for, then the content, then its actions at the bottom.
- const title=references?"عکس‌های لازم: "+references.titleFa:edits.length>1?"ادیت عکس‌ها":edits.length?"ادیت عکس":beautify?BEAUTIFY_NAME:"سؤال هووش";
+ const title=references?"عکس‌های لازم: "+references.titleFa:edits.length>1?"ادیت عکس‌ها":edits.length?"ادیت عکس":beautify?BEAUTIFY_NAME:refs?REFS_TITLE_FA:"سؤال هووش";
  return <div role={waiting?"status":undefined} className="whoush-widget flex w-full flex-col gap-4 rounded-card p-4">
-  <WidgetHeader icon={references?ImagePlus:edits.length?Brush:beautify?WandSparkles:CircleHelp} title={title} tone={waiting?"attention":"neutral"}>
+  <WidgetHeader icon={references?ImagePlus:edits.length?Brush:beautify?WandSparkles:refs?ListChecks:CircleHelp} title={title} tone={waiting?"attention":"neutral"}>
    {edits.length===1?<TagBadge tag={edits[0].tag}/>:!edits.length&&beautify?<TagBadge tag={beautify.tag}/>:null}
    {waiting&&<span className="ms-auto inline-flex shrink-0 items-center gap-1.5 rounded-control bg-primary px-2.5 py-0.5 type-caption font-medium text-primary-foreground animate-pulse motion-reduce:animate-none">
     <span aria-hidden="true" className="size-1.5 rounded-full bg-current"/>{NEEDS_INPUT_FA}
@@ -289,6 +326,7 @@ export function AgentQuestion({question,repeated,preparing,waiting,onAnswer,refe
     {onEdit&&<Button type="button" variant={onGenerate?"outline":"default"} onClick={()=>onEdit(c.tag,c.suggested)} aria-label={EDIT_CARD_OPEN_FA+" "+displayTag(c.tag)} className={WIDGET_BUTTON}><Icon icon={Brush} aria-hidden="true"/>{EDIT_CARD_OPEN_FA}</Button>}
    </WidgetActions>}
   </li>)}</ul>}
+  {refs&&refItems&&<RefsSection ask={refs} items={refItems} answered={!waiting} onChoose={onRefs}/>}
   {beautify&&<BeautifySection offer={beautify} alone={!edits.length} busy={beautifying} answered={!waiting} onBeautify={onBeautify} onSkip={onSkipBeautify}/>}
   {choices&&waiting&&onChoose&&<WidgetActions label={question}>
    {choices.map(c=><Button key={c.id} type="button" variant="secondary" onClick={()=>onChoose(c.replyFa,c)} className={WIDGET_BUTTON}><Icon icon={CHOICE_ICON[c.id]??CircleCheck} aria-hidden="true"/>{c.labelFa}</Button>)}
@@ -296,7 +334,7 @@ export function AgentQuestion({question,repeated,preparing,waiting,onAnswer,refe
   {references&&waiting&&onContinue&&<WidgetActions>
    <Button type="button" onClick={onContinue} disabled={!done} className={WIDGET_BUTTON}>ادامه با {fa(done)} عکس<Icon icon={ArrowLeft} aria-hidden="true"/></Button>
   </WidgetActions>}
-  {waiting&&!references&&!choices&&!edits.length&&!beautify&&<WidgetActions>
+  {waiting&&!references&&!choices&&!edits.length&&!beautify&&!refs&&<WidgetActions>
    <Button type="button" variant="outline" onClick={onAnswer} className={WIDGET_BUTTON}><Icon icon={MessageCircle} aria-hidden="true"/>پاسخ بده</Button>
   </WidgetActions>}
  </div>;

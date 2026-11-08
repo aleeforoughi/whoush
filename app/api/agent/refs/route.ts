@@ -14,7 +14,8 @@ export async function POST(request:Request){
  // The same text preflight as a turn: a message or history line that fails it is not sent to a model.
  if(evaluateTextSafety(parsed.data.text).decision!=="allow")return NextResponse.json({tags:[],resolved:false},{headers});
  const history=parsed.data.history.filter(t=>evaluateTextSafety(t.text).decision==="allow");
- const tags=await resolveReferences({...parsed.data,history});
- // `resolved: false`: it could not be read, so the studio falls back to its word rules (lib/follow-up.ts).
- return NextResponse.json({tags:tags??[],resolved:tags!==null},{headers});
+ const r=await resolveReferences({...parsed.data,history});
+ // `resolved: false`: it could not be read, so the studio falls back to its word rules (lib/follow-up.ts). `sure` and `options` decide whether Whoush
+ // confirms with the user first (lib/ref-confirm.ts).
+ return NextResponse.json(r?{tags:r.tags,sure:r.sure,options:r.options,resolved:true}:{tags:[],resolved:false},{headers});
 }

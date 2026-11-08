@@ -1,4 +1,5 @@
 /** Chat history as projects and the assets page: the pure data model. Browser-local only (see lib/project-store.ts); safe in the browser and on the server. */
+import {isRefsAsk,type RefsAsk} from "./ref-confirm";
 import {isQuestionChoices,type QuestionChoice} from "./media-intent";
 import type {SuggestedEdit} from "./edit-card";
 import {BEAUTIFY_PARTS,type BeautifyPart} from "./beautify";
@@ -60,7 +61,8 @@ export type QuestionSnapshot={question:string;/** Photos Whoush asked for (one u
  /** One-tap answers («عکس»، «ویدیو»، «هر دو»). */choices?:QuestionChoice[];
  /** The edit card: the photo or generation to open for «ادیت» (lib/edit-card.ts). */editCard?:{tag:string};
  /** One card per picture to edit, maybe with the areas Whoush painted itself. */editCards?:{tag:string;suggested?:SuggestedEdit[]}[];
- /** «Beautify it» offered for a photo (lib/beautify.ts). */beautify?:{tag:string;parts:BeautifyPart[];notes?:Partial<Record<BeautifyPart,string>>;minor?:true}};
+ /** «Beautify it» offered for a photo (lib/beautify.ts). */beautify?:{tag:string;parts:BeautifyPart[];notes?:Partial<Record<BeautifyPart,string>>;minor?:true};
+ /** «منظورت کدومه؟»: the earlier #s Whoush thinks a message is about, to confirm (lib/ref-confirm.ts). */refs?:RefsAsk};
 export type StoredMessage=MessageBase&(
  |{kind?:"text";snapshot?:undefined}
  /** A refusal, with the safe ideas Whoush offered (one tap each). */
@@ -174,7 +176,7 @@ function checkMessage(m:unknown,i:number){
   case "question":if(!isObject(s)||typeof s.question!=="string"||s.question.length<1||s.question.length>1000||(s.choices!==undefined&&!isQuestionChoices(s.choices))
    ||(s.editCard!==undefined&&!(isObject(s.editCard)&&typeof (s.editCard as {tag?:unknown}).tag==="string"&&((s.editCard as {tag:string}).tag.length<=40)))
    ||(s.editCards!==undefined&&!(Array.isArray(s.editCards)&&s.editCards.length<=10&&s.editCards.every(c=>isObject(c)&&typeof (c as {tag?:unknown}).tag==="string"&&(c as {tag:string}).tag.length<=40&&isSuggested((c as {suggested?:unknown}).suggested))))
-   ||(s.beautify!==undefined&&!isBeautifyOffer(s.beautify)))bad("سؤال");
+   ||(s.beautify!==undefined&&!isBeautifyOffer(s.beautify))||(s.refs!==undefined&&!isRefsAsk(s.refs)))bad("سؤال");
    else if(s.references!==undefined){const r=s.references as Record<string,unknown>;
     if(!isObject(r)||typeof r.need!=="string"||!findReferenceNeed(r.need)||typeof r.titleFa!=="string"||typeof r.role!=="string"||!Array.isArray(r.angles)||r.angles.length>6
      ||!r.angles.every(a=>isObject(a)&&typeof (a as Record<string,unknown>).id==="string"&&typeof (a as Record<string,unknown>).titleFa==="string"))bad("سؤال");}
