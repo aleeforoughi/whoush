@@ -40,9 +40,8 @@ export function wantsBeautify(text:string):boolean{
 
 /** Each part as a professional instruction (on), and what stays when it is off. Every one slight and natural (owner, 2026-11-08). */
 const ON:Record<BeautifyPart,string>={
- // Owner, 2026-11-09: "a wide amateur selfie angle deforms the face and head: fix it; framing not aligned: balance and centre it".
- // Owner, 2026-11-09: "re-shoot + lock with Nano Banana works": preferred over a reframe-only brief (which kept the cut head) and Seedream (more drift).
- camera:"CAMERA, a clearly visible re-shoot: the lens at the eyes' height, 1.5 m away, 85 mm: no longer seen from below or above; a close phone selfie's wide-lens distortion undone: the same nose, eyes and features, only no longer stretched or bulging; never moved left, right or around the head. Reframe as a balanced portrait: the head moved to the frame's centre as it is, never turned or straightened; the eyes on the upper third, air above the head, chin not cut, horizon level; the background's lines match. Focus on the eyes, f/2.8.",
+ // The camera line of the run the owner liked (live, 2026-11-08 20:24, restored 2026-11-09): only up or down toward eye level, one camera for the frame.
+ camera:"CAMERA: undo the low/high angle and close wide lens that deform the face: the camera moves only UP or DOWN toward eye level, never left, right or around the head; 85 mm look, a perspective warp of the face to its true shape. One camera for the whole frame: the background's horizon, lines and vanishing points match the new viewpoint. Focus on the eyes, f/2.8.",
  pose:VOGUE_COVER_POSE_EN,
  light:"LIGHT: soften harsh, top or back light; soft frontal fill on face and eyes, even flattering exposure, small natural catchlights, iris colour unchanged.",
  skin:"SKIN: clean, fresh, healthy skin, even tone, no shine; acne, bumps, blemishes, scars and irregular holes or enlarged pores polished away; tired under-eyes rested; soft, clean, fine pores and texture kept.",
@@ -63,9 +62,8 @@ export const HEAD_CUT="HEAD CUT: the frame cuts the top of the head or the chin:
 const DETAIL_LEAN="DETAIL: full photographic detail: real pores, hair strands, lashes, fabric weave.";
 const DETAIL_REBUILD_LEAN="DETAIL: this low-quality photo re-rendered sharp: real pores, hair strands, lashes, fabric weave; no pixelation; never a new face.";
 const HEAD_CUT_LEAN="HEAD CUT: zoom back so the whole head shows; only the cut-off hair or chin added, in its own style.";
-const HEAD_LOCK_LEAN=" Never straightened to face the lens.";
 const LEAN_ON:Partial<Record<BeautifyPart,string>>={
- camera:"CAMERA: a visible re-shoot at the eyes' height, 85 mm, a selfie's wide-lens distortion undone, moved only up or down; reframed as a balanced portrait, the head centred as it is, never turned, the eyes on the upper third.",
+ camera:"CAMERA: moved only up or down toward eye level, 85 mm look, the face's perspective warped to its true shape; one camera for the whole frame.",
  light:"LIGHT: soft flattering fill on the face and eyes, even exposure; iris colour unchanged.",
  grooming:"GROOMING: hair smooth, glossy and neat; beard trimmed, cheeks and neck clean-shaven; brows shaped; makeup fresh if worn.",
  shape:"FACE: eyes open and rested, tear troughs smoothed, a defined jaw, the nose subtly refined, all in harmony.",
@@ -91,10 +89,9 @@ export function beautifyPrompt(ref:string,parts:readonly BeautifyPart[],issues:r
  /** A second try: the first came back almost unchanged (lib/unchanged-check.ts). */retry=false,
  /** The photo check found the photo pixelated, blurry or over-compressed (lib/reference-inspect.ts coverage.lowQuality). */lowQuality=false,
  /** The frame cuts off the top of the head or the chin (coverage.headCut). */headCut=false,
- /** The side of the head the photo shows (coverage.headAngle): the camera step names it, so the head is moved in the frame, never turned. */headAngle?:string):string{
+ /** The side of the head the photo shows (coverage.headAngle); unused since the restored brief (2026-11-09), kept for the callers. */_headAngle?:string):string{
  const on=new Set(parts.filter(p=>!minor||BEAUTIFY_PARTS_MINOR.includes(p))),cut=headCut&&on.has("camera");
- const angleEn={three_quarter:"a three-quarter view",profile:"a profile",front:"a frontal view"}[headAngle??""];
- const headLock=" A tilted or turned head stays tilted and turned, never straightened to face the lens"+(angleEn?" (here "+angleEn+", kept)":"")+".";
+
  const lookEn=on.has("light")||on.has("color")?lightLookEn(look):undefined;
  // What was seen, in a few words per part (the brief stays within the plan's 3,000-character prompt).
  const short=(t:string)=>{const x=t.trim().replace(/[.;\s]+$/,"");if(x.length<=40)return x;const c=x.slice(0,40);return c.slice(0,Math.max(c.lastIndexOf(" "),20)).replace(/[,;\s]+$/,"");};
@@ -107,10 +104,9 @@ export function beautifyPrompt(ref:string,parts:readonly BeautifyPart[],issues:r
   "KEEP: identity (bones, eye shape, size and colour, skin tone, marks, age), makeup and lip colour, hairline, hairstyle, beard style, outfit, place.",
   // Owner, 2026-11-08: the face changed angle; there is no other angle of this face to copy, so any turn makes it drift.
   // Owner, 2026-11-08: "the face angle strictly the same; the camera can move, the face angle not: it prevents drift and looks more identical".
-  // Live, 2026-11-09: centring a tilted three-quarter selfie turned the head to face the lens, and the nose and eyes drifted.
-  on.has("pose")&&on.has("camera")?"FACE ANGLE: the head keeps its exact turn and tilt; only the camera may rise or lower; never rotate the head."+(lean?HEAD_LOCK_LEAN:headLock)+" Only the expression, the shoulders below the neck and the hands change."
-  :on.has("pose")?"FACE ANGLE: the head stays exactly as in this picture: same angle and tilt; only the expression, the shoulders below the neck and the hands change."
-   :"FACE ANGLE: the head keeps its exact turn and tilt as in the photo; only the camera may rise or lower; never rotate the head or show more of a side."+(on.has("camera")?lean?HEAD_LOCK_LEAN:headLock:""),
+  on.has("pose")&&on.has("camera")?"FACE ANGLE: the head keeps its exact turn and tilt; only the camera may rise or lower; never rotate the head. Only the expression, the shoulders below the neck and the hands change."
+  :on.has("pose")?"FACE ANGLE: the head stays exactly as in this picture: same angle, tilt and place in the frame; only the expression, the shoulders below the neck and the hands change."
+   :"FACE ANGLE: the head keeps its exact turn and tilt as in the photo; only the camera may rise or lower; never rotate the head or show more of a side.",
   // How the leading beauty apps stay natural (research, 2026-11-08: Meitu kept 97.7% face-recognition similarity; viral filters stay under ~10% per
   // feature; lightening skin was FaceApp's 2017 failure): small changes toward their own proportions, never a template face.
   ...(on.has("shape")||on.has("skin")||on.has("grooming")?["NATURAL LIMITS: shape changes under 10%, toward their own proportions; eyes barely larger; lips at most 10% fuller; same skin tone, never lighter; wrinkles softened; symmetry eased, never mirrored; makeup partial."]:[]),
@@ -145,16 +141,15 @@ export function startingParts(issues:readonly BeautifyIssue[],minor:boolean):Bea
 }
 
 /**
- * The «زیباسازی» package: one generation per item ticked on the card (owner, 2026-11-08: "4 items in the checklist, each its own generation; all 4
- * chosen, 4 generations as a package; the user can choose only one as well"), each on the last result, each doing one job well. The order: 1) light and
- * colour, like developing the raw photo; 2) face and skin on that light; 3) clothes and background; 4) the camera angle and the modelling pose last, so
- * the «بدون ژست» picture is the one just before it. Only the ticked items run; one item is one generation.
+ * The «زیباسازی» package, as in the run the owner liked (live, 2026-11-08 20:24; restored 2026-11-09: "yes, restore it"): three generations, each on the
+ * last result: 1) the camera and the light together on the photo itself (a re-shoot toward eye level in the photo's light look); 2) face, hair, clothes
+ * and background on that; 3) the modelling pose last, so the «بدون ژست» picture is the one just before it. The card's four items still choose the parts;
+ * a step none of whose parts were ticked is left out, so one item alone is one generation.
  */
 export const BEAUTIFY_STEPS=[
- {id:"light",titleFa:"نور و رنگ",parts:["light","color"]},
- {id:"face",titleFa:"چهره و پوست",parts:["skin","shape","grooming"]},
- {id:"clothes",titleFa:"لباس و زمینه",parts:["clothes","background"]},
- {id:"pose",titleFa:"ژست و زاویه",parts:["camera","pose"]}
+ {id:"frame",titleFa:"زاویه و نور",parts:["camera","light","color"]},
+ {id:"groom",titleFa:"آراستگی صورت، مو، لباس و زمینه",parts:["skin","shape","grooming","clothes","background"]},
+ {id:"pose",titleFa:"ژست و حالت مدلینگ",parts:["pose"]}
 ] as const satisfies readonly {id:string;titleFa:string;parts:readonly BeautifyPart[]}[];
 /** The chosen parts, split into the package's steps (in order, empty steps left out). */
 export function beautifySteps(parts:readonly BeautifyPart[]):{titleFa:string;parts:BeautifyPart[]}[]{
@@ -239,7 +234,8 @@ export function formatBrief(brief:string,format:BriefFormat):string{
  * - pose: JSON. Prose turned the head toward the lens (against the face-angle lock); JSON kept the tilt with the most natural hand; hybrid close.
  * Hybrid won no step. Re-measure when a step's brief or the default model changes.
  */
-export const BRIEF_FORMAT_BY_STEP={light:"json",face:"prose",clothes:"prose",pose:"json"} as const satisfies Record<(typeof BEAUTIFY_STEPS)[number]["id"],BriefFormat>;
+// The run the owner liked sent every step as prose (2026-11-08 20:24), before the per-step A/B; restored with it (2026-11-09). A retry still flips the shape.
+export const BRIEF_FORMAT_BY_STEP={frame:"prose",groom:"prose",pose:"prose"} as const satisfies Record<(typeof BEAUTIFY_STEPS)[number]["id"],BriefFormat>;
 /** The step a brief's parts belong to, or undefined when they span steps (the whole brief at once). */
 export function beautifyStepOf(parts:readonly BeautifyPart[]):(typeof BEAUTIFY_STEPS)[number]["id"]|undefined{
  const s=BEAUTIFY_STEPS.find(x=>parts.length>0&&parts.every(p=>(x.parts as readonly BeautifyPart[]).includes(p)));return s?.id;

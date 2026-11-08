@@ -48,6 +48,8 @@ export type JobRerun={turnId:string;modelId:string;
 const isJobRerun=(v:unknown)=>isObject(v)&&typeof v.turnId==="string"&&v.turnId.length<=64&&typeof v.modelId==="string"&&v.modelId.length<=128
  &&(v.neurons===undefined||(Number.isSafeInteger(v.neurons)&&(v.neurons as number)>0))&&(v.aspectRatio===undefined||(typeof v.aspectRatio==="string"&&v.aspectRatio.length<=16))&&(v.audio===undefined||typeof v.audio==="boolean")&&(v.aspectOverride===undefined||(typeof v.aspectOverride==="string"&&v.aspectOverride.length<=16))
  &&(v.excludeReferences===undefined||(Array.isArray(v.excludeReferences)&&v.excludeReferences.length<=20&&v.excludeReferences.every(x=>typeof x==="string"&&x.length<=64)));
+/** Cards saved while the package had four steps (2026-11-08 to 2026-11-09) still load after it went back to three. */
+const SAVED_PKG_STEPS_MAX=4;
 const OWNED_MEDIA_PATH=/^\/api\/generation\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const isJobOutputs=(v:unknown)=>Array.isArray(v)&&v.length<=4&&v.every(o=>isObject(o)&&(o.kind==="image"||o.kind==="video")&&typeof o.url==="string"&&OWNED_MEDIA_PATH.test(o.url));
 /**
@@ -189,7 +191,7 @@ function checkMessage(m:unknown,i:number){
    ||(s.jobId!==undefined&&!(typeof s.jobId==="string"&&/^[0-9a-f-]{36}$/.test(s.jobId)))||(s.outputs!==undefined&&!isJobOutputs(s.outputs))
    ||(s.typicalMs!==undefined&&!(Number.isSafeInteger(s.typicalMs)&&(s.typicalMs as number)>0&&(s.typicalMs as number)<=3_600_000))
    ||(s.rerun!==undefined&&!isJobRerun(s.rerun))
-   ||(s.pkg!==undefined&&!(isObject(s.pkg)&&Number.isSafeInteger(s.pkg.steps)&&Number.isSafeInteger(s.pkg.done)&&(s.pkg.steps as number)>=1&&(s.pkg.steps as number)<=BEAUTIFY_STEPS.length&&(s.pkg.done as number)>=0&&(s.pkg.done as number)<=(s.pkg.steps as number)))
+   ||(s.pkg!==undefined&&!(isObject(s.pkg)&&Number.isSafeInteger(s.pkg.steps)&&Number.isSafeInteger(s.pkg.done)&&(s.pkg.steps as number)>=1&&(s.pkg.steps as number)<=Math.max(BEAUTIFY_STEPS.length,SAVED_PKG_STEPS_MAX)&&(s.pkg.done as number)>=0&&(s.pkg.done as number)<=(s.pkg.steps as number)))
    ||(s.altOutputs!==undefined&&!isJobOutputs(s.altOutputs))||(s.audioNoteFa!==undefined&&!(typeof s.audioNoteFa==="string"&&s.audioNoteFa.length<=200))
    ||(s.review!==undefined&&!(isObject(s.review)&&typeof s.review.sayFa==="string"&&s.review.sayFa.length<=200))||(s.reviewDone!==undefined&&s.reviewDone!==true)
    ||(s.beauty!==undefined&&!(isObject(s.beauty)&&typeof s.beauty.shareReady==="boolean"&&typeof s.beauty.samePerson==="boolean"&&typeof s.beauty.verdictFa==="string"&&s.beauty.verdictFa.length<=160&&(s.beauty.fixFa===undefined||(typeof s.beauty.fixFa==="string"&&s.beauty.fixFa.length<=160))))||(s.refused!==undefined&&s.refused!==true)||(s.unchanged!==undefined&&s.unchanged!==true)||(s.alternative!==undefined&&!(isObject(s.alternative)&&typeof s.alternative.modelId==="string"&&s.alternative.modelId.length<=128&&typeof s.alternative.name==="string"&&s.alternative.name.length<=80&&Number.isInteger(s.alternative.neurons)&&(s.alternative.neurons as number)>0))
