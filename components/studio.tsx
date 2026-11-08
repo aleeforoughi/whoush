@@ -393,7 +393,7 @@ export function Studio(){
     const card=p.cardMsg;
     if(next.state==="completed"&&next.tag&&p.n+1<p.steps.length){
      // The step before the last: its picture (the retouched one) shows on the card while the last is made.
-     if(card&&p.n+2===p.steps.length&&next.outputs?.length){const outs=next.outputs;setMessages(m=>m.map(x=>x.id===card&&x.kind==="job"?{...x,snapshot:{...x.snapshot,altOutputs:outs}} as TranscriptItem:x));}
+     if(card&&p.n+2===p.steps.length&&p.steps[p.steps.length-1].parts.includes("pose")&&next.outputs?.length){const outs=next.outputs;setMessages(m=>m.map(x=>x.id===card&&x.kind==="job"?{...x,snapshot:{...x.snapshot,altOutputs:outs}} as TranscriptItem:x));}
      pkg.current={...p,n:p.n+1,jobMsg:undefined};genCopies.current.delete(next.tag);const tag=next.tag;window.setTimeout(()=>nextStep.current(tag),60);
     }else{
      // The last step done: the card shows the final picture. Anything else ends the package where it is (nothing more is made or charged).

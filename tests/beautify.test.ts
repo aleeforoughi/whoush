@@ -19,10 +19,15 @@ const ok=(salt=0)=>reviewUpload(Uint8Array.from([...JPEG,salt]),"image/jpeg",{in
 const photo=(over:Record<string,unknown>={})=>({id:crypto.randomUUID(),tag:"image1",kind:"image",mime:"image/jpeg",bytes:2048,sha256:"d".repeat(64),width:1264,height:848,...over});
 const loc=(o:{beautify:boolean;minor?:boolean;mode?:"edit"|"reference"|"unclear"})=>async()=>({mode:o.mode??"edit" as const,regions:[],beautify:o.beautify,minor:o.minor??false});
 
-test("the «زیباسازی» package: the camera and light first, then grooming and cleanup, then the modelling pose; each step brief keeps the rest as it is",()=>{
- assert.deepEqual(beautifySteps(BEAUTIFY_PARTS).map(s=>s.parts),[["camera","light","color"],["skin","shape","grooming","clothes","background"],["pose"]]);
- assert.deepEqual(beautifySteps(["light","clothes"]).map(s=>s.parts),[["light"],["clothes"]],"only the steps with a part on");
- assert.equal(beautifySteps(["skin"]).length,1,"one part: one step");
+test("the «زیباسازی» package: one generation per ticked item (light, face, clothes, then angle and pose last); each step brief keeps the rest as it is",async()=>{
+ const {BEAUTIFY_GROUPS}=await import("../lib/beautify");
+ assert.deepEqual(beautifySteps(BEAUTIFY_PARTS).map(s=>s.parts),[["light","color"],["skin","shape","grooming"],["clothes","background"],["camera","pose"]],"all four items: four generations");
+ const sorted=(x:readonly string[])=>[...x].sort().join();
+ assert.deepEqual(beautifySteps(BEAUTIFY_PARTS).map(s=>sorted(s.parts)).sort(),BEAUTIFY_GROUPS.map(g=>sorted(g.parts)).sort(),"each step is exactly one checklist item");
+ assert.deepEqual(beautifySteps(["light","color","clothes","background"]).map(s=>s.parts),[["light","color"],["clothes","background"]],"only the ticked items");
+ assert.equal(beautifySteps(["skin","shape","grooming"]).length,1,"owner: one item alone is one generation");
+ const both=beautifyPrompt("[r]",["camera","pose"],[],false,{n:4,of:4});
+ assert.ok(both.includes("only the camera may rise or lower")&&/only the expression, the shoulders below the neck and the hands change/i.test(both)&&both.includes("CAMERA: undo"),"angle and pose together: the camera may rise or lower, the head keeps its turn and tilt");
  const s2=beautifyPrompt("[r]",["skin","grooming","clothes"],[],false,{n:2,of:3});
  assert.match(s2,/Step 2 of 3: only the fixes turned on below; everything else exactly as in this picture\./);
  assert.ok(s2.includes("Camera: the same angle, lens and focus.")&&s2.includes("GROOMING, clearly visible at a glance:")&&!s2.includes("POSE: a Vogue"),"the camera and the pose stay for this step; grooming clearly visible");
@@ -217,12 +222,12 @@ test("a brief in JSON or hybrid shape keeps every instruction, and its JSON pars
 
 test("each step's brief goes in the shape that followed it best live: JSON for camera-and-light and pose, prose for grooming",async()=>{
  const {beautifyBrief,beautifyStepOf,BRIEF_FORMAT_BY_STEP}=await import("../lib/beautify");
- assert.deepEqual(BRIEF_FORMAT_BY_STEP,{frame:"json",groom:"prose",pose:"json"});
- const frame=beautifyPrompt("[r]",["camera","light","color"],[],false,{n:1,of:3}),groom=beautifyPrompt("[r]",["skin","clothes"],[],false,{n:2,of:3}),pose=beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3});
- assert.ok(JSON.parse(beautifyBrief(frame,["camera","light","color"])).edits.light.some((x:string)=>/iris colour unchanged/.test(x)),"frame: JSON, the eyes kept");
- assert.equal(beautifyBrief(groom,["skin","clothes"]),groom,"groom: prose");
- assert.ok(JSON.parse(beautifyBrief(pose,["pose"])).face_angle.length>0,"pose: JSON");
- assert.equal(beautifyStepOf(["camera","skin"]),undefined);assert.equal(beautifyBrief(groom,["camera","skin"]),groom,"parts across steps: prose");
+ assert.deepEqual(BRIEF_FORMAT_BY_STEP,{light:"json",face:"prose",clothes:"prose",pose:"json"});
+ const light=beautifyPrompt("[r]",["light","color"],[],false,{n:1,of:4}),face=beautifyPrompt("[r]",["skin","grooming"],[],false,{n:2,of:4}),clothes=beautifyPrompt("[r]",["clothes","background"],[],false,{n:3,of:4}),pose=beautifyPrompt("[r]",["camera","pose"],[],false,{n:4,of:4});
+ assert.ok(JSON.parse(beautifyBrief(light,["light","color"])).edits.light.some((x:string)=>/iris colour unchanged/.test(x)),"light: JSON, the eyes kept");
+ assert.equal(beautifyBrief(face,["skin","grooming"]),face,"face: prose");assert.equal(beautifyBrief(clothes,["clothes","background"]),clothes,"clothes: prose");
+ const pj=JSON.parse(beautifyBrief(pose,["camera","pose"]));assert.ok(pj.face_angle.length>0&&pj.edits.camera&&pj.edits.pose,"angle and pose: JSON");
+ assert.equal(beautifyStepOf(["camera","skin"]),undefined);assert.equal(beautifyBrief(face,["camera","skin"]),face,"parts across steps: prose");
  assert.equal(beautifyBrief("x".repeat(2990)+"\nLIGHT: a",["light"]).length<=3000,true,"never over the cap");
 });
 

@@ -80,7 +80,8 @@ export function beautifyPrompt(ref:string,parts:readonly BeautifyPart[],issues:r
   "KEEP: identity (bones, eye shape and colour, skin tone, marks, age), hairline, hairstyle, beard style, outfit, place.",
   // Owner, 2026-11-08: the face changed angle; there is no other angle of this face to copy, so any turn makes it drift.
   // Owner, 2026-11-08: "the face angle strictly the same; the camera can move, the face angle not: it prevents drift and looks more identical".
-  on.has("pose")?"FACE ANGLE: the head stays exactly as in this picture: same angle, tilt and place in the frame; only the expression, the shoulders below the neck and the hands change."
+  on.has("pose")&&on.has("camera")?"FACE ANGLE: the head keeps its exact turn and tilt; only the camera may rise or lower; never rotate the head. Only the expression, the shoulders below the neck and the hands change."
+  :on.has("pose")?"FACE ANGLE: the head stays exactly as in this picture: same angle, tilt and place in the frame; only the expression, the shoulders below the neck and the hands change."
    :"FACE ANGLE: the head keeps its exact turn and tilt as in the photo; only the camera may rise or lower; never rotate the head or show more of a side.",
   // How the leading beauty apps stay natural (research, 2026-11-08: Meitu kept 97.7% face-recognition similarity; viral filters stay under ~10% per
   // feature; lightening skin was FaceApp's 2017 failure): small changes toward their own proportions, never a template face.
@@ -111,14 +112,16 @@ export function startingParts(issues:readonly BeautifyIssue[],minor:boolean):Bea
 }
 
 /**
- * The «زیباسازی» package (owner, 2026-11-08: one generation could not move the camera and keep everything else; done step by step on the last result,
- * each step does one job well). 1: the camera and the light; 2: grooming and cleanup (skin, face, beard and hair, clothes, background); 3: the modelling
- * gesture and pose. Only the steps with a part turned on are run; one part alone is one step.
+ * The «زیباسازی» package: one generation per item ticked on the card (owner, 2026-11-08: "4 items in the checklist, each its own generation; all 4
+ * chosen, 4 generations as a package; the user can choose only one as well"), each on the last result, each doing one job well. The order: 1) light and
+ * colour, like developing the raw photo; 2) face and skin on that light; 3) clothes and background; 4) the camera angle and the modelling pose last, so
+ * the «بدون ژست» picture is the one just before it. Only the ticked items run; one item is one generation.
  */
 export const BEAUTIFY_STEPS=[
- {id:"frame",titleFa:"زاویه و نور",parts:["camera","light","color"]},
- {id:"groom",titleFa:"آراستگی صورت، مو، لباس و زمینه",parts:["skin","shape","grooming","clothes","background"]},
- {id:"pose",titleFa:"ژست و حالت مدلینگ",parts:["pose"]}
+ {id:"light",titleFa:"نور و رنگ",parts:["light","color"]},
+ {id:"face",titleFa:"چهره و پوست",parts:["skin","shape","grooming"]},
+ {id:"clothes",titleFa:"لباس و زمینه",parts:["clothes","background"]},
+ {id:"pose",titleFa:"ژست و زاویه",parts:["camera","pose"]}
 ] as const satisfies readonly {id:string;titleFa:string;parts:readonly BeautifyPart[]}[];
 /** The chosen parts, split into the package's steps (in order, empty steps left out). */
 export function beautifySteps(parts:readonly BeautifyPart[]):{titleFa:string;parts:BeautifyPart[]}[]{
@@ -195,14 +198,15 @@ export function formatBrief(brief:string,format:BriefFormat):string{
 /**
  * Which shape each step's brief is sent in, chosen by live results like the media models are (owner, 2026-11-08: "use JSON vs Hybrid vs Regular when it
  * outperforms in each step, same as AI models"). Measured on Nano Banana Pro, one run per shape per step, the same source photo each time
- * (test-reports/beautify-live/case2-step*.jpg, format-ab*.jpg):
+ * (test-reports/beautify-live/case2-step*.jpg, format-ab*.jpg), on the three earlier steps; each of today's four steps takes the shape of the step its
+ * parts were measured in (light and colour from "frame", face and clothes from "groom", angle and pose from "frame" and "pose", both JSON):
  * - frame (camera, light, colour): JSON. Prose and hybrid changed the iris colour (a blue and an amber glow); JSON kept the eyes and the face.
  * - groom (skin, shape, grooming, clothes, background): prose, in both photos tested. JSON and hybrid slimmed the face and redrew brows; hybrid also
  *   lightened the skin and, on the other photo, moved a hairline.
  * - pose: JSON. Prose turned the head toward the lens (against the face-angle lock); JSON kept the tilt with the most natural hand; hybrid close.
  * Hybrid won no step. Re-measure when a step's brief or the default model changes.
  */
-export const BRIEF_FORMAT_BY_STEP={frame:"json",groom:"prose",pose:"json"} as const satisfies Record<(typeof BEAUTIFY_STEPS)[number]["id"],BriefFormat>;
+export const BRIEF_FORMAT_BY_STEP={light:"json",face:"prose",clothes:"prose",pose:"json"} as const satisfies Record<(typeof BEAUTIFY_STEPS)[number]["id"],BriefFormat>;
 /** The step a brief's parts belong to, or undefined when they span steps (the whole brief at once). */
 export function beautifyStepOf(parts:readonly BeautifyPart[]):(typeof BEAUTIFY_STEPS)[number]["id"]|undefined{
  const s=BEAUTIFY_STEPS.find(x=>parts.length>0&&parts.every(p=>(x.parts as readonly BeautifyPart[]).includes(p)));return s?.id;
