@@ -1,6 +1,6 @@
 /** Pure typed contracts for the private creative orchestration layer. No server-only imports. */
 import {REGION_TARGETS} from "./region-targets";
-import {BEAUTIFY_PARTS} from "./beautify";
+import {BEAUTIFY_PARTS,BEAUTIFY_STEPS} from "./beautify";
 import {z} from "zod";
 import {CHARACTER_VIEWS,type CharacterView} from "./characters";
 import type {ReasoningTier,SuggestedModel} from "./types";
@@ -34,7 +34,7 @@ export const AttachmentSchema=z.object({
   mask:z.string().max(800_000).regex(/^[A-Za-z0-9+/]+=*$/).optional()}).strict().optional(),
  /** «Beautify it» (lib/beautify.ts): this photo becomes an editorial portrait of the same person, with these parts. */
  beautify:z.object({parts:z.array(z.enum(BEAUTIFY_PARTS)).min(1).max(BEAUTIFY_PARTS.length),
-  /** One step of the «زیباسازی» package (lib/beautify.ts BEAUTIFY_STEPS). */step:z.object({n:z.number().int().min(1).max(3),of:z.number().int().min(1).max(3)}).strict().refine(s=>s.n<=s.of).optional()}).strict().optional(),
+  /** One step of the «زیباسازی» package (lib/beautify.ts BEAUTIFY_STEPS). */step:z.object({n:z.number().int().min(1).max(BEAUTIFY_STEPS.length),of:z.number().int().min(1).max(BEAUTIFY_STEPS.length)}).strict().refine(s=>s.n<=s.of).optional()}).strict().optional(),
  /** «زیباسازی عکس» from «+»: answer with the «زیباسازی» card for this photo. */
  beautifyAsk:z.literal(true).optional()
 }).strict().superRefine((a,ctx)=>{

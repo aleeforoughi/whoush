@@ -2,7 +2,7 @@
 import {isRefsAsk,type RefsAsk} from "./ref-confirm";
 import {isQuestionChoices,type QuestionChoice} from "./media-intent";
 import type {SuggestedEdit} from "./edit-card";
-import {BEAUTIFY_PARTS,type BeautifyPart} from "./beautify";
+import {BEAUTIFY_PARTS,BEAUTIFY_STEPS,type BeautifyPart} from "./beautify";
 import {findReferenceNeed,type ReferenceRequest} from "./reference-needs";
 import {ATTACHMENT_KIND_IDS,ATTACHMENT_ROLE_IDS,MAX_ATTACHMENTS,displayTag,isGenerationTag,nextGenerationTag,splitMentions,tagPrefix,type AttachmentKind,type AttachmentRole,type AttachmentSpeech,type LocalAttachment,type TagCounters} from "./attachments";
 import {GENERATION_STYLES,MAX_GENERATION_REFS,MAX_GENERATION_SUMMARY_CHARS,MAX_HISTORY_CHARS,MAX_HISTORY_TOTAL_CHARS,MAX_HISTORY_TURNS,REACTION_EMOJIS,STYLE_LABEL_FA,type GenerationRef,type GenerationStyle,type HistoryTurn,type PublicCreativePlan,type ReactionEmoji} from "./creative-plan";
@@ -187,7 +187,7 @@ function checkMessage(m:unknown,i:number){
    ||(s.jobId!==undefined&&!(typeof s.jobId==="string"&&/^[0-9a-f-]{36}$/.test(s.jobId)))||(s.outputs!==undefined&&!isJobOutputs(s.outputs))
    ||(s.typicalMs!==undefined&&!(Number.isSafeInteger(s.typicalMs)&&(s.typicalMs as number)>0&&(s.typicalMs as number)<=3_600_000))
    ||(s.rerun!==undefined&&!isJobRerun(s.rerun))
-   ||(s.pkg!==undefined&&!(isObject(s.pkg)&&Number.isSafeInteger(s.pkg.steps)&&Number.isSafeInteger(s.pkg.done)&&(s.pkg.steps as number)>=1&&(s.pkg.steps as number)<=3&&(s.pkg.done as number)>=0&&(s.pkg.done as number)<=(s.pkg.steps as number)))
+   ||(s.pkg!==undefined&&!(isObject(s.pkg)&&Number.isSafeInteger(s.pkg.steps)&&Number.isSafeInteger(s.pkg.done)&&(s.pkg.steps as number)>=1&&(s.pkg.steps as number)<=BEAUTIFY_STEPS.length&&(s.pkg.done as number)>=0&&(s.pkg.done as number)<=(s.pkg.steps as number)))
    ||(s.altOutputs!==undefined&&!isJobOutputs(s.altOutputs))||(s.audioNoteFa!==undefined&&!(typeof s.audioNoteFa==="string"&&s.audioNoteFa.length<=200))
    ||(s.review!==undefined&&!(isObject(s.review)&&typeof s.review.sayFa==="string"&&s.review.sayFa.length<=200))||(s.reviewDone!==undefined&&s.reviewDone!==true)
    ||(s.beauty!==undefined&&!(isObject(s.beauty)&&typeof s.beauty.shareReady==="boolean"&&typeof s.beauty.samePerson==="boolean"&&typeof s.beauty.verdictFa==="string"&&s.beauty.verdictFa.length<=160&&(s.beauty.fixFa===undefined||(typeof s.beauty.fixFa==="string"&&s.beauty.fixFa.length<=160))))||(s.refused!==undefined&&s.refused!==true)||(s.alternative!==undefined&&!(isObject(s.alternative)&&typeof s.alternative.modelId==="string"&&s.alternative.modelId.length<=128&&typeof s.alternative.name==="string"&&s.alternative.name.length<=80&&Number.isInteger(s.alternative.neurons)&&(s.alternative.neurons as number)>0))

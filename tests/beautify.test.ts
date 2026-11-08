@@ -243,3 +243,13 @@ test("a portrait is never darkened (feedback, 2026-11-08: a backlit face made da
   assert.ok(/the face brighter than in the photo, never darker/.test(b)&&/no green, grey or teal cast/.test(b)&&!/low-key|deep (soft )?shadows|black and white|moody/i.test(b),look);}
 });
 
+test("every step of a four-item package is a valid request (live, 2026-11-08: step 1 of 4 was refused by a schema capped at 3)",async()=>{
+ const {CreativeTurnInputSchema}=await import("../lib/creative-plan");
+ const {BEAUTIFY_STEPS}=await import("../lib/beautify");
+ const of=BEAUTIFY_STEPS.length;assert.equal(of,4);
+ for(let n=1;n<=of;n++){
+  const r=CreativeTurnInputSchema.safeParse({text:"#تصویر-۱ رو زیباسازی کن",attachments:[photo({reviewId:crypto.randomUUID(),beautify:{parts:["light"],step:{n,of}}})]});
+  assert.ok(r.success,"step "+n+" of "+of+": "+(r.success?"":JSON.stringify(r.error.issues.slice(0,2))));
+ }
+});
+

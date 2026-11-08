@@ -130,3 +130,11 @@ test("tag numbers are never reused across a reload: restored counters continue t
  // image1 was removed before the save; the counter is what remembers it
  assert.equal(allocateTag({...newTagCounters(),image:2},"image")?.tag,"image3");
 });
+
+test("a saved «زیباسازی» card keeps its package of up to four steps (live, 2026-11-08: a reload dropped a 4-step card capped at 3)",()=>{
+ const job=(pkg:unknown)=>project({messages:[{id:"m",role:"agent",text:"x",at:T0,kind:"job",snapshot:{state:"running",messageFa:"x",pkg} as never}]});
+ for(let done=0;done<=4;done++)validateProject(job({steps:4,done}));
+ assert.throws(()=>validateProject(job({steps:5,done:0})),/پروژهٔ ذخیره‌شده نامعتبر/);
+ assert.throws(()=>validateProject(job({steps:4,done:5})),/پروژهٔ ذخیره‌شده نامعتبر/);
+});
+
