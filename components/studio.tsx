@@ -380,7 +380,8 @@ export function Studio(){
  const pkg=useRef<{steps:{titleFa:string;parts:BeautifyPart[]}[];n:number;approved:boolean;auto:boolean;awaiting:boolean;proposalTurn?:string;jobMsg?:string;
   /** The one card the package shows, and the model approved for it. */cardMsg?:string;modelId?:string;
   /** The picture the running step works on, and the step already tried a second time. */src?:string;retried?:number;
-  /** The last step that made a picture (the result if the last step is skipped). */lastGood?:JobSnapshot}|null>(null);
+  /** The last step that made a picture (the result if the last step is skipped). */lastGood?:JobSnapshot;
+  /** The photo the package started from: later steps send it too, as evidence of how the person really looks (lib/beautify.ts originLineEn). */origin?:LocalAttachment}|null>(null);
  /** How many generations the plan card's price stands for (the package's, until it is approved); 1 otherwise. */
  const [pkgSteps,setPkgSteps]=useState(1);
  const nextStep=useRef<(tag:string,retry?:boolean)=>void>(()=>{});
@@ -786,9 +787,12 @@ export function Studio(){
    // Out of the chat box with its # too (it would come back as a card «از همین گفت‌وگو»).
    if(fromTray){setAttachments(l=>l.filter(x=>x.id!==a!.id));setSlots(l=>forgetAttachment(l,a!.id));dropMention(a.tag);}
    const text=beautifyRequestFa(displayTag(a.tag),parts),asked=questionAwaitingAnswer();
+   // The package's first photo is its original; a later step sends it after the picture to edit (never painted, beautified or asked about itself).
+   if(step?.n===1&&pkg.current&&!pkg.current.origin)pkg.current={...pkg.current,origin:a};
+   const o=step&&step.n>1?pkg.current?.origin:undefined,origin:LocalAttachment[]=o&&o.tag!==a.tag&&blobs.current.get(o.id)?[{...withoutRole(o),regionEdit:undefined,beautify:undefined,beautifyAsk:undefined,beautifyOrigin:true}]:[];
    // One package to the user (owner, 2026-11-08): the first step answers with the usual confirmation; the later ones run silently on the same card.
    const later=Boolean(step&&(step.n>1||retry));
-   await runTurn(text,[{...a,regionEdit:undefined,beautify:{parts:[...parts],...(step?{step:{n:step.n,of:step.of}}:{}),...(retry?{retry:true as const}:{})}}],[],false,later?undefined:asked?answerBrief(asked.brief??asked.text,text):undefined,undefined,
+   await runTurn(text,[{...a,regionEdit:undefined,beautify:{parts:[...parts],...(step?{step:{n:step.n,of:step.of}}:{}),...(retry?{retry:true as const}:{})}},...origin],[],false,later?undefined:asked?answerBrief(asked.brief??asked.text,text):undefined,undefined,
     later?undefined:beautifyConfirmFa(allParts??parts),undefined,later);
   }finally{setBeautifying(null);}
  }

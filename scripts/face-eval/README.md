@@ -8,13 +8,14 @@ Measures «زیباسازی» test results instead of judging them by eye alone 
 bash scripts/face-eval/setup.sh
 ```
 
-It installs a Python environment with MediaPipe 1.2.2 and three models into `~/.whoush-face` (about 380 MB in all; set `WHOUSH_FACE_DIR` to change it). Each model is checked against its recorded SHA-256:
+It installs a Python environment with MediaPipe 1.2.2 and four models into `~/.whoush-face` (about 380 MB in all; set `WHOUSH_FACE_DIR` to change it). Each model is checked against its recorded SHA-256:
 
 | Model | Licence | Size | Use |
 |---|---|---|---|
 | MediaPipe Face Landmarker v1 | Apache-2.0 | 3.7 MB | 478 face points and the head pose |
 | OpenCV Zoo YuNet (2023mar) | Apache-2.0 | 0.2 MB | finds the face for recognition |
 | OpenCV Zoo SFace (2021dec) | Apache-2.0 | 38.7 MB | identity similarity |
+| MediaPipe hair segmenter v1 | Apache-2.0 (model card) | 0.8 MB | hairline and hair cover (traits.py) |
 
 InsightFace's recognition models were not used: their licence is non-commercial research only.
 
@@ -30,6 +31,32 @@ For the source and each result it prints:
 - **Proportions:** forehead, brows to eyes, eyes to the base of the nose, nose to mouth, mouth to chin, and the nose, mouth, cheek and jaw widths. All are in eye spacings, measured on the face's own 3D points turned to frontal, so a tilted head is compared fairly. The eye line comes from the eye corners: a downward gaze moves the irises.
 - **Identity:** cosine similarity against the source turned level (eye line horizontal, face centred). A rolled, low-angle source scores even a good re-shoot unfairly low; levelling lifted the study selfie from 0.31 to 0.69 against the man's real frontal photo. A per-triangle 3D warp was tried and rejected: on a face seen from below it tears and folds.
 - **With `--truth`:** identity against a real frontal photo of the person, for studies only.
+
+## Trait drift
+
+```bash
+~/.whoush-face/venv/bin/python scripts/face-eval/traits.py MASTER.jpg RESULT1.jpg [RESULT2.jpg ...] [--json out.json]
+```
+
+The recogniser barely notices "the same person, but polished". This measures the four traits the owner saw drift, each result against the **accepted master**: the step-1 re-shoot, already at eye level, so the angle change never counts as drift.
+
+- **Hair:** brow-to-hairline height at the centre and above each outer eye corner (the temples), and how much hair covers the front of the head, from the hair segmenter. Fuller hair covers more.
+- **Face width:** cheek and jaw half-widths from the face's midline on each side, on the 3D landmarks turned frontal.
+- **Skin texture:** fine and medium band-pass contrast on both cheeks and the forehead, with the light's slow falloff divided out. Polished skin drops.
+- **Grey beard:** thin strands brighter than the beard around them and less coloured than the person's own cheek skin. Warm light tints grey hair, so a fixed colour threshold fails. A darkened grey beard drops.
+
+Compare photos at a similar pose and expression: a master that is still turned moves the temple readings.
+
+First readings (2026-11-09, step 1 → final; one pair each, so no thresholds yet):
+
+| | Liked run | "Very bad drift" run | Test A |
+|---|---|---|---|
+| Front hair cover | +7% | **+28%** | −1% |
+| Fine skin texture | −32% | **−42%** | −5% |
+| Grey beard strands | −8% | **−16%** | **−37%** (the darker chin seen) |
+| Cheek and jaw half-widths | within ±4% | within ±4% | +1 to +5% |
+
+The "slimmer" look of the drift run was not the face's shape; it came with the fuller, taller hair.
 
 ## Reading the numbers
 

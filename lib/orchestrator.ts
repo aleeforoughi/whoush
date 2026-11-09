@@ -532,9 +532,12 @@ export async function orchestrateCreativeTurn(rawInput:unknown,deps:Orchestrator
  // Keeping the thread (lib/follow-up.ts): with no files of its own, a message that continues the latest work keeps the photos that work was built on.
  const ownFiles=parsed.attachments??[],carryTags=!ownFiles.length&&parsed.continueWith?.length&&continuesWork(parsed.text,Boolean(parsed.generations?.length))?parsed.continueWith:[];
  const carried=(parsed.priorAttachments??[]).filter(a=>carryTags.includes(a.tag));
- const given=[...ownFiles,...carried],roles=new Map(inferAttachmentRoles(parsed.text,given).map(r=>[r.tag,r]));
+ // The original upload rides only with a later package step, once, and only when its own check is still on record; otherwise it is left out.
+ const laterStep=ownFiles.some(a=>a.beautify?.step&&a.beautify.step.n>1);
+ const origins=ownFiles.filter(a=>a.beautifyOrigin),keepOrigin=laterStep&&origins.length===1&&Boolean(safeReview(origins[0].reviewId))?origins[0]:undefined;
+ const given=[...ownFiles.filter(a=>!a.beautifyOrigin||a===keepOrigin),...carried],roles=new Map(inferAttachmentRoles(parsed.text,given).map(r=>[r.tag,r]));
  // A painted photo is the photo to edit, whatever role it had.
- const files0:Array<Omit<(typeof given)[number],"role">&{role?:AttachmentRole;roleSource?:RoleSource}>=given.map(f=>{if(f.regionEdit||f.beautify)return {...f,role:"edit_reference" as const,roleSource:"user" as RoleSource};const r=roles.get(f.tag);return r?{...f,role:r.role,roleSource:r.roleSource}:f;});
+ const files0:Array<Omit<(typeof given)[number],"role">&{role?:AttachmentRole;roleSource?:RoleSource}>=given.map(f=>{if(f.regionEdit||f.beautify)return {...f,role:"edit_reference" as const,roleSource:"user" as RoleSource};if(f.beautifyOrigin)return {...f,role:"character" as const,roleSource:"user" as RoleSource};const r=roles.get(f.tag);return r?{...f,role:r.role,roleSource:r.roleSource}:f;});
  // Something only a photo can keep (the user's tattoos, logo, product, face, outfit): its photos get the right role (a user's own choice stays), and without
  // any photo Whoush asks for exactly the ones it needs, once (an answer without photos goes ahead without them).
  const need=detectReferenceNeeds(normalizePersian(parsed.text))[0];
@@ -988,7 +991,7 @@ export async function orchestrateCreativeTurn(rawInput:unknown,deps:Orchestrator
  }
  // «Beautify it» (owner, 2026-11-08, lib/beautify.ts): the photo becomes an editorial portrait of the same person. The brief is fixed and structured (identity
  // locked, each chosen part a professional instruction, every other part kept), like a brush edit's; the planner's scene and camera lines are not used.
- const beautified=painted.length?undefined:photos.find(f=>f.beautify);
+ const beautified=painted.length?undefined:photos.find(f=>f.beautify),origin=beautified?photos.find(f=>f.beautifyOrigin):undefined;
  if(beautified&&kind==="image"){
   const rv=safeReview(beautified.reviewId)!,minor=minorPhotos.has(rv.mediaId)||Boolean(rv.beautify?.minor||rv.minorLikely),parts=beautified.beautify!.parts.filter(p=>!minor||BEAUTIFY_PARTS_MINOR.includes(p));
   plan.hardConstraints=["«"+BEAUTIFY_NAME+"» روی "+displayTag(beautified.tag)+": همان شخص، کاملاً قابل‌شناسایی (چهره، فرم صورت و بدن، رنگ پوست و چشم، خال‌ها و سن)؛ فقط "+parts.map(p=>BEAUTIFY_PART_FA[p]).join("، ")+" بهتر می‌شود",...plan.hardConstraints.filter(c=>!c.startsWith("«"+BEAUTIFY_NAME+"»"))];
@@ -996,8 +999,9 @@ export async function orchestrateCreativeTurn(rawInput:unknown,deps:Orchestrator
   // The brief in the shape that followed it best for this step (lib/beautify.ts, BRIEF_FORMAT_BY_STEP), measured live per step like the models are.
   plan.mediaPrompt=beautifyBrief(beautifyPrompt(describeTagEn(beautified),parts,rv.beautify?.issues??[],minor,beautified.beautify!.step,rv.coverage?.poseIdea,
    // A low-quality photo takes the standard relight, no look (owner, 2026-11-09: "standard relight is the key"), with the detail re-render.
-   rv.coverage?.lowQuality?undefined:rv.coverage?.lightLook,Boolean(beautified.beautify!.retry),Boolean(rv.coverage?.lowQuality),Boolean(rv.coverage?.headCut),rv.coverage?.headAngle),parts,3000,Boolean(beautified.beautify!.retry));
-  if(devLiveTest().enabled)console.info("[whoush dev-live] beautify step",beautified.beautify!.step?.n??"-","of",beautified.beautify!.step?.of??"-","pose",rv.coverage?.poseIdea??"-","look",rv.coverage?.lightLook??"-","lowq",Boolean(rv.coverage?.lowQuality),"cut",Boolean(rv.coverage?.headCut),"angle",rv.coverage?.headAngle??"-","shape",beautifyStepOf(parts)?(beautified.beautify!.retry?"other":BRIEF_FORMAT_BY_STEP[beautifyStepOf(parts)!]):"prose","retry",Boolean(beautified.beautify!.retry)); // codes only
+   rv.coverage?.lowQuality?undefined:rv.coverage?.lightLook,Boolean(beautified.beautify!.retry),Boolean(rv.coverage?.lowQuality),Boolean(rv.coverage?.headCut),rv.coverage?.headAngle,
+   origin?describeTagEn(origin):undefined,rv.coverage?.framing),parts,3000,Boolean(beautified.beautify!.retry));
+  if(devLiveTest().enabled)console.info("[whoush dev-live] beautify step",beautified.beautify!.step?.n??"-","of",beautified.beautify!.step?.of??"-","pose",rv.coverage?.poseIdea??"-","look",rv.coverage?.lightLook??"-","lowq",Boolean(rv.coverage?.lowQuality),"cut",Boolean(rv.coverage?.headCut),"angle",rv.coverage?.headAngle??"-","origin",Boolean(origin),"framing",rv.coverage?.framing??"-","shape",beautifyStepOf(parts)?(beautified.beautify!.retry?"other":BRIEF_FORMAT_BY_STEP[beautifyStepOf(parts)!]):"prose","retry",Boolean(beautified.beautify!.retry)); // codes only
   content=undefined;
  }
  // Crop and stitch (owner, 2026-11-08): one painted photo with an exact selection that is small enough gets close-ups of the photo and its region map,

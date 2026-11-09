@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sets up the face-evaluation dev tool (scripts/face-eval/README.md): a Python environment with MediaPipe, and three models, each checked against its
+# Sets up the face-evaluation dev tool (scripts/face-eval/README.md): a Python environment with MediaPipe, and four models, each checked against its
 # recorded SHA-256. Everything goes to $WHOUSH_FACE_DIR (default ~/.whoush-face), outside the repo. Dev only; nothing here is used by the app.
 set -euo pipefail
 DIR="${WHOUSH_FACE_DIR:-$HOME/.whoush-face}"
@@ -21,4 +21,6 @@ fetch https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landm
 # OpenCV Zoo YuNet face detector and SFace face recogniser (Apache-2.0). InsightFace models were not used: their licence is non-commercial.
 fetch https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx face_detection_yunet_2023mar.onnx 8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4
 fetch https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx face_recognition_sface_2021dec.onnx 0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79
+# Google MediaPipe hair segmenter, version 1 (Apache-2.0 per its model card; selfie photos of one person): the hairline and hair cover in traits.py.
+fetch https://storage.googleapis.com/mediapipe-models/image_segmenter/hair_segmenter/float32/1/hair_segmenter.tflite hair_segmenter.tflite 2628cf3ce5f695f604cbea2841e00befcaa3624bf80caf3664bef2656d59bf84
 echo "ready: $DIR/venv/bin/python scripts/face-eval/face_eval.py SOURCE RESULT..."

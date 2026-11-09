@@ -45,3 +45,15 @@ The server keeps this with its record of the photo.
 - So identity is a guard against a different person and a ranking signal, not a fine drift alarm.
 - Face embeddings are biometric data: product use needs the owner's privacy and legal decision first.
 
+
+## Trait drift through the package (dev study, 2026-11-09)
+
+The recogniser barely notices "the same person, but polished", so `scripts/face-eval/traits.py` measures the four traits the owner saw drift, each result against the step-1 re-shoot (already at eye level). It uses Google's MediaPipe hair segmenter (Apache-2.0 per its model card) for hair, the 3D landmarks for widths, band-pass contrast for skin, and thin bright low-colour strands for grey beard hairs. Same man's selfie, step 1 → final:
+
+| Run | Front hair cover | Fine skin texture | Grey beard strands | Cheek/jaw half-widths | Identity vs levelled source |
+|---|---|---|---|---|---|
+| Liked run (2026-11-08) | +7% | −32% | −8% | within ±4% | 0.74 |
+| Owner's "very bad drift" run | +28% | −42% | −16% | within ±2% | 0.68 |
+| Original sent into steps 2–3, shoulders-only pose | +14% | −30% | −25% | within ±3% | 0.71 |
+
+With the original sent along, hair and skin drift fell to about half and to the liked run's level, and no hand was added. Step 2 alone kept the beard (−8%); the darkening came in step 3, whose first try came back unchanged and whose retry (the JSON shape, "every fix visible") darkened it. One run per condition, so these are directions, not thresholds.

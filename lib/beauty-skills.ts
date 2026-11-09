@@ -18,9 +18,12 @@ export const FACE_LANGUAGE_EN="FACE LANGUAGE FIRST: eyes fully open, bright and 
  * (their framing, hair, clothes and mood: lib/reference-inspect.ts); `fits` lists the framings it works for.
  */
 export const SHARE_POSES=[
- {id:"collar",en:"shoulders angled about 20° away, the near one lower; the fingertips of one hand lightly at the collar or neckline, fingers relaxed, elbow low; polished and confident",fits:["head_shoulders","half_body","full_body"]},
- {id:"hair",en:"shoulders angled about 20° away; one hand brushing the hair back at the temple, elbow out and relaxed, fingers soft; effortless and magnetic",fits:["head_shoulders","half_body"]},
- {id:"jaw",en:"shoulders angled about 20° away; the back of the fingers resting lightly along the jawline, never a fist or over the face, elbow down; thoughtful and charismatic",fits:["face","head_shoulders","half_body"]},
+ // Shoulders only, hands out of frame: the default, and the only pose for a face or head-and-shoulders photo (2026-11-09, review advice confirmed on the
+ // owner's test runs: both finals of a tight selfie grew a hand, at the chin or the collar; a hand near the face also hides the jawline that must be kept).
+ {id:"shoulders",en:"shoulders angled about 20° away, the near one a little lower, posture tall and relaxed; both hands below the frame; poised and confident",fits:["face","head_shoulders","half_body","full_body"]},
+ {id:"collar",en:"shoulders angled about 20° away, the near one lower; the fingertips of one hand lightly at the collar or neckline, fingers relaxed, elbow low; polished and confident",fits:["half_body","full_body"]},
+ {id:"hair",en:"shoulders angled about 20° away; one hand brushing the hair back at the temple, elbow out and relaxed, fingers soft; effortless and magnetic",fits:["half_body"]},
+ {id:"jaw",en:"shoulders angled about 20° away; the back of the fingers resting lightly along the jawline, never a fist or over the face, elbow down; thoughtful and charismatic",fits:["half_body"]},
  {id:"crossed",en:"arms loosely crossed, shoulders angled about 20° away; relaxed and self-assured",fits:["half_body","full_body"]},
  {id:"cuff",en:"shoulders angled about 20° away; both hands at chest height adjusting a cuff, sleeve or watch, fingers relaxed; candid and stylish",fits:["half_body","full_body"]}
 ] as const;
@@ -46,8 +49,9 @@ export type LightLookId=(typeof LIGHT_LOOKS)[number]["id"];
 export const LIGHT_LOOK_IDS=LIGHT_LOOKS.map(l=>l.id) as unknown as readonly [LightLookId,...LightLookId[]];
 export const lightLookEn=(id?:LightLookId)=>LIGHT_LOOKS.find(l=>l.id===id)?.en;
 /** The pose step's direction: a Vogue cover and Instagram-worthy portrait, the face language first, then the body of the chosen pose. */
-export function coverPoseEn(poseId?:SharePoseId):string{
- const pose=SHARE_POSES.find(p=>p.id===poseId)??SHARE_POSES[0];
+export function coverPoseEn(poseId?:SharePoseId,
+ /** The photo's framing (lib/reference-inspect.ts coverage.framing): a pose with a hand needs the arms in the photo; otherwise the shoulders-only pose. */framing?:string):string{
+ const picked=SHARE_POSES.find(p=>p.id===poseId),pose=picked&&(!framing||(picked.fits as readonly string[]).includes(framing))?picked:SHARE_POSES[0];
  return "POSE: a Vogue cover and Instagram-worthy portrait, confident, charismatic and elegant. "+FACE_LANGUAGE_EN+" BODY: "+pose.en+"; asymmetric and alive, never square, stiff or ID-like; hands, if shown, natural with five relaxed fingers. Fresh, never tired; never sexualised.";
 }
 export const VOGUE_COVER_POSE_EN=coverPoseEn();

@@ -71,6 +71,13 @@ const LEAN_ON:Partial<Record<BeautifyPart,string>>={
  background:"BACKGROUND: tidied: clutter and stray objects removed, layout kept."
 };
 const POSE_COMPACT="POSE: a Vogue cover model look: eyes fully open and bright, never narrowed, the smile in the eyes, relaxed defined jaw, shoulders angled about 20°, the head exactly as it is; never ID-like or sexualised.";
+/**
+ * A later step of the package also gets the person's original upload (2026-11-09, review advice: each step only saw the last result, so drift added up:
+ * fuller hair, smoother skin, a darker grey beard). It is evidence of how they really look, never a picture to copy the camera, light or pose from.
+ */
+export function originLineEn(origin:string,ref:string):string{
+ return "ORIGINAL: "+origin+" is this person's own unedited photo, evidence of how they really look: hairline and how full or thin the hair is, grey hairs, skin texture, face width. Edit only "+ref+"; never take the original's camera angle, framing, light, pose or expression.";
+}
 const OFF:Record<BeautifyPart,string>={
  camera:"Camera: the same angle, lens and focus.",pose:"Posture and expression: exactly as in the photo.",light:"Light: the photo's own light.",
  skin:"Skin: as in the photo.",grooming:"Hair, beard and brows: as in the photo.",shape:"Face and features: exactly as in the photo.",
@@ -89,7 +96,9 @@ export function beautifyPrompt(ref:string,parts:readonly BeautifyPart[],issues:r
  /** A second try: the first came back almost unchanged (lib/unchanged-check.ts). */retry=false,
  /** The photo check found the photo pixelated, blurry or over-compressed (lib/reference-inspect.ts coverage.lowQuality). */lowQuality=false,
  /** The frame cuts off the top of the head or the chin (coverage.headCut). */headCut=false,
- /** The side of the head the photo shows (coverage.headAngle); unused since the restored brief (2026-11-09), kept for the callers. */_headAngle?:string):string{
+ /** The side of the head the photo shows (coverage.headAngle); unused since the restored brief (2026-11-09), kept for the callers. */_headAngle?:string,
+ /** The original upload, sent with a later step as appearance evidence (originLineEn): how the prompt names it. */origin?:string,
+ /** The photo's framing (coverage.framing): a pose with a hand only when the arms show. */framing?:string):string{
  const on=new Set(parts.filter(p=>!minor||BEAUTIFY_PARTS_MINOR.includes(p))),cut=headCut&&on.has("camera");
 
  const lookEn=on.has("light")||on.has("color")?lightLookEn(look):undefined;
@@ -102,6 +111,7 @@ export function beautifyPrompt(ref:string,parts:readonly BeautifyPart[],issues:r
   ...(lean?[]:["GOAL: social-media ready: would I share it? Beautiful? Still them? All three yes."]),
   look?"MOOD: same moment, setting, background and expression; the light and colour take the look below.":"MOOD: same moment, setting, background, daylight, colour mood and expression.",
   "KEEP: identity (bones, eye shape, size and colour, skin tone, marks, age), makeup and lip colour, hairline, hairstyle, beard style, outfit, place.",
+  ...(origin?[originLineEn(origin,ref)]:[]),
   // Owner, 2026-11-08: the face changed angle; there is no other angle of this face to copy, so any turn makes it drift.
   // Owner, 2026-11-08: "the face angle strictly the same; the camera can move, the face angle not: it prevents drift and looks more identical".
   on.has("pose")&&on.has("camera")?"FACE ANGLE: the head keeps its exact turn and tilt; only the camera may rise or lower; never rotate the head. Only the expression, the shoulders below the neck and the hands change."
@@ -117,7 +127,7 @@ export function beautifyPrompt(ref:string,parts:readonly BeautifyPart[],issues:r
   ...(!step||step.n===1?[lean?(lowQuality?DETAIL_REBUILD_LEAN:DETAIL_LEAN):lowQuality?DETAIL_REBUILD:DETAIL]:[]),
   // Owner, 2026-11-09: "if the head is cut it needs to change framing or zoom back a bit".
   ...(cut?[lean?HEAD_CUT_LEAN:HEAD_CUT]:[]),
-  ...BEAUTIFY_PARTS.map(p=>on.has(p)?(p==="pose"?(compact?POSE_COMPACT:coverPoseEn(poseIdea)):p==="light"&&look?"LIGHT: relight in this look: "+look+"; soft flattering fill on the face and eyes, small natural catchlights, iris colour unchanged.":p==="color"&&look?"COLOUR: a pro grade in the same look, natural skin tones, recovered highlights and shadows.":(lean&&LEAN_ON[p])||ON[p])+seen(p):OFF[p])].join("\n");}
+  ...BEAUTIFY_PARTS.map(p=>on.has(p)?(p==="pose"?(compact?POSE_COMPACT:coverPoseEn(poseIdea,framing)):p==="light"&&look?"LIGHT: relight in this look: "+look+"; soft flattering fill on the face and eyes, small natural catchlights, iris colour unchanged.":p==="color"&&look?"COLOUR: a pro grade in the same look, natural skin tones, recovered highlights and shadows.":(lean&&LEAN_ON[p])||ON[p])+seen(p):OFF[p])].join("\n");}
  // Always within the plan's 3,000-character prompt: the photo check's findings are shortened, then left out, before any instruction is cut.
  // Every part in one generation (not the package): the pose in its short form first, then shorter findings.
  const tries:[number,boolean][]=[[40,false],[40,true],[24,true],[0,true]];

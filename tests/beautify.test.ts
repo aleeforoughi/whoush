@@ -76,7 +76,12 @@ test("Beautify brief: identity, place, outfit and styles locked; never guesses; 
  for(const h of ["CAMERA:","LIGHT:","SKIN:","GROOMING:","FACE:","CLOTHES:","BACKGROUND:","COLOUR:","POSE:","NATURAL LIMITS:","REAL:","KEEP:"])assert.ok(lean.includes(h),"every part at once keeps "+h);
  assert.match(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3}),/POSE: a Vogue cover and Instagram-worthy portrait, confident, charismatic and elegant\. FACE LANGUAGE FIRST: eyes fully open, bright and as large as in the photo, looking into the lens with quiet confidence \(never narrowed, squinted, sleepy or half-closed\).*never sexualised\./,"owner, 2026-11-08: a Vogue cover, the eyes and face language first");
  assert.match(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3},"hair"),/BODY: shoulders angled about 20° away; one hand brushing the hair back at the temple/,"the shareable pose the photo check picked");
- assert.match(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3}),/BODY: shoulders angled about 20° away, the near one lower; the fingertips of one hand lightly at the collar/,"no pick: the collar pose");
+ assert.match(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3}),/BODY: shoulders angled about 20° away, the near one a little lower, posture tall and relaxed; both hands below the frame/,"no pick: shoulders only, no hand");
+ // 2026-11-09: both finals of a tight selfie grew a hand (chin, collar): a hand pose only where the photo shows the arms.
+ const posed=(id:string,framing:string)=>beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3},id as never,undefined,false,false,false,undefined,undefined,framing);
+ assert.match(posed("collar","head_shoulders"),/both hands below the frame/,"a head-and-shoulders photo: no hand at the collar");
+ assert.match(posed("jaw","face"),/both hands below the frame/,"a face photo: no hand on the jaw");
+ assert.match(posed("collar","half_body"),/fingertips of one hand lightly at the collar/,"the arms show: the picked hand pose stays");
  assert.match(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3}),/at most a soft closed-mouth smile unless the photo shows teeth/,"never invents teeth");
  assert.match(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3}),/FACE ANGLE: the head stays exactly as in this picture: same angle, tilt and place in the frame; only the expression, the shoulders below the neck and the hands change\./,"owner, 2026-11-08: the face angle strictly the same, no drift");
  assert.match(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3}),/The head itself does not move: same angle and tilt\./);
@@ -123,6 +128,28 @@ test("Beautify is offered only when the user is trying to look better: on its ow
  assert.ok(plain.status!=="needs_input"||!plain.beautify,"an ordinary change gets no Beautify");
  const ref=await orchestrateCreativeTurn({text:"با این عکس یه کاور مجله بساز، خوشگلم کن",attachments:[photo({reviewId:src.reviewId})]},{locateEdit:loc({beautify:false,mode:"reference"})});
  assert.ok(ref.status!=="needs_input"||!ref.beautify,"a photo used as a reference for a new picture gets no Beautify");
+});
+
+test("A later package step sends the original upload too, as appearance evidence only; never on the first step or with an unchecked original",async()=>{
+ const step=await ok(21),orig=await ok(22);
+ const base=photo({tag:"image2",reviewId:step.reviewId,beautify:{parts:["skin","grooming"],step:{n:2,of:3}}});
+ const original=photo({tag:"image1",reviewId:orig.reviewId,sha256:"e".repeat(64),beautifyOrigin:true});
+ assert.ok(!CreativeTurnInputSchema.safeParse({text:"x",attachments:[photo({reviewId:orig.reviewId,beautify:{parts:["light"]},beautifyOrigin:true})]}).success,"a beautified photo is not the original");
+ const r=await orchestrateCreativeTurn({text:beautifyRequestFa("#تصویر-۲",["skin","grooming"]),attachments:[base,original]});
+ assert.equal(r.status,"planned",JSON.stringify(r).slice(0,300));
+ const p=r as Extract<OrchestratorResult,{status:"planned"}>;
+ assert.deepEqual(p.plan.references.map(x=>x.role).sort(),["character","edit_reference"],"the original rides as the person's reference");
+ const prompt=getPrivateMediaPrompt(p.turnId)!;
+ assert.match(prompt,/ORIGINAL: \[reference image 1 · character\] is this person's own unedited photo, evidence of how they really look: hairline and how full or thin the hair is, grey hairs, skin texture, face width\. Edit only \[reference image 2/);
+ assert.match(prompt,/never take the original's camera angle, framing, light, pose or expression/);
+ assert.ok(prompt.length<=3000,"within the prompt cap: "+prompt.length);
+ // The first step has no original to add: it is the original.
+ const first=await orchestrateCreativeTurn({text:beautifyRequestFa("#تصویر-۲",["camera","light"]),attachments:[{...base,beautify:{parts:["camera","light"],step:{n:1,of:3}}},original]});
+ const fp=first as Extract<OrchestratorResult,{status:"planned"}>;
+ assert.equal(fp.plan.references.length,1,"no original beside the first step");assert.ok(!getPrivateMediaPrompt(fp.turnId)!.includes("ORIGINAL:"));
+ // An original whose check is no longer on record is left out, never sent unchecked.
+ const gone=await orchestrateCreativeTurn({text:beautifyRequestFa("#تصویر-۲",["skin"]),attachments:[{...base,beautify:{parts:["skin"],step:{n:2,of:3}}},{...original,reviewId:crypto.randomUUID()}]});
+ assert.equal(gone.status,"planned");assert.equal((gone as Extract<OrchestratorResult,{status:"planned"}>).plan.references.length,1);
 });
 
 test("Beautify it: the photo is the photo to edit, at its own shape, with the fixed brief; a photo judged under 18 never gets retouch, expression or pose",async()=>{

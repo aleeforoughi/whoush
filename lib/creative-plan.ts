@@ -37,7 +37,9 @@ export const AttachmentSchema=z.object({
   /** One step of the «زیباسازی» package (lib/beautify.ts BEAUTIFY_STEPS). */step:z.object({n:z.number().int().min(1).max(BEAUTIFY_STEPS.length),of:z.number().int().min(1).max(BEAUTIFY_STEPS.length)}).strict().refine(s=>s.n<=s.of).optional(),
   /** A second try of a step whose result came back unchanged: the brief asks for every fix to be visible. */retry:z.literal(true).optional()}).strict().optional(),
  /** «زیباسازی عکس» from «+»: answer with the «زیباسازی» card for this photo. */
- beautifyAsk:z.literal(true).optional()
+ beautifyAsk:z.literal(true).optional(),
+ /** The original upload of a «زیباسازی» package, sent with a later step as appearance evidence only (lib/beautify.ts originLineEn). */
+ beautifyOrigin:z.literal(true).optional()
 }).strict().superRefine((a,ctx)=>{
  const bad=(path:string,message:string)=>ctx.addIssue({code:"custom",path:[path],message});
  const def=ATTACHMENT_KINDS[a.kind];
@@ -55,6 +57,7 @@ export const AttachmentSchema=z.object({
  if(a.regionEdit!==undefined&&a.kind!=="image")bad("regionEdit","only photos are painted");
  if(a.beautify!==undefined&&(a.kind!=="image"||a.regionEdit!==undefined))bad("beautify","only an unpainted photo is beautified");
  if(a.beautifyAsk!==undefined&&(a.kind!=="image"||a.regionEdit!==undefined||a.beautify!==undefined))bad("beautifyAsk","only an unpainted photo is offered «زیباسازی»");
+ if(a.beautifyOrigin!==undefined&&(a.kind!=="image"||a.regionEdit!==undefined||a.beautify!==undefined||a.beautifyAsk!==undefined))bad("beautifyOrigin","only an unpainted photo that is not itself beautified is the original");
  if(a.roleAuto!==undefined&&!a.role)bad("roleAuto","an automatic role needs a role");
  if((a.width!==undefined||a.height!==undefined)&&a.kind!=="image"&&a.kind!=="video")bad("width","only image and video carry dimensions");
  if(a.durationSeconds!==undefined&&a.kind!=="video"&&a.kind!=="audio")bad("durationSeconds","only video and audio carry a duration");
