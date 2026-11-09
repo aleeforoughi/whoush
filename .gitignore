@@ -30,3 +30,6 @@ scripts/models-3d/reports/*/wire-*.png
 
 # On-device segmentation model (npm run models; Apache-2.0, docs/evidence/SEGMENTATION.md)
 /public/models/
+
+# Local test sheets and testers' photos (scripts/face-eval/README.md): never committed
+test-reports/

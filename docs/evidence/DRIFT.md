@@ -23,3 +23,25 @@ The server keeps this with its record of the photo.
 - **Exempt:** brush edits and «زیباسازی» are exempt, since they keep to what is visible.
 
 **Tests:** `tests/drift.test.ts`. Not yet run live.
+
+## Measuring a face across angles (dev study, 2026-11-09)
+
+**Why:** the owner gave a low-angle selfie and a frontal photo of the same man, "to study and measure and find a formula to recover the face from a bad angle". The frontal photo is only for study; tests use the single bad photo. The tool is `scripts/face-eval/` (dev only, Apache-2.0 models, nothing in the app).
+
+**What a low angle does:** in eye spacings, measured on the face's own 3D landmarks turned to frontal (MediaPipe Face Landmarker; head pose pitch −23°, yaw −17°, roll −13°):
+- The widths survive. Mouth 0.83 against 0.84 in the frontal photo, cheeks 2.25 against 2.19, jaw 1.91 against 1.80.
+- The vertical spacing mostly comes back once the head is turned to frontal. Eyes to nose 0.71 against 0.74, nose to mouth 0.37 against 0.36, mouth to chin 0.76 against 0.77.
+- What the camera hid stays off: the forehead (0.38 against 0.50) and the nose width (0.59 against 0.69).
+- The eye line must come from the eye corners. A downward gaze moves the irises, not the corners.
+
+**Warping before the model does not help:**
+- A 2D warp to frontal proportions fixed the spacing, but not the nose seen from below or the lowered eyelids.
+- A per-triangle 3D warp tears and folds on a face seen from below.
+- The plain re-shoot was best. The restored camera step on the raw photo came out frontal (pitch 1°, yaw −4°), within 6% of the frontal photo on every proportion, and scored 0.76 identity against it.
+
+**Identity (OpenCV SFace, cosine; same person above 0.363):**
+- The low-angle selfie itself scored only 0.31 against the same man's frontal photo; levelled, it scored 0.69.
+- Against the levelled source, the good results scored 0.70–0.77. The result the owner called "very bad drift" (fuller hair, polished skin, a slimmer look) scored 0.68, the lowest but by a thin margin. Another person scored 0.14–0.16.
+- So identity is a guard against a different person and a ranking signal, not a fine drift alarm.
+- Face embeddings are biometric data: product use needs the owner's privacy and legal decision first.
+
