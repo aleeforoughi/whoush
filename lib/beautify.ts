@@ -75,8 +75,27 @@ const POSE_COMPACT="POSE: a Vogue cover model look: eyes fully open and bright, 
  * A later step of the package also gets the person's original upload (2026-11-09, review advice: each step only saw the last result, so drift added up:
  * fuller hair, smoother skin, a darker grey beard). It is evidence of how they really look, never a picture to copy the camera, light or pose from.
  */
-export function originLineEn(origin:string,ref:string):string{
- return "ORIGINAL: "+origin+" is their own unedited photo, only evidence of their real hairline, hair fullness, grey hairs, skin texture and face width. Edit only "+ref+"; never copy the original's angle, framing, light, pose or expression.";
+export function originLineEn(origin:string,ref:string,tight=false):string{
+ if(tight)return "ORIGINAL: "+origin+" is their unedited photo, evidence only of their real hairline, hair fullness, grey hairs, skin and face width. Edit only "+ref+"; never copy its angle, framing, light, pose, expression or softness.";
+ return "ORIGINAL: "+origin+" is their own unedited photo, only evidence of their real hairline, hair fullness, grey hairs, skin texture and face width. Edit only "+ref+"; never copy the original's angle, framing, light, pose, expression or lower sharpness.";
+}
+/** A later step keeps the picture's detail: the model re-renders every step, and each came out softer than the one before (live, 2026-11-10). */
+export const REAL_LATER="REAL: a real photo, never CGI, plastic or airbrushed: as sharp and detailed as this picture, never softer, no smearing or pixelation.";
+/** A later step keeps the eyes' size and opening (live, 2026-11-10: the lids closed a little more at each later step). */
+export const EYES_LATER="EYES: as large and as open as in this picture, never smaller or narrower.";
+// The short form, for the tight brief (a step with the original photo).
+// The tight brief folds the eye lock into its KEEP line ("eye shape, size, opening and colour").
+const REAL_LATER_TIGHT="REAL: a real photo, never CGI or airbrushed, as sharp as this picture, never softer.";
+/**
+ * The second try's ask. Live, 2026-11-10: "every fix clearly visible" on the pose step changed what it should keep (a grey beard darkened, red lips
+ * turned nude, the eyes closed 10%): with only a subtle pose to change, the model changed something else. A retry now asks for its own fixes and
+ * nothing else; the pose step's for the pose alone.
+ */
+function retryEn(on:ReadonlySet<BeautifyPart>,tight:boolean):string{
+ if(on.size===1&&on.has("pose"))return tight?" SECOND TRY: the first came back unchanged; the pose clearly visible, the face, eyes, lips, skin and hair exactly as here."
+  :" SECOND TRY: the first attempt came back unchanged; this time the pose (shoulders, hands, expression) must be clearly visible; the face, eye size and opening, lips and makeup, skin and hair stay exactly as in this picture.";
+ return tight?" SECOND TRY: first came back unchanged; only these fixes, clearly visible; nothing else."
+  :" SECOND TRY: the first attempt came back unchanged; this time every fix below must be clearly visible at a glance, and nothing else changes.";
 }
 /** The parts left as they are, in one line (the tight brief, when a step with the original would not fit otherwise). */
 const OFF_TIGHT:Record<BeautifyPart,string>={camera:"camera angle, lens and focus",pose:"posture and expression",light:"light",skin:"skin",
@@ -111,11 +130,11 @@ export function beautifyPrompt(ref:string,parts:readonly BeautifyPart[],issues:r
  const seenAt=(max:number)=>(p:BeautifyPart)=>{if(!max)return "";const n=issues.filter(i=>i.part===p).map(i=>short(i.noteEn).slice(0,max).replace(/[,;\s]+$/,"")).filter(Boolean);return n.length?" Seen: "+n.join("; ")+".":"";};
  // The run the owner judged best (live, 2026-11-08, run 1): the limits first, then each fix. Pinning the exact head pose, keeping a selfie a selfie and
  // keeping the same background made the model play safe and send the photo back almost unchanged (runs 2–4), so they are not in the brief.
-  const lines=(seen:(p:BeautifyPart)=>string,compact=false,lean=false,tight=false)=>{const look=lean?undefined:lookEn;return ["TASK: EDITORIAL BEAUTIFY of "+ref+":"+(tight?"":" a pro photographer's and retoucher's version of this photo.")+" Every fix below done fully and visibly, all natural; an unchanged copy is a failure."+(step?" Step "+step.n+" of "+step.of+": only the fixes turned on below; everything else exactly as in this picture.":"")+(retry?tight?" SECOND TRY: the first came back unchanged; every fix clearly visible.":" SECOND TRY: the first attempt came back unchanged; this time every fix below must be clearly visible at a glance.":""),
+  const lines=(seen:(p:BeautifyPart)=>string,compact=false,lean=false,tight=false)=>{const look=lean?undefined:lookEn;return ["TASK: EDITORIAL BEAUTIFY of "+ref+":"+(tight?"":" a pro photographer's and retoucher's version of this photo.")+" Every fix below done fully and visibly, all natural; an unchanged copy is a failure."+(step?" Step "+step.n+" of "+step.of+": only the fixes turned on below; everything else exactly as in this picture.":"")+(retry?retryEn(on,tight):""),
   ...(lean||tight?[]:["GOAL: social-media ready: would I share it? Beautiful? Still them? All three yes."]),
   look?"MOOD: same moment, setting, background and expression; the light and colour take the look below.":"MOOD: same moment, setting, background, daylight, colour mood and expression.",
-  "KEEP: identity (bones, eye shape, size and colour, skin tone, marks, age), makeup and lip colour, hairline, hairstyle, hair and beard colour with every grey hair, beard style, outfit, place.",
-  ...(origin?[originLineEn(origin,ref)]:[]),
+  "KEEP: identity (bones, eye shape, size"+(tight&&step&&step.n>1?", opening":"")+" and colour, skin tone, marks, age), makeup and lip colour, hairline, hairstyle, hair and beard colour with every grey hair, beard style, outfit, place.",
+  ...(origin?[originLineEn(origin,ref,tight)]:[]),
   // Owner, 2026-11-08: the face changed angle; there is no other angle of this face to copy, so any turn makes it drift.
   // Owner, 2026-11-08: "the face angle strictly the same; the camera can move, the face angle not: it prevents drift and looks more identical".
   on.has("pose")&&on.has("camera")?"FACE ANGLE: the head keeps its exact turn and tilt; only the camera may rise or lower; never rotate the head. Only the expression, the shoulders below the neck and the hands change."
@@ -125,7 +144,10 @@ export function beautifyPrompt(ref:string,parts:readonly BeautifyPart[],issues:r
   // feature; lightening skin was FaceApp's 2017 failure): small changes toward their own proportions, never a template face.
   ...(on.has("shape")||on.has("skin")||on.has("grooming")?["NATURAL LIMITS: shape changes under 10%, toward their own proportions; eyes barely larger; lips at most 10% fuller; same skin tone, never lighter; wrinkles softened; symmetry eased, never mirrored; makeup partial."]:[]),
   "NEVER GUESS: invent nothing hidden: no hidden side of the face or head, no teeth if the mouth is closed, no opening closed eyes"+(cut?"; except a cut-off head top or chin":"")+".",
-  "REAL: a real photo, never CGI, plastic or airbrushed: full sharpness, every fine texture kept, no smearing or pixelation.",
+  // Live, 2026-11-10: each later step came out softer (face detail 184, 137, 115 on her photo at the same 2K size) and the eyes smaller (lid opening -6% at
+  // step 2, -10% after the step-3 retry), so a later step keeps this picture's sharpness and eyes.
+  step&&step.n>1?(tight?REAL_LATER_TIGHT:REAL_LATER):"REAL: a real photo, never CGI, plastic or airbrushed: full sharpness, every fine texture kept, no smearing or pixelation.",
+  ...(step&&step.n>1&&!tight?[EYES_LATER]:[]),
   // Owner, 2026-11-09: "the output must be high resolution, fully detailed texture and skin pores at step 1"; a pixelated, low-quality photo is regenerated
   // with hyper-real detail and a standard relight. Only on the first step (or a single edit): later steps work on a picture that already has it.
   ...(!step||step.n===1?[lean?(lowQuality?DETAIL_REBUILD_LEAN:DETAIL_LEAN):lowQuality?DETAIL_REBUILD:DETAIL]:[]),
@@ -221,8 +243,8 @@ export function beautifySeenFa(notes:Partial<Record<BeautifyPart,string>>|undefi
  */
 export type BriefFormat="prose"|"json"|"hybrid";
 export const BRIEF_FORMATS=["prose","json","hybrid"] as const satisfies readonly BriefFormat[];
-// "original" is evidence, not an edit (live, 2026-11-10: in JSON it sat under "edits", the items that must visibly change).
-const INTENT=new Set(["task","goal","mood"]),RULES=new Set(["keep","original","face_angle","natural_limits","never_guess"]);
+// "original" is evidence, not an edit (live, 2026-11-10: in JSON it sat under "edits", the items that must visibly change); "eyes" is a lock.
+const INTENT=new Set(["task","goal","mood"]),RULES=new Set(["keep","original","eyes","face_angle","natural_limits","never_guess"]);
 const items=(v:string)=>v.split(/;\s+|\.\s+(?=[A-Z(])/).map(x=>x.trim().replace(/\.$/,"")).filter(Boolean);
 export function formatBrief(brief:string,format:BriefFormat):string{
  if(format==="prose")return brief;

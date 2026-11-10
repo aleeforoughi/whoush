@@ -141,7 +141,7 @@ test("A later package step sends the original upload too, as appearance evidence
  assert.deepEqual(p.plan.references.map(x=>x.role).sort(),["character","edit_reference"],"the original rides as the person's reference");
  const prompt=getPrivateMediaPrompt(p.turnId)!;
  assert.match(prompt,/ORIGINAL: \[reference image 1 · character\] is their own unedited photo, only evidence of their real hairline, hair fullness, grey hairs, skin texture and face width\. Edit only \[reference image 2/);
- assert.match(prompt,/never copy the original's angle, framing, light, pose or expression/);
+ assert.match(prompt,/never copy the original's angle, framing, light, pose, expression or lower sharpness/);
  assert.ok(prompt.length<=3000,"within the prompt cap: "+prompt.length);
  // The first step has no original to add: it is the original.
  const first=await orchestrateCreativeTurn({text:beautifyRequestFa("#تصویر-۲",["camera","light"]),attachments:[{...base,beautify:{parts:["camera","light"],step:{n:1,of:3}}},original]});
@@ -292,7 +292,7 @@ test("a step that came back unchanged is tried once more: the retry flag travels
  const wire=toWireAttachment(a as never,rid) as {beautify?:{retry?:true}};assert.equal(wire.beautify?.retry,true,"the browser sends it");
  assert.ok(CreativeTurnInputSchema.safeParse({text:"x",attachments:[a]}).success,"the server takes it");
  const again=beautifyPrompt("[r]",["skin","shape","grooming"],[],false,{n:2,of:3},undefined,undefined,true);
- assert.match(again,/^TASK: .*Step 2 of 3: .* SECOND TRY: the first attempt came back unchanged; this time every fix below must be clearly visible at a glance\./);
+ assert.match(again,/^TASK: .*Step 2 of 3: .* SECOND TRY: the first attempt came back unchanged; this time every fix below must be clearly visible at a glance, and nothing else changes\./);
  assert.ok(!beautifyPrompt("[r]",["skin"],[],false,{n:2,of:3}).includes("SECOND TRY"),"only on a retry");
  assert.ok(again.length<=2990);
  const {beautifyBrief}=await import("../lib/beautify");
@@ -372,7 +372,7 @@ test("the grooming step with the original keeps its full fix lines (2026-11-10: 
  for(const retry of [false,true]){
   const b=beautifyPrompt("[reference image 2 · #تصویر-۲]",groom,issues,false,{n:2,of:3},undefined,undefined,retry,false,false,undefined,"[reference image 1 · character]","half_body",false);
   assert.ok(b.length<=2990,"within the cap: "+b.length);
-  for(const w of ["thinning filled, hairline unchanged","freshly laundered, steamed and lint-rolled","NATURAL LIMITS:","ORIGINAL:","KEEP:"])assert.ok(b.includes(w),(retry?"retry: ":"")+w);
+  for(const w of ["thinning filled, hairline unchanged","freshly laundered, steamed and lint-rolled","NATURAL LIMITS:","ORIGINAL:","KEEP:","eye shape, size, opening and colour","as sharp as this picture, never softer","or softness"])assert.ok(b.includes(w),(retry?"retry: ":"")+w);
   assert.match(b,/Unchanged, as in the photo: camera angle, lens and focus; posture and expression; light; colours\./);
  }
  // Without the original, the brief the owner liked is untouched.
@@ -390,4 +390,26 @@ test("a pose with a hand only when a hand shows (owner, 2026-11-10: \"if hands a
  assert.doesNotMatch(coverPoseEn("shoulders","head_shoulders",true),/both hands below the frame/);
  assert.match(coverPoseEn("collar","half_body"),/fingertips of one hand lightly at the collar/,"an older photo check (no hands answer): the framing decides, as before");
  assert.match(coverPoseEn("collar","head_shoulders"),/both hands below the frame/);
+});
+
+test("later steps keep the picture's sharpness and the eyes' size; a retry asks for its own fixes only (live, 2026-11-10: softer at each step, eyes 10% less open after the pose retry)",async()=>{
+ const {beautifyPrompt,beautifyBrief,REAL_LATER,EYES_LATER,BEAUTIFY_STEPS}=await import("../lib/beautify");
+ const first=beautifyPrompt("[r]",[...BEAUTIFY_STEPS[0].parts],[],false,{n:1,of:3});
+ assert.ok(!first.includes(EYES_LATER)&&!first.includes(REAL_LATER)&&first.includes("DETAIL:"),"step 1 re-shoots: its own detail line, no eye lock (a low angle may hide the eyes)");
+ for(const n of [2,3]){
+  const parts=[...BEAUTIFY_STEPS[n-1].parts];
+  for(const origin of [undefined,"[reference image 1 · character]"]){
+   const b=beautifyPrompt("[reference image 2]",parts,[],false,{n,of:3},"shoulders",undefined,false,false,false,undefined,origin,"head_shoulders",false);
+   const tight=b.includes("Unchanged, as in the photo");
+   assert.ok(tight?b.includes("eye shape, size, opening and colour")&&b.includes("as sharp as this picture, never softer"):b.includes(EYES_LATER)&&b.includes(REAL_LATER),"step "+n+(origin?" with the original":""));
+   assert.ok(b.length<=2990,"within the cap: "+b.length);
+  }
+ }
+ const pose=beautifyPrompt("[reference image 2]",["pose"],[],false,{n:3,of:3},"shoulders",undefined,true,false,false,undefined,"[reference image 1 · character]","head_shoulders",false);
+ assert.match(pose,/SECOND TRY: the first attempt came back unchanged; this time the pose \(shoulders, hands, expression\) must be clearly visible; the face, eye size and opening, lips and makeup, skin and hair stay exactly as in this picture\./);
+ assert.ok(!pose.includes("every fix below must be clearly visible"),"the pose retry no longer pushes every fix");
+ assert.match(pose,/never copy the original's angle, framing, light, pose, expression or lower sharpness/);
+ const j=JSON.parse(beautifyBrief(pose,["pose"],3000,true));
+ assert.ok(Array.isArray(j.eyes)&&j.eyes[0].startsWith("as large and as open"),"the eye lock is a rule");
+ assert.deepEqual(Object.keys(j.edits),["pose"],"never an item that must visibly change");
 });

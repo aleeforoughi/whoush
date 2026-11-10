@@ -74,3 +74,29 @@ The owner's test photo: a close selfie of a woman, platinum bob, red lips, one h
 - Both pose-step retries seen so far drifted on something the brief keeps (the man's grey beard, 2026-11-09; her lip colour here): the retry asks for every fix to be clearly visible, and with only a subtle pose to change the model changes other things.
 - The pose step smooths skin on its own (−16% to −19% from step 2 to 3) although skin is not one of its parts.
 One run per setup: a direction, not proof.
+
+### Eyes and sharpness through the steps (owner: "face drifted, eyes got smaller", "resolution lost")
+
+Measured on the same runs: eye lid opening and iris size in eye spacings on the frontal landmarks, against the original; face detail as the Laplacian variance of the face scaled to the same eye spacing (every result is the same 2K size, 1536×2752).
+
+| | Lid opening | Iris size | Face detail |
+|---|---|---|---|
+| Original | 0.180 | 0.206 | 68 (a 1125×2000 upload) |
+| Run 2 step 1 | +0% | +3% | 184 |
+| Run 2 step 2 | −6% | −4% | 137 |
+| Run 2 step 3, first try (unchanged) | −4% | −4% | 98 |
+| Run 2 step 3, retry | **−10%** | −5% | 115 |
+| Run 1 steps 1 / 2 / 3 | +1% / +4% / −3% | within ±1% | 134 / 107 / 105 |
+
+Run 3, the same photo with the fixes below (step 3 came back unchanged once more, so the new pose-only retry ran):
+
+| Run 3 | Lid opening | Iris size | Face detail | Lip colour (Lab a) | Identity |
+|---|---|---|---|---|---|
+| Original | 0.180 | 0.206 | 68 | +48 | 0.98 (levelled self) |
+| Step 1 | +2% | +2% | 130 | +42 | 0.97 |
+| Step 2 | +3% | +3% | 109 | +42 | 0.96 |
+| Step 3, retry | **−1%** | −3% | 89 | **+42** (run 2's retry: +32, nude) | **0.94** (run 2: 0.81) |
+
+Eyes, iris colour, red lips and identity held; the final has a soft closed smile (mouth 11% wider). Detail still fell 31% from step 1 to the final (run 2: 37%): the sharpness line barely helps, since each re-render softens. A 4K final (documented for Nano Banana Pro at $0.24 against $0.134) is an owner pricing decision.
+
+Nothing is downscaled or recompressed between steps; the model re-renders each step softer. Fixes (skills 1.8.4): steps 2 and 3 carry "as sharp and detailed as this picture, never softer" and "EYES: as large and as open as in this picture" (a JSON rule, never an edit); the original photo is never copied for its lower sharpness; a retry asks for its own fixes and nothing else, the pose step's for the pose alone (no more "every fix clearly visible" there).
