@@ -11,7 +11,8 @@
  * Used by the «vogue» skill and by the «زیباسازی» package's pose step (lib/beautify.ts).
  */
 /** The face language of every cover and shareable pose: the eyes and the expression first (owner: "the most important"); the face never turns. */
-export const FACE_LANGUAGE_EN="FACE LANGUAGE FIRST: eyes fully open, bright and as large as in the photo, looking into the lens with quiet confidence (never narrowed, squinted, sleepy or half-closed), the smile in the eyes, brows calm; lips closed and relaxed, at most a soft closed-mouth smile unless the photo shows teeth; a defined, relaxed jaw. The head itself does not move: same angle and tilt.";
+// "iris colour exactly as in the photo" (live, 2026-11-10: the pose step turned grey-green eyes brown; the light step already locks it).
+export const FACE_LANGUAGE_EN="FACE LANGUAGE FIRST: eyes fully open, bright and as large as in the photo, iris colour exactly as in the photo, looking into the lens with quiet confidence (never narrowed, squinted, sleepy or half-closed), the smile in the eyes, brows calm; lips closed and relaxed, at most a soft closed-mouth smile unless the photo shows teeth; a defined, relaxed jaw. The head itself does not move: same angle and tilt.";
 /**
  * Poses that make a portrait attractive and shareable on Instagram (owner, 2026-11-08), each with the face kept as it is (the body and hands move, never
  * the face), learned from popular portrait and fashion posts and written in Qooe's own words. The photo check picks the one that suits the person
@@ -28,6 +29,9 @@ export const SHARE_POSES=[
  {id:"cuff",en:"shoulders angled about 20° away; both hands at chest height adjusting a cuff, sleeve or watch, fingers relaxed; candid and stylish",fits:["half_body","full_body"]}
 ] as const;
 export type SharePoseId=(typeof SHARE_POSES)[number]["id"];
+const ONE_HAND_POSES=new Set<string>(["collar","hair","jaw"]);
+/** The shoulders pose when a hand shows in the photo: the hand stays where it is, as it is. */
+const SHOULDERS_HAND_SHOWN_EN="shoulders angled about 20° away, the near one a little lower, posture tall and relaxed; the visible hand kept where it is in the photo, the same hand, fingers relaxed; poised and confident";
 export const SHARE_POSE_IDS=SHARE_POSES.map(p=>p.id) as unknown as readonly [SharePoseId,...SharePoseId[]];
 /**
  * Light and colour looks that make a portrait more attractive to share (owner, 2026-11-08: "golden hour natural light, or unique lighting and colour
@@ -50,9 +54,15 @@ export const LIGHT_LOOK_IDS=LIGHT_LOOKS.map(l=>l.id) as unknown as readonly [Lig
 export const lightLookEn=(id?:LightLookId)=>LIGHT_LOOKS.find(l=>l.id===id)?.en;
 /** The pose step's direction: a Vogue cover and Instagram-worthy portrait, the face language first, then the body of the chosen pose. */
 export function coverPoseEn(poseId?:SharePoseId,
- /** The photo's framing (lib/reference-inspect.ts coverage.framing): a pose with a hand needs the arms in the photo; otherwise the shoulders-only pose. */framing?:string):string{
- const picked=SHARE_POSES.find(p=>p.id===poseId),pose=picked&&(!framing||(picked.fits as readonly string[]).includes(framing))?picked:SHARE_POSES[0];
- return "POSE: a Vogue cover and Instagram-worthy portrait, confident, charismatic and elegant. "+FACE_LANGUAGE_EN+" BODY: "+pose.en+"; asymmetric and alive, never square, stiff or ID-like; hands, if shown, natural with five relaxed fingers. Fresh, never tired; never sexualised.";
+ /** The photo's framing (lib/reference-inspect.ts coverage.framing): a pose with a hand needs the arms in the photo; otherwise the shoulders-only pose. */framing?:string,
+ /** Whether a hand of the person shows (coverage.hands). Owner, 2026-11-10: "if hands are not visible then don't show a pose that has hands, because it
+  * causes hand reinvent that we don't know". A hand that does show is theirs: a hand pose may use it, and the shoulders pose keeps it where it is
+  * instead of hiding it (removing it would invent what is behind it). Unknown (an older photo check): the framing decides, as before. */hands?:boolean):string{
+ const picked=SHARE_POSES.find(p=>p.id===poseId);
+ // One visible hand covers a one-hand pose in any framing; crossed arms and a cuff need both arms, so the framing still decides those.
+ const fits=picked&&picked.id!=="shoulders"&&hands!==false&&((hands===true&&ONE_HAND_POSES.has(picked.id))||!framing||(picked.fits as readonly string[]).includes(framing));
+ const body=fits?picked!.en:hands?SHOULDERS_HAND_SHOWN_EN:SHARE_POSES[0].en;
+ return "POSE: a Vogue cover and Instagram-worthy portrait, confident, charismatic and elegant. "+FACE_LANGUAGE_EN+" BODY: "+body+"; asymmetric and alive, never square, stiff or ID-like; hands, if shown, natural with five relaxed fingers. Fresh, never tired; never sexualised.";
 }
 export const VOGUE_COVER_POSE_EN=coverPoseEn();
 export const BEAUTY_SKILLS={

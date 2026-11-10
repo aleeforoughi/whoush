@@ -29,7 +29,7 @@ export const SKILLS={
  ...MARKETING_SKILLS
 } as const satisfies Record<string,Skill>;
 export type SkillId=keyof typeof SKILLS;
-export const SKILL_REGISTRY_VERSION="1.8.2";
+export const SKILL_REGISTRY_VERSION="1.8.3";
 export type SkillContext={prompt:string;kind:MediaKind;task?:"generate"|"edit"|"character";hasAudioReference?:boolean;hasSpeechAudio?:boolean;speechLanguage?:"fa"|"other"|"unknown";accent?:"tehrani"|"original"|"unspecified";hasCharacterReference?:boolean;characterRef?:{id:string;angles:readonly string[];version:number};visualStyle?:"photoreal"|"stylized"|"auto";
  /** Roles of the attached media: a character image brings character_creation, a graphic brings visual_designer, music brings audiographer. */
  attachmentRoles?:readonly AttachmentRole[]};

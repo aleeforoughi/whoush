@@ -57,3 +57,20 @@ The recogniser barely notices "the same person, but polished", so `scripts/face-
 | Original sent into steps 2–3, shoulders-only pose | +14% | −30% | −25% | within ±3% | 0.71 |
 
 With the original sent along, hair and skin drift fell to about half and to the liked run's level, and no hand was added. Step 2 alone kept the beard (−8%); the darkening came in step 3, whose first try came back unchanged and whose retry (the JSON shape, "every fix visible") darkened it. One run per condition, so these are directions, not thresholds.
+
+## Pose step: eyes, hands and the retry (dev study, 2026-11-10)
+
+The owner's test photo: a close selfie of a woman, platinum bob, red lips, one hand at her hair. Nano Banana Pro, the three-step package, scored with `scripts/face-eval/` (identity against the levelled source; iris colour as mean Lab a/b of the iris ring).
+
+| | Run 1 (before the iris lock) | Run 2 (iris lock) |
+|---|---|---|
+| Pose picked; hand | collar, her own hand moved to the strap | shoulders, hand kept where it was |
+| Iris a/b, original R +6/+4, L +3/+5 | step 3: **+13/+7, +11/+9** (eyes turned brown) | step 3: +5/+1, +4/+1 (kept) |
+| Identity step 1 / 2 / 3 | 0.96 / 0.91 / 0.90 | 0.95 / 0.84 / 0.81 |
+| Fine skin texture, step 1 to 3 | −27% | −31% |
+| Step 3 | first try | unchanged once, then the JSON retry: **red lipstick turned nude, skin shiny** |
+
+- The hands rule held both times: no new hand, and a visible hand was used or kept.
+- Both pose-step retries seen so far drifted on something the brief keeps (the man's grey beard, 2026-11-09; her lip colour here): the retry asks for every fix to be clearly visible, and with only a subtle pose to change the model changes other things.
+- The pose step smooths skin on its own (−16% to −19% from step 2 to 3) although skin is not one of its parts.
+One run per setup: a direction, not proof.

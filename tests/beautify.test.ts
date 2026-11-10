@@ -64,7 +64,7 @@ test("Beautify brief: identity, place, outfit and styles locked; never guesses; 
  assert.match(beautifyPrompt("[r]",["skin","shape"]),/NATURAL LIMITS: shape changes under 10%, toward their own proportions; eyes barely larger; lips at most 10% fuller; same skin tone, never lighter/,"research, 2026-11-08: how the leading beauty apps stay natural");
  assert.ok(!beautifyPrompt("[r]",["light","color"]).includes("NATURAL LIMITS"),"no face edit: no face limits");
  assert.match(all,/MOOD: same moment, setting, background, daylight, colour mood and expression\./);
- assert.match(all,/KEEP: identity .*hairline, hairstyle, beard style, outfit, place\./);
+ assert.match(all,/KEEP: identity .*hairline, hairstyle, hair and beard colour with every grey hair, beard style, outfit, place\./);
  // Owner, 2026-11-08: Whoush never guesses what the photo does not show; never CGI or plastic; full detail, pores and texture.
  assert.match(all,/NEVER GUESS: invent nothing hidden: no hidden side of the face or head, no teeth if the mouth is closed, no opening closed eyes\./);
  assert.match(all,/REAL: a real photo, never CGI, plastic or airbrushed: full sharpness, every fine texture kept, no smearing or pixelation\./);
@@ -74,7 +74,7 @@ test("Beautify brief: identity, place, outfit and styles locked; never guesses; 
  const lean=beautifyPrompt("[reference image 1]",BEAUTIFY_PARTS);
  assert.match(lean,/POSE: a Vogue cover model look: eyes fully open and bright, never narrowed, the smile in the eyes/,"every part at once: the short forms");
  for(const h of ["CAMERA:","LIGHT:","SKIN:","GROOMING:","FACE:","CLOTHES:","BACKGROUND:","COLOUR:","POSE:","NATURAL LIMITS:","REAL:","KEEP:"])assert.ok(lean.includes(h),"every part at once keeps "+h);
- assert.match(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3}),/POSE: a Vogue cover and Instagram-worthy portrait, confident, charismatic and elegant\. FACE LANGUAGE FIRST: eyes fully open, bright and as large as in the photo, looking into the lens with quiet confidence \(never narrowed, squinted, sleepy or half-closed\).*never sexualised\./,"owner, 2026-11-08: a Vogue cover, the eyes and face language first");
+ assert.match(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3}),/POSE: a Vogue cover and Instagram-worthy portrait, confident, charismatic and elegant\. FACE LANGUAGE FIRST: eyes fully open, bright and as large as in the photo, iris colour exactly as in the photo, looking into the lens with quiet confidence \(never narrowed, squinted, sleepy or half-closed\).*never sexualised\./,"owner, 2026-11-08: a Vogue cover, the eyes and face language first");
  assert.match(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3},"hair"),/BODY: shoulders angled about 20° away; one hand brushing the hair back at the temple/,"the shareable pose the photo check picked");
  assert.match(beautifyPrompt("[r]",["pose"],[],false,{n:3,of:3}),/BODY: shoulders angled about 20° away, the near one a little lower, posture tall and relaxed; both hands below the frame/,"no pick: shoulders only, no hand");
  // 2026-11-09: both finals of a tight selfie grew a hand (chin, collar): a hand pose only where the photo shows the arms.
@@ -140,8 +140,8 @@ test("A later package step sends the original upload too, as appearance evidence
  const p=r as Extract<OrchestratorResult,{status:"planned"}>;
  assert.deepEqual(p.plan.references.map(x=>x.role).sort(),["character","edit_reference"],"the original rides as the person's reference");
  const prompt=getPrivateMediaPrompt(p.turnId)!;
- assert.match(prompt,/ORIGINAL: \[reference image 1 · character\] is this person's own unedited photo, evidence of how they really look: hairline and how full or thin the hair is, grey hairs, skin texture, face width\. Edit only \[reference image 2/);
- assert.match(prompt,/never take the original's camera angle, framing, light, pose or expression/);
+ assert.match(prompt,/ORIGINAL: \[reference image 1 · character\] is their own unedited photo, only evidence of their real hairline, hair fullness, grey hairs, skin texture and face width\. Edit only \[reference image 2/);
+ assert.match(prompt,/never copy the original's angle, framing, light, pose or expression/);
  assert.ok(prompt.length<=3000,"within the prompt cap: "+prompt.length);
  // The first step has no original to add: it is the original.
  const first=await orchestrateCreativeTurn({text:beautifyRequestFa("#تصویر-۲",["camera","light"]),attachments:[{...base,beautify:{parts:["camera","light"],step:{n:1,of:3}}},original]});
@@ -258,7 +258,8 @@ test("every step's brief goes as prose, as in the run the owner liked (restored 
  const {beautifyBrief,beautifyStepOf,BRIEF_FORMAT_BY_STEP,BEAUTIFY_STEPS}=await import("../lib/beautify");
  assert.deepEqual(BRIEF_FORMAT_BY_STEP,{frame:"prose",groom:"prose",pose:"prose"});
  for(const [i,st] of BEAUTIFY_STEPS.entries()){const b=beautifyPrompt("[r]",st.parts,[],false,{n:i+1,of:3});
-  assert.equal(beautifyBrief(b,st.parts),b,st.id+": prose");assert.ok(beautifyBrief(b,st.parts,3000,true).startsWith("{"),st.id+": a retry goes as JSON");}
+  const again=beautifyPrompt("[r]",st.parts,[],false,{n:i+1,of:3},undefined,undefined,true);
+  assert.equal(beautifyBrief(b,st.parts),b,st.id+": prose");assert.ok(beautifyBrief(again,st.parts,3000,true).startsWith("{"),st.id+": a retry goes as JSON");}
  assert.equal(beautifyStepOf(["camera","pose"]),undefined,"parts across steps");
  assert.equal(beautifyBrief("x".repeat(2990)+"\nLIGHT: a",["light"]).length<=3000,true,"never over the cap");
 });
@@ -351,3 +352,42 @@ test("owner (2026-11-09): a cut head is reframed with the camera zoomed back, in
  assert.match(plain,/KEEP:[^\n]*makeup and lip colour/,"live, 2026-11-09: the pose step turned her red lipstick pink");
 });
 
+
+test("the pose step's JSON retry still keeps the beard and grey hairs, and the original stays evidence (live, 2026-11-10: the retry darkened a grey beard)",async()=>{
+ const {beautifyPrompt,beautifyBrief}=await import("../lib/beautify");
+ const p=beautifyPrompt("[reference image 2]",["pose"],[],false,{n:3,of:3},"shoulders",undefined,true,false,false,undefined,"[reference image 1 · character]","head_shoulders");
+ const j=JSON.parse(beautifyBrief(p,["pose"],3000,true));
+ assert.equal(j.unchanged.hair_beard_and_brows,"as in the photo, every grey hair kept","the whole label survives: it was cut to \"hair\"");
+ assert.equal(j.unchanged.hair,undefined);
+ assert.ok(j.keep[0].includes("hair and beard colour with every grey hair"));
+ assert.ok(Array.isArray(j.original)&&j.original[0].includes("unedited photo"),"the original is a rule");
+ assert.equal(j.edits.original,undefined,"not an item that must visibly change");
+ assert.deepEqual(Object.keys(j.edits),["pose"]);
+ assert.ok(beautifyBrief(p,["pose"],3000,true).length<=3000);
+});
+
+test("the grooming step with the original keeps its full fix lines (2026-11-10: it fell to the short lines and lost \"thinning filled\")",async()=>{
+ const {beautifyPrompt,BEAUTIFY_STEPS}=await import("../lib/beautify");
+ const groom=[...BEAUTIFY_STEPS[1].parts],issues=groom.map(part=>({part,noteFa:"x",noteEn:"something seen on this part of the photo, in a few words"}));
+ for(const retry of [false,true]){
+  const b=beautifyPrompt("[reference image 2 · #تصویر-۲]",groom,issues,false,{n:2,of:3},undefined,undefined,retry,false,false,undefined,"[reference image 1 · character]","half_body",false);
+  assert.ok(b.length<=2990,"within the cap: "+b.length);
+  for(const w of ["thinning filled, hairline unchanged","freshly laundered, steamed and lint-rolled","NATURAL LIMITS:","ORIGINAL:","KEEP:"])assert.ok(b.includes(w),(retry?"retry: ":"")+w);
+  assert.match(b,/Unchanged, as in the photo: camera angle, lens and focus; posture and expression; light; colours\./);
+ }
+ // Without the original, the brief the owner liked is untouched.
+ const liked=beautifyPrompt("[r]",groom,[],false,{n:2,of:3});
+ assert.ok(liked.includes("GOAL:")&&liked.includes("Camera: the same angle, lens and focus.")&&!liked.includes("Unchanged, as in the photo"));
+});
+
+test("a pose with a hand only when a hand shows (owner, 2026-11-10: \"if hands are not visible then don't show a pose that has hands\"); a shown hand is kept",async()=>{
+ const {coverPoseEn}=await import("../lib/beauty-skills");
+ assert.match(coverPoseEn("hair","half_body",false),/both hands below the frame/,"no hand in the photo: never a hand pose, whatever the framing");
+ assert.match(coverPoseEn("collar","full_body",false),/both hands below the frame/);
+ assert.match(coverPoseEn("hair","head_shoulders",true),/one hand brushing the hair back at the temple/,"her own hand shows: a one-hand pose fits a close frame");
+ assert.match(coverPoseEn("crossed","head_shoulders",true),/the visible hand kept where it is/,"crossed arms need both arms: not from one hand in a close frame");
+ assert.match(coverPoseEn("shoulders","head_shoulders",true),/the visible hand kept where it is in the photo/,"a shown hand is never erased");
+ assert.doesNotMatch(coverPoseEn("shoulders","head_shoulders",true),/both hands below the frame/);
+ assert.match(coverPoseEn("collar","half_body"),/fingertips of one hand lightly at the collar/,"an older photo check (no hands answer): the framing decides, as before");
+ assert.match(coverPoseEn("collar","head_shoulders"),/both hands below the frame/);
+});

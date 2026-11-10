@@ -11,7 +11,8 @@ export type PhotoCoverage={framing:"face"|"head_shoulders"|"half_body"|"full_bod
  /** The shareable pose that suits this person best (lib/beauty-skills.ts SHARE_POSES), for the «زیباسازی» pose step. */poseIdea?:import("./beauty-skills").SharePoseId;
  /** The light and colour look that suits this photo best (lib/beauty-skills.ts LIGHT_LOOKS), for the «زیباسازی» first step. */lightLook?:import("./beauty-skills").LightLookId;
  /** A pixelated, blurry, noisy or over-compressed photo: the «زیباسازی» first step re-renders its detail (owner, 2026-11-09). */lowQuality?:boolean;
- /** The frame cuts off the top of the head or the chin: the camera step zooms back (owner, 2026-11-09). */headCut?:boolean};
+ /** The frame cuts off the top of the head or the chin: the camera step zooms back (owner, 2026-11-09). */headCut?:boolean;
+ /** At least one of the person's hands shows: a pose with a hand only then, and a hand that shows stays (owner, 2026-11-10). */hands?:boolean};
 export const FRAMINGS=["face","head_shoulders","half_body","full_body"] as const;
 export const HEAD_ANGLES=["front","three_quarter","profile","back"] as const;
 
