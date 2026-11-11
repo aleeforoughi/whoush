@@ -257,7 +257,10 @@ export function Studio(){
  /** The photo whose «Beautify it» is being sent (its button shows it is working). */
  const [beautifying,setBeautifying]=useState<string|null>(null);
  const [editing,setEditing]=useState<{a:LocalAttachment;fromTray:boolean;suggested?:readonly SuggestedEdit[]}|null>(null);
- useEffect(()=>{let alive=true;void photoReviewEnabled().then(on=>{if(alive){setReviewOn(on.photos);setVideoReviewOn(on.videos);}});return()=>{alive=false;};},[]);
+ // Whether photos are checked, as a promise too: a message sent before the answer arrives waits for it (live, 2026-11-11: on a cold dev server a photo
+ // sent at once went out unchecked, so the «زیباسازی» offer never saw a person in it).
+ const reviewAvail=useRef<Promise<{photos:boolean;videos:boolean}>|null>(null);
+ useEffect(()=>{let alive=true;const p=photoReviewEnabled();reviewAvail.current=p;void p.then(on=>{if(alive){setReviewOn(on.photos);setVideoReviewOn(on.videos);}});return()=>{alive=false;};},[]);
  const savedAssets=useRef(new Set<string>());
  const latest=useRef({messages,mode,style,character:null as CharacterProfile|null});
  const character=characters.find(c=>c.id===characterId)??null;
@@ -1019,7 +1022,7 @@ export function Studio(){
    }
   }
   const linked=carriedTag?[...changes,carriedTag]:changes;
-  const outgoing=uniqueById([...messages.flatMap(m=>m.attachments??[]).filter(a=>mentioned.includes(a.tag)&&!own.has(a.id)),...files,...(carried?[carried]:[])]);
+  let outgoing=uniqueById([...messages.flatMap(m=>m.attachments??[]).filter(a=>mentioned.includes(a.tag)&&!own.has(a.id)),...files,...(carried?[carried]:[])]);
   // Photos sent earlier in this chat (details only, no bytes): Whoush reuses ones it asked for instead of asking again. The latest ten, at most.
   // Earlier photos, and earlier videos where videos are checked (owner, 2026-11-08: a checked video stays usable in the next messages).
   const priorPhotos=uniqueById(messages.flatMap(m=>m.attachments??[])).filter(a=>(a.kind==="image"||(a.kind==="video"&&videoReviewOn))&&!outgoing.some(o=>o.id===a.id)).slice(-MAX_ATTACHMENTS);
@@ -1059,9 +1062,10 @@ export function Studio(){
    // The photos this turn sends must be checked first (lib/photo-review.ts). Usually they already are (checked right after upload); otherwise Whoush waits
    // in the chat with their progress and then goes on by itself. Earlier photos that cannot be used are simply left out.
    let prior=priorPhotos;
-   if(reviewOn){
+   const avail=reviewAvail.current?await reviewAvail.current.catch(()=>({photos:reviewOn,videos:videoReviewOn})):{photos:reviewOn,videos:videoReviewOn};
+   if(avail.photos){
     // A painted photo's marked copy is checked like the photo itself.
-    const mine=outgoing.filter(a=>a.kind==="image"||(a.kind==="video"&&videoReviewOn)).flatMap(a=>{const g=guideOf(a);return g?[a,g]:[a];}),unsure=[...mine,...prior].filter(a=>reviewsRef.current[a.id]?.state!=="safe");
+    const mine=outgoing.filter(a=>a.kind==="image"||(a.kind==="video"&&avail.videos)).flatMap(a=>{const g=guideOf(a);return g?[a,g]:[a];}),unsure=[...mine,...prior].filter(a=>reviewsRef.current[a.id]?.state!=="safe");
     if(unsure.length){
      if(!silent)setWaitingFor(unsure);
      await Promise.all(unsure.map(a=>checkPhoto(a)));
@@ -1073,6 +1077,10 @@ export function Studio(){
      }
      prior=prior.filter(a=>reviewsRef.current[a.id]?.state==="safe");
     }
+    // The role each check detected, for a photo still without one: a photo sent before its check came back had no «شخص» yet, so the server guessed
+    // "general" and never offered «زیباسازی» (live, 2026-11-11). The same rule as on upload: only with no role, and the message's words still win.
+    outgoing=outgoing.map(a=>{const r=reviewsRef.current[a.id],d=a.kind==="image"&&!a.role&&r?.state==="safe"?r.role:undefined;
+     return d&&roleAllowed("image",d as AttachmentRole)?{...withRole(a,d as AttachmentRole),roleAuto:true as const}:a;});
    }
    if(!silent)setThinking({stage:"reading",done:[],script:replyScriptFor(sentText),notes:{}});
  // Keeping the thread (lib/follow-up.ts): the photos the latest plan was built on, with the roles that plan gave them; the server keeps them for a
