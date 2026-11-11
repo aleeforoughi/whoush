@@ -81,7 +81,7 @@ test("a video with checked photos: the photos serve the opening-frame draft (a v
 
 test("router: a person's own photos go only to models documented to keep a face; a saved character (photos on the device) still to none",()=>{
  const ids=recommendMediaModels("یه عکس",undefined,{referenceImages:3,identityReference:true},"image").ranked.map(m=>m.id);
- assert.ok(ids.length&&ids.every(id=>id==="nano-banana-2"||id==="nano-banana-2-1"||id==="nano-banana-pro-2k"),ids.join());
+ assert.ok(ids.length&&ids.every(id=>id==="nano-banana-2"||id==="nano-banana-2-1"||id==="nano-banana-pro-2k"||id==="nano-banana-pro-4k"),ids.join());
  assert.ok(recommendMediaModels("یه عکس",undefined,{referenceImages:2},"image").ranked.some(m=>m.id.startsWith("seedream")),"a place or outfit photo: Seedream too");
  assert.equal(recommendMediaModels("یه عکس",undefined,{referenceImages:2,identityReference:true,savedCharacter:true},"image").ranked.length,0);
 });

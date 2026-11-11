@@ -134,6 +134,21 @@ export function preferDetail(p:GenerationProposal):GenerationProposal{
  const hi=p.suggestions.filter(s=>px(s.resolution)>=2&&!marked(s.modelId)).sort((a,b)=>a.neurons-b.neurons)[0];
  return hi&&px(p.suggestions.find(s=>s.modelId===p.selectedModelId)?.resolution)<2?{...p,recommendedModelId:hi.modelId,selectedModelId:hi.modelId,fixedNeurons:hi.neurons}:p;
 }
+/** The request asks for 4K: «4K», «۴k», «فورکی», «4 کی». */
+export function asksFor4K(text:string):boolean{
+ const t=normalizePersian(text).replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+ return /(^|[^\d])4\s*-?\s*(k|کی|کا)(?![a-z\u0600-\u06FF])/i.test(t)||/فور\s*کی/.test(t);
+}
+/**
+ * A request for 4K (owner, 2026-11-11: "if user wanted 4K offer that always") selects the 4K version of the recommended model, else the cheapest 4K
+ * model on offer; unchanged when none is offered. The menu keeps the other versions with their prices.
+ */
+export function preferRequestedResolution(p:GenerationProposal,text:string):GenerationProposal{
+ if(!asksFor4K(text))return p;
+ const fam=(n:string)=>n.split(" · ")[0].trim(),rec=p.suggestions.find(s=>s.modelId===p.selectedModelId)??p.suggestions[0],is4K=(r?:string)=>(r??"").toUpperCase()==="4K";
+ const pick=(rec&&p.suggestions.find(s=>is4K(s.resolution)&&fam(s.name)===fam(rec.name)))??p.suggestions.filter(s=>is4K(s.resolution)).sort((a,b)=>a.neurons-b.neurons)[0];
+ return pick?{...p,recommendedModelId:pick.modelId,selectedModelId:pick.modelId,fixedNeurons:pick.neurons}:p;
+}
 /**
  * The proposal set to the version of its recommended model whose length covers a source video (owner, 2026-11-08): the shortest at least as long, else the
  * longest; same resolution when that version exists. `seconds`: the length chosen, when the model has lengths to choose from.
@@ -1061,6 +1076,7 @@ export async function orchestrateCreativeTurn(rawInput:unknown,deps:Orchestrator
   return {status:"unsupported",turnId,plan:withMain(toPublicPlan(plan,refs,suggestedModel,input.style)),message:base+(suggestedModel?faSuggestion(suggestedModel):""),...(suggestedModel?{suggestedModel}:{}),reason:"no_model"};
  }
  if(beautified&&kind==="image")proposal=preferDetail(proposal);
+ proposal=preferRequestedResolution(proposal,input.text);
  // Length from the source video (owner, 2026-11-08: an edit or a replacement in a video lasts as long as that video): the recommended model's version
  // that covers it, at the same resolution. A video to continue is not a source of length.
  const source=kind==="video"?files.find(f=>f.kind==="video"&&f.role!=="continue"&&f.role!=="extend_back"&&f.durationSeconds):undefined;

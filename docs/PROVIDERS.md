@@ -31,6 +31,7 @@ All are generation only (no reference images yet), with audio off and the price 
 | Model id | Provider model | Provider list price | Neurons |
 |---|---|---|---|
 | `nano-banana-pro-2k` | Google `gemini-3-pro-image`, 2K | $0.134 | 2 |
+| `nano-banana-pro-4k` | Google `gemini-3-pro-image`, 4K (added 2026-11-11, owner: "if user wanted 4K offer that always"; chosen when the request asks for 4K, otherwise a version in the menu; not yet run live) | $0.24 | 3 |
 | `nano-banana-2` | Google `gemini-3.1-flash-image`, 1K | $0.067 | 1 |
 | `nano-banana-2-1` | Google `gemini-nano-banana-2.1`, 1K | $0.0336 | 1 |
 | `seedream-5-pro-2k` | BytePlus `dola-seedream-5-0-pro-260628`, about 2048×2048 | $0.09 | 2 |

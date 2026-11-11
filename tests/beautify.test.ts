@@ -413,3 +413,11 @@ test("later steps keep the picture's sharpness and the eyes' size; a retry asks 
  assert.ok(Array.isArray(j.eyes)&&j.eyes[0].startsWith("as large and as open"),"the eye lock is a rule");
  assert.deepEqual(Object.keys(j.edits),["pose"],"never an item that must visibly change");
 });
+
+test("the «زیباسازی» briefs are locked (owner, 2026-11-11: \"lock it\"): any change needs a live A/B the owner approves, then a regenerated fixture",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const {LOCK_CASES,lockedBrief}=await import("./beautify-lock-cases");
+ const locked=JSON.parse(readFileSync(new URL("./fixtures/beautify-locked.json",import.meta.url),"utf8")) as Record<string,string>;
+ assert.deepEqual(Object.keys(locked),LOCK_CASES.map(c=>c.id),"every locked case is checked");
+ for(const c of LOCK_CASES)assert.equal(lockedBrief(c),locked[c.id],"locked brief changed: "+c.id+" (see tests/beautify-lock-cases.ts)");
+});

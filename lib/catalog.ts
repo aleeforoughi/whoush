@@ -12,7 +12,7 @@ export function capabilityState(m:MediaModel,cap?:CapabilityName):CapabilityStat
  return m.evidenceSource==="agent_catalogue"&&has?"documented_unverified":"unknown";
 }
 /** Bump on ANY change to ids, capabilities or Neuron prices; quotes are bound to it. */
-export const MEDIA_CATALOG_VERSION = "2026-11-08.1";
+export const MEDIA_CATALOG_VERSION = "2026-11-11.1";
 // Per-model API reference pages (docs.higgsfield.ai/docs/models/**), read 2026-11-04: see docs/HIGGSFIELD_EVIDENCE.md.
 const SOUL_STANDARD_RATIOS = ["9:16","16:9","4:3","3:4","1:1","2:3","3:2"] as const;
 const SEEDANCE_2_5_RATIOS = ["16:9","4:3","1:1","3:4","9:16","21:9"] as const;
@@ -29,6 +29,11 @@ const INTONE_RATIOS = ["21:9","16:9","9:16","1:1","4:3","3:4"] as const;
 const GENJUTSU_720P_SKUS = [{upToSeconds:5,neurons:27},{upToSeconds:10,neurons:54},{upToSeconds:15,neurons:81},{upToSeconds:30,neurons:160}] as const;
 export const MEDIA_CATALOG: readonly MediaModel[] = [
   {id:"nano-banana-pro-2k",provider:"google",name:"Nano Banana Pro · 2K",kind:"image",description:"Detailed, realistic image generation",tags:["quality","realistic","portrait"],aliases:["nano banana","nanobanana","نانو بنانا","nano banana pro"],neurons:2,resolution:"2K",operations:["generate"],evidenceSource:"api_docs",verifiedApiPath:"/v1beta/interactions",providerModel:"gemini-3-pro-image",providerParams:{image_size:"2K"},
+    capabilities:{verified:true,evidence:"docs/evidence/GOOGLE.md",referenceImages:{supported:true,max:6},identityReferences:5,aspectRatios:["1:1","2:3","3:2","3:4","4:3","4:5","5:4","9:16","16:9","21:9"],audio:false,lipSync:false,motionReference:false,videoReference:false,startImage:false,endImage:false,videoContinuation:false}},
+  // 4K (owner, 2026-11-11: "if user wanted 4K offer that always"): Google lists gemini-3-pro-image at $0.24 per 4K image (docs/evidence/GOOGLE.md), so the
+  // approved formula gives ceil((0.24 + 0.05) / 0.128) = 3 Neurons. Picked when the request asks for 4K (lib/orchestrator.ts preferRequestedResolution),
+  // otherwise a version in the menu; the 2K version stays the default.
+  {id:"nano-banana-pro-4k",provider:"google",name:"Nano Banana Pro · 4K",kind:"image",description:"The most detailed version, 4K",tags:["quality","realistic","portrait"],aliases:["nano banana pro 4k","nano banana 4k","نانو بنانا 4k"],neurons:3,resolution:"4K",operations:["generate"],evidenceSource:"api_docs",verifiedApiPath:"/v1beta/interactions",providerModel:"gemini-3-pro-image",providerParams:{image_size:"4K"},
     capabilities:{verified:true,evidence:"docs/evidence/GOOGLE.md",referenceImages:{supported:true,max:6},identityReferences:5,aspectRatios:["1:1","2:3","3:2","3:4","4:3","4:5","5:4","9:16","16:9","21:9"],audio:false,lipSync:false,motionReference:false,videoReference:false,startImage:false,endImage:false,videoContinuation:false}},
   {id:"nano-banana-2-1",provider:"google",name:"Nano Banana 2.1",kind:"image",typicalSeconds:20,description:"Fast, affordable realistic images",tags:["cost","speed","realistic"],aliases:["nano banana 2.1","نانو بنانا ۲.۱"],neurons:1,resolution:"1K",operations:["generate"],evidenceSource:"api_docs",verifiedApiPath:"/v1beta/interactions",providerModel:"gemini-nano-banana-2.1",providerParams:{image_size:"1K"},
     capabilities:{verified:true,evidence:"docs/evidence/GOOGLE.md",referenceImages:{supported:true,max:10},identityReferences:4,aspectRatios:["1:1","1:4","1:8","2:3","3:2","3:4","4:1","4:3","4:5","5:4","8:1","9:16","16:9","21:9"],audio:false,lipSync:false,motionReference:false,videoReference:false,startImage:false,endImage:false,videoContinuation:false}},

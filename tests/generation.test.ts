@@ -316,7 +316,7 @@ test("router: two-argument calls and eligible explicit models behave as before",
 test("catalog: capability sanity, integer FX-independent prices, only models with a read API reference are verified",async()=>{
  assertValidCatalog();
  assert.ok(MEDIA_CATALOG_VERSION);
- assert.deepEqual(MEDIA_CATALOG.filter(m=>m.capabilities.verified).map(m=>m.id),["nano-banana-pro-2k","nano-banana-2-1","nano-banana-2","seedream-5-pro-2k","seedream-5-lite","seedance-2-0-720p-5s","seedance-2-0-720p-10s","seedance-2-0-mini-720p-5s","kling-3-0-720p-5s","kling-3-0-720p-10s","soul-image","seedance-2-5-5s","seedance-2-5-10s","seedance-2-5-480p-5s","seedance-2-5-480p-10s","seedance-2-5-720p-5s","seedance-2-5-720p-10s","genjutsu-replace","genjutsu-motion"]);
+ assert.deepEqual(MEDIA_CATALOG.filter(m=>m.capabilities.verified).map(m=>m.id),["nano-banana-pro-2k","nano-banana-pro-4k","nano-banana-2-1","nano-banana-2","seedream-5-pro-2k","seedream-5-lite","seedance-2-0-720p-5s","seedance-2-0-720p-10s","seedance-2-0-mini-720p-5s","kling-3-0-720p-5s","kling-3-0-720p-10s","soul-image","seedance-2-5-5s","seedance-2-5-10s","seedance-2-5-480p-5s","seedance-2-5-480p-10s","seedance-2-5-720p-5s","seedance-2-5-720p-10s","genjutsu-replace","genjutsu-motion"]);
  for(const m of MEDIA_CATALOG.filter(x=>x.capabilities.verified))assert.ok(m.provider==="higgsfield"||(m.providerModel&&m.capabilities.evidence?.startsWith("docs/evidence/")),m.id+": a direct-provider model names its provider model and evidence");
  const priced=MEDIA_CATALOG.filter(m=>!m.pricePending&&!m.sourceSecondsSkus),base=priced.map(m=>priceFor(m));
  for(const n of base)assert.ok(Number.isSafeInteger(n)&&n>0);
@@ -511,4 +511,17 @@ test("an unknown submission keeps its reservation and is resent with the same ke
  assert.equal(sent.length,before);assert.equal(d3.store.get(j3.id)?.state,"submission_unknown");assert.equal(d3.ledger.get(j3.id)?.state,"reserved");
  // It cannot be canceled into a release either: nobody knows whether the provider has it.
  assert.equal((await cancelJob(j3.id,"owner-a",d3))?.canceled,false);
+});
+
+test("a request for 4K selects the 4K version (owner, 2026-11-11: \"if user wanted 4K offer that always\"); 2K stays the default",async()=>{
+ const {asksFor4K,preferRequestedResolution,preferDetail}=await import("../lib/orchestrator");
+ const {buildProposal}=await import("../lib/agent");
+ for(const t of ["زیباسازی کن 4K","با کیفیت ۴k بساز","فورکی بده","make it 4k","4 کی"])assert.ok(asksFor4K(t),t);
+ for(const t of ["یه عکس","4 کیلو","۴ کاربر","1440p","4:5"])assert.ok(!asksFor4K(t),t);
+ const base=preferDetail(buildProposal("یه پرتره واقعی",undefined,undefined,"image"));
+ assert.equal(base.selectedModelId,"nano-banana-pro-2k","2K by default");
+ assert.ok(base.suggestions.some(s=>s.modelId==="nano-banana-pro-4k"&&s.neurons===3),"4K is offered in the menu at 3 Neurons");
+ const four=preferRequestedResolution(base,"زیباسازی کن، 4K");
+ assert.equal(four.selectedModelId,"nano-banana-pro-4k");assert.equal(four.fixedNeurons,3);
+ assert.equal(preferRequestedResolution(base,"زیباسازی کن"),base);
 });
