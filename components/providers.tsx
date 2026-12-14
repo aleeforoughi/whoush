@@ -3,6 +3,8 @@ import {useEffect,type ReactNode} from "react";
 import {FeatherPortalProvider,TooltipProvider} from "@aleeforoughi/feather-react";
 import {UiLangProvider} from "@/components/ui-language";
 import type {UiLang} from "@/lib/ui-lang";
+// Under /one, this app's own paths get the base path (lib/base-path-shim.ts); a no-op in `next dev`.
+import "@/lib/base-path-shim";
 
 /**
  * Whoush wraps the app once with what Feather's FeatherProvider provides (portal container and tooltips), minus its

@@ -1,7 +1,7 @@
 "use client";
 import {useState,type ComponentType,type ReactNode} from "react";
 import Link from "next/link";
-import {Clapperboard,Menu,MessageSquarePlus,MessagesSquare,X} from "lucide-react";
+import {Menu,MessageSquarePlus,MessagesSquare,X} from "lucide-react";
 import {Button,Icon,Sheet,SheetClose,SheetContent,SheetDescription,SheetTitle,SheetTrigger,Tooltip,TooltipContent,TooltipTrigger,buttonVariants,cn} from "@aleeforoughi/feather-react";
 import {BrandMark} from "@/components/qd/brand-mark";
 import {NewProjectDialog,ProjectsSection} from "@/components/qd/projects-section";
@@ -38,8 +38,6 @@ export function RailContent({labels,current,activeProjectId,onNewProject,onNavig
   <nav aria-label={S.rail.nav} className="shrink-0">
    <ul className="flex flex-col gap-1">
     <li><RailLink href={activeProjectId?"/?project="+encodeURIComponent(activeProjectId):"/"} icon={MessagesSquare} label={S.rail.chat} active={current==="chat"} labels={labels} onNavigate={onNavigate}/></li>
-    {/* Qooe One: Whoush's full studio (making, editing, characters, Neurons) until this chat does all it does. */}
-    <li><RailLink href="/studio" icon={Clapperboard} label={S.rail.hub} active={current==="hub"} labels={labels} onNavigate={onNavigate}/></li>
    </ul>
   </nav>
   <ProjectsSection mode={labels} base={current==="hub"?"/hub":"/"} activeId={activeProjectId} onNavigate={onNavigate} onNotice={onNotice}/>

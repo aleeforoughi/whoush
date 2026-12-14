@@ -2,14 +2,14 @@ import {readFile} from "node:fs/promises";
 import {join} from "node:path";
 import {NextResponse} from "next/server";
 import {cookies} from "next/headers";
-import {getJob,runningFor,startTurn,stopJob,talkFrom} from "@/lib/q/jobs";
+import {approvePlan,getJob,planStatuses,runningFor,startTurn,stopJob,talkFrom} from "@/lib/q/jobs";
 import {addMessage,createProject,filesDir,getProject,isProjectId,listProjects,resetProject,saveUpload,userKey} from "@/lib/q/store";
 
 /**
  * Qooe One's engine for the shared chat (Qooe Chat Experience engine contract, qooe-chat-experience/QOOE_CHAT_EXPERIENCE.md), under /api/q:
- * projects (list, create, get), projects/<p>/chat, reset, jobs/<id>/events (SSE) and jobs/<id>/stop, files/<p>/<name>. The design-studio parts of
- * the contract (hub, lines, history, pilots, approvals, comments, refs, notify) answer empty: Qooe One has none of them yet, and the chat shows
- * nothing for an empty answer. Every project belongs to the person Qooe Account signed in (lib/q/store.ts).
+ * projects (list, create, get), projects/<p>/chat, reset, jobs/<id>/events (SSE) and jobs/<id>/stop, files/<p>/<name>, and approvals: each plan
+ * is a "foundation" version in the hub, and projects/<p>/foundation/approve makes it (lib/q/jobs.ts approvePlan). The other design-studio parts
+ * (lines, history, pilots, comments, refs, notify) answer empty: Qooe One has none of them yet, and the chat shows nothing for an empty answer. Every project belongs to the person Qooe Account signed in (lib/q/store.ts).
  */
 export const dynamic="force-dynamic";
 const noStore={"Cache-Control":"no-store"};
@@ -31,6 +31,11 @@ export async function GET(req:Request,{params}:Ctx){
  if(a==="projects"&&b&&!c){
   const p=await getProject(u,b);if(!p)return missing();
   return json({id:p.id,messages:p.messages,files:[],running:runningFor(u,p.id),hasSession:false});
+ }
+ if(a==="projects"&&b&&c==="hub"){
+  if(!(await getProject(u,b)))return missing();
+  const foundation=await planStatuses(u,b);
+  return json({...(EMPTY_GET.hub as object),foundation,approved:foundation.filter(f=>f.status==="approved").at(-1)?.version??null});
  }
  if(a==="projects"&&b&&c&&c in EMPTY_GET)return (await getProject(u,b))?json(EMPTY_GET[c]):missing();
  if(a==="projects"&&b&&c==="history")return json({line:"",scope:"",kind:"",latest:0,versions:[]});
@@ -64,7 +69,7 @@ export async function GET(req:Request,{params}:Ctx){
 }
 
 export async function POST(req:Request,{params}:Ctx){
- const u=userKey(req.headers),[a,b,c]=(await params).path;
+ const u=userKey(req.headers),[a,b,c,d]=(await params).path;
  let body:Record<string,unknown>={};try{body=await req.json() as Record<string,unknown>;}catch{/* an empty body */}
  if(a==="projects"&&!b){
   const name=typeof body.name==="string"?body.name:"";
@@ -82,6 +87,12 @@ export async function POST(req:Request,{params}:Ctx){
   }
   if(!message&&!files.length)return json({detail:"Write a message."},400);
   return json({job:await startTurn(u,b,message||"(files)",shown||"(files)",files,talkFrom((await cookies()).get("qooe-lang")?.value))});
+ }
+ if(a==="projects"&&b&&c==="foundation"&&d==="approve"){
+  const v=Number(body.version);if(!Number.isSafeInteger(v)||v<1)return json({detail:"Which version?"},400);
+  if(runningFor(u,b))return json({detail:"Qooe One is still working on this project."},409);
+  const r=await approvePlan(u,b,v,talkFrom((await cookies()).get("qooe-lang")?.value));
+  return r?json(r):missing();
  }
  if(a==="projects"&&b&&c==="reset"){await resetProject(u,b);return json({ok:true});}
  if(a==="projects"&&b&&c==="steer"){

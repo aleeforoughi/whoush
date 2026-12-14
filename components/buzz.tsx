@@ -1,4 +1,5 @@
 "use client";
+import {at} from "@/lib/base-path";
 /**
  * «الو!؟» (owner, 2026-11-08: "if Whoush waits for an answer and the user is idle more than 2 minutes, a buzz sticker, bold blue «الو!؟», only once,
  * with a buzz chime and one vibration pulse"). Whoush's own sticker and sound (synthesized for Whoush, no recorded or borrowed audio). With reduced
@@ -9,7 +10,7 @@ export const BUZZ_FA="الو!؟";
 
 /** Whoush's own buzz (owner, 2026-11-08: "like the messenger buzz, not a vibration sound; smooth, not electrical"): a soft wobbling hum that rises
  * into a clear bell, in a small room, synthesized for Whoush (scripts/buzz-sound.mjs), about a second. */
-export const BUZZ_SOUND_URL="/sounds/buzz.wav";
+export const BUZZ_SOUND_URL=at("/sounds/buzz.wav");
 let audio:HTMLAudioElement|undefined,primed=false;
 /** iPhone Safari plays a sound only after the page was touched: the first tap or key primes the buzz silently, so it can sound later on its own. */
 export function primeBuzz(){

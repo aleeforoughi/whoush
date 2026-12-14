@@ -10,9 +10,10 @@
  */
 import {AutoProcessor,RawImage,SamModel,env,type Processor,type Tensor} from "@huggingface/transformers";
 import {refineMask} from "./mask-refine";
+import {at} from "./base-path";
 
-env.allowRemoteModels=false;env.allowLocalModels=true;env.localModelPath="/models/";
-if(env.backends.onnx.wasm)env.backends.onnx.wasm.wasmPaths="/models/ort/";
+env.allowRemoteModels=false;env.allowLocalModels=true;env.localModelPath=at("/models/");
+if(env.backends.onnx.wasm)env.backends.onnx.wasm.wasmPaths=at("/models/ort/");
 const ID="Xenova/slimsam-77-uniform";
 
 type Embedded={sizes:{original:[number,number][];reshaped:[number,number][]};emb:Record<string,Tensor>};

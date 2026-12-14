@@ -21,7 +21,7 @@ export const PRODUCT={
    attach:{note:"فایل‌ها با پیامت فرستاده و کنار این گفت‌وگو نگه داشته می‌شن."},voiceBar:{start:"با Qooe One حرف بزن"},
    stages:{live:{reading:"دارم پیامت رو می‌خونم…",planning:"دارم صحنه، دوربین و نور رو می‌چینم…",researching:"دارم تحقیق می‌کنم و مرجع‌های آزاد پیدا می‌کنم…",building:"دارم می‌سازمش…",checking:"دارم پرامپت رو چک می‌کنم…",reviewing:"دارم قبل از ساخت ریسک‌ها رو بررسی می‌کنم…"},
     done:{reading:"پیامت رو خوندم",planning:"صحنه، دوربین و نور رو چیدم",researching:"تحقیق کردم و مرجع‌های آزاد پیدا کردم",building:"ساختمش",checking:"پرامپت رو چک کردم",reviewing:"ریسک‌ها رو قبل از ساخت بررسی کردم"}},
-   progress:{why:"اول برنامه‌ریزی، تحقیق و بررسی رو با سریع‌ترین و ارزون‌ترین مدل‌ها انجام می‌دم تا لازم نباشه چند بار بسازی و نورونت هدر بره."}},
+   progress:{why:"اول برنامه‌ریزی، تحقیق و بررسی رو با سریع‌ترین و ارزون‌ترین مدل‌ها انجام می‌دم تا لازم نباشه چند بار بسازی و Qoinهات هدر بره."}},
   fi:{app:{name:"Qooe One",title:"Qooe One",description:"Qooe One: sakht, virayesh va takmil-e aks va video too ye goftogu.",chatLabel:"Goftogu ba Qooe One",heading:"Qooe One"},
    rail:{hub:"Studio",menuTitle:"Menu-ye Qooe One",home:"Qooe One, khaneh"},
    empty:{title:"Emrooz chi besazim?",subtitle:"Aks ya videoyi ke too zehnet-e ro baram tarif kon. Sahneh, doorbin va noor ro michinam va ghabl az sakht, gheymat-e sabetesh ro behet migam.",
@@ -33,7 +33,7 @@ export const PRODUCT={
    attach:{note:"File-ha ba payamet ferestadeh va kenar-e in goftogu negah dashteh mishan."},voiceBar:{start:"Ba Qooe One harf bezan"},
    stages:{live:{reading:"Daram payamet ro mikhoonam…",planning:"Daram sahneh, doorbin va noor ro michinam…",researching:"Daram tahghigh mikonam va marja'-haye azad peyda mikonam…",building:"Daram misazamesh…",checking:"Daram prompt ro check mikonam…",reviewing:"Daram ghabl az sakht risk-ha ro barresi mikonam…"},
     done:{reading:"Payamet ro khoondam",planning:"Sahneh, doorbin va noor ro chidam",researching:"Tahghigh kardam va marja'-haye azad peyda kardam",building:"Sakhtamesh",checking:"Prompt ro check kardam",reviewing:"Risk-ha ro ghabl az sakht barresi kardam"}},
-   progress:{why:"Aval barnameh-rizi, tahghigh va barresi ro ba sari'-tarin va arzoon-tarin model-ha anjam midam ta lazem nabasheh chand bar besazi va neuron-et hadar bereh."}},
+   progress:{why:"Aval barnameh-rizi, tahghigh va barresi ro ba sari'-tarin va arzoon-tarin model-ha anjam midam ta lazem nabasheh chand bar besazi va Qoin-hat hadar bereh."}},
  },
  /** What the product is for, in one line: the engine's goal the chat serves. */
  goal:"Pictures and videos made, edited and finished in one conversation.",
