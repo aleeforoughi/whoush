@@ -1,0 +1,13 @@
+[Unit]
+Description=Qooe One's provider keys from Parameter Store, before the app starts
+After=network-online.target
+Wants=network-online.target
+Before=qooe-one-web.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/srv/qooe-one/app/deploy/one/keys-from-ssm.sh
+
+[Install]
+WantedBy=multi-user.target

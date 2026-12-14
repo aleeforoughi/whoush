@@ -1,7 +1,8 @@
 [Unit]
 Description=Qooe One (qooe.ai/one, Next standalone) on :3798, reachable only from the qooe.ai web server
-After=network-online.target
+After=network-online.target qooe-one-keys.service
 Wants=network-online.target
+Requires=qooe-one-keys.service
 
 [Service]
 User=qooeone
@@ -9,6 +10,7 @@ Group=qooeone
 WorkingDirectory=/srv/qooe-one/web
 EnvironmentFile=/etc/qooe-one.env
 EnvironmentFile=-/srv/qooe-one/secret.env
+EnvironmentFile=-/srv/qooe-one/keys.env
 ExecStart=/usr/bin/node server.js
 Restart=always
 RestartSec=3

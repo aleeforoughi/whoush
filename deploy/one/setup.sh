@@ -14,7 +14,7 @@ if ! swapon --show | grep -q /swapfile; then                   # t3.small has 2 
 fi
 if [ ! -f $D/.tools-1 ]; then                                  # system tools, once
   apt-get update -y
-  apt-get install -y ffmpeg curl unzip ca-certificates
+  apt-get install -y ffmpeg curl unzip ca-certificates python3
   if ! node -v 2>/dev/null | grep -q '^v22'; then
     curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt-get install -y nodejs
   fi
@@ -38,13 +38,13 @@ chown -R qooeone:qooeone $D/data $D/tmp $D/home $D/web
 chmod -R a+rX $APP
 
 install -m 644 $APP/deploy/one/qooe-one.env /etc/qooe-one.env
-for u in qooe-one-web.service qooe-one-idle.service qooe-one-idle.timer; do
+for u in qooe-one-keys.service qooe-one-web.service qooe-one-idle.service qooe-one-idle.timer; do
   install -m 644 $APP/deploy/one/$u /etc/systemd/system/$u
 done
 chmod +x $APP/deploy/one/*.sh
 systemctl daemon-reload
-systemctl enable qooe-one-web qooe-one-idle.timer >/dev/null 2>&1
-systemctl restart qooe-one-web
+systemctl enable qooe-one-keys qooe-one-web qooe-one-idle.timer >/dev/null 2>&1
+systemctl restart qooe-one-keys qooe-one-web
 systemctl start qooe-one-idle.timer
 for i in $(seq 1 40); do curl -fsS -o /dev/null http://127.0.0.1:3798/one 2>/dev/null && break; sleep 1; done
 echo "web $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3798/one)"

@@ -32,13 +32,16 @@ export function generationGate(model?:MediaModel):{live:boolean;blockers:string[
 /** Generation modes: `demo` (mock, no media), `live` (every launch gate passed) and `dev_live` (owner-only local testing, below). */
 export type GenerationMode="demo"|"live"|"dev_live";
 /**
- * Owner-only local testing against the real providers. On only under `next dev` (NODE_ENV=development) with WHOUSH_DEV_LIVE_TEST=true, so a production
- * build can never enable it. It does not assert any launch authorization: the production gates above stay closed. It never charges Neurons, only
- * verified model paths are callable, and real media submissions are capped per server process (WHOUSH_DEV_LIVE_MAX_SUBMITS, default 5, at most 50).
+ * Owner and admin testing against the real providers. On under `next dev` (NODE_ENV=development) with WHOUSH_DEV_LIVE_TEST=true, or on Qooe One's own
+ * admin-only machine with WHOUSH_ADMIN_LIVE_TEST=true (owner, 2026-12-14: "Admin test mode", deploy/one/qooe-one.env; qooe.ai lets only admins reach
+ * that machine). It does not assert any launch authorization: the production gates above stay closed. It never charges Neurons, only verified model
+ * paths are callable, and real media submissions are capped per server process (WHOUSH_DEV_LIVE_MAX_SUBMITS, default 5, at most 50, or "unlimited":
+ * owner, 2026-12-14, "unlimited for admin").
  */
 export function devLiveTest():{enabled:boolean;maxSubmits:number}{
- const e=process.env,n=Number(e.WHOUSH_DEV_LIVE_MAX_SUBMITS??"5");
- return {enabled:e.WHOUSH_DEV_LIVE_TEST==="true"&&e.NODE_ENV==="development",maxSubmits:Number.isSafeInteger(n)&&n>0&&n<=50?n:5};
+ const e=process.env,raw=e.WHOUSH_DEV_LIVE_MAX_SUBMITS??"5",n=Number(raw);
+ const enabled=(e.WHOUSH_DEV_LIVE_TEST==="true"&&e.NODE_ENV==="development")||e.WHOUSH_ADMIN_LIVE_TEST==="true";
+ return {enabled,maxSubmits:raw==="unlimited"?Number.POSITIVE_INFINITY:Number.isSafeInteger(n)&&n>0&&n<=50?n:5};
 }
 const devSubmits=()=>((globalThis as {__whoushDevSubmits?:{n:number}}).__whoushDevSubmits??={n:0});
 export const devSubmitCount=()=>devSubmits().n;

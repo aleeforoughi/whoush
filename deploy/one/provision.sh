@@ -16,13 +16,14 @@ say() { echo "· $*"; }
 read SUBNET SG_WEB VPC < <(aws ec2 describe-instances --instance-ids $WEB --query 'Reservations[0].Instances[0].[SubnetId,SecurityGroups[0].GroupId,VpcId]' --output text)
 AMI=$(aws ssm get-parameter --name /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id --query Parameter.Value --output text)
 
-say "role: Systems Manager and its own deploy files only (no keys: the launch gates are closed)"
+say "role: Systems Manager, its own deploy files, and its keys in Parameter Store (/qooe/one/*)"
 N=qooe-one
 TRUST='{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"ec2.amazonaws.com"},"Action":"sts:AssumeRole"}]}'
 aws iam get-role --role-name $N >/dev/null 2>&1 || aws iam create-role --role-name $N --assume-role-policy-document "$TRUST" --tags $TAG >/dev/null
 aws iam attach-role-policy --role-name $N --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
 aws iam put-role-policy --role-name $N --policy-name qooe-one --policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[
-  {\"Effect\":\"Allow\",\"Action\":\"s3:GetObject\",\"Resource\":\"arn:aws:s3:::$BUCKET/one/*\"}]}"
+  {\"Effect\":\"Allow\",\"Action\":\"s3:GetObject\",\"Resource\":\"arn:aws:s3:::$BUCKET/one/*\"},
+  {\"Effect\":\"Allow\",\"Action\":[\"ssm:GetParameter\",\"ssm:GetParameters\",\"ssm:GetParametersByPath\"],\"Resource\":[\"arn:aws:ssm:us-east-2:$ACCT:parameter/qooe/one\",\"arn:aws:ssm:us-east-2:$ACCT:parameter/qooe/one/*\"]}]}"
 aws iam get-instance-profile --instance-profile-name $N >/dev/null 2>&1 || {
   aws iam create-instance-profile --instance-profile-name $N >/dev/null
   aws iam add-role-to-instance-profile --instance-profile-name $N --role-name $N; sleep 10; }
