@@ -27,6 +27,14 @@ Status: approved by the owner, 2026-12-14 ("Approve all": D1-D6 as recommended).
 10. **Qooe Avatars**: Whoush uses Qooe Avatars to create avatars and clones of them. The user always has access to the avatars they created,
     to reuse in videos or images, and can create new avatars and clones inside the Qooe chat.
 
+11. **Qooe One**: "then whoush will be Qooe One and deploys to aws on qooe.ai/one".
+12. **Languages, every Qooe product**: "all products are multilanguage, English, Persian, and detected language based on ip offers on the drop down of
+    language as well, with always default english"; "for example in dubai, always english and persian there, english as default, but ip as detects
+    dubai it adds arabic in the list as well for another option. first time ever an ip opens the qooe, it asks with a modal, if they want to continue
+    in english or their native location language."; "make sure languages like arabic and persian are RTL, as same as other languages that are RTL,
+    style and layout adopts the RTL layout"; "So always english default, with always Persian and Fingilish in the list + location ip language"; "never mention FA or EN or
+    intialis for languages, instead use their wording, پارسی, Finiglish, English".
+
 ## Owner decisions (approved 2026-12-14)
 
 | # | Decision | Why it blocks |
@@ -36,6 +44,8 @@ Status: approved by the owner, 2026-12-14 ("Approve all": D1-D6 as recommended).
 | D3 | **Web search for Hyper Image.** **Approved**, recorded in `docs/RESEARCH_PIPELINE.md`. | Whoush research is limited to Wikimedia Commons and Openverse (owner decision 2026-11-06, `lib/research.ts`). Hyper Image's web and Google search needs that rule widened, and a licence policy for what search results may be used for (reference only, never pasted into output). |
 | D4 | **Where the Movix tools run.** | Movix Edit Lite, XYZ, SAM 2.1 tracking, compositing and Hyper Image are Python (numpy, ffmpeg, Blender). Whoush is Next.js. **Approved:** one shared **Qooe media worker** (Python service) that Whoush, Movix and Avatars all call, rather than porting to TypeScript. |
 | D5 | **Persian and RTL in the qooechat template.** | The template chat is English, left to right. **Approved:** add RTL and per-language strings to the template in qooechat and release them to every service, instead of a large Whoush-only slot. |
+| D7 | **Whoush becomes Qooe One, served on AWS at `qooe.ai/one`** (owner, 2026-12-14). | The product name, the base path and the deploy. See P9. |
+| D8 | **Every Qooe product is multi-language at run time** (owner, 2026-12-14): English (always the default), Persian and Finglish always in the language menu, plus the visitor's local language from their IP (Dubai → Arabic). The first visit asks once, in a modal: English or the local language. Every right-to-left language (Arabic, Persian and the others) gets the mirrored layout. | Replaces the build-time `PRODUCT.lang` of qooechat 1.8.0 and Whoush's Persian default. See P10. |
 | D6 | **Qooe Avatars as the one character store.** | Whoush has its own character studio (`components/character-studio.tsx`, `lib/character-store.ts`). **Approved:** Qooe Avatars (Qoolon 1.0 API) becomes the source of truth and Whoush's characters are migrated into it. |
 
 ## Phases
@@ -122,5 +132,56 @@ Each phase: its own PR, `npm run test`, `npm run typecheck`, `npm run build` act
 - Open question: what "clone" means here (a variant of an avatar such as another look, age or style, or a copy owned by another
   account). The API today has characters, wardrobes and a voice clone, with no avatar-clone route.
 
+### P9: Qooe One on qooe.ai/one
+- **Name**: Whoush → Qooe One in the interface, the qooechat `product.json` (`id: "one"`), `lib/product.ts` and the services list. "Whoush" appears
+  333 times in `app/`, `components/` and `lib/` (some are code comments and owner quotes, which stay as history); the Persian name and the
+  brand mark need the owner's words for Qooe One in Persian. Repo and folder names can stay `whoush` until the owner says otherwise.
+- **Base path `/one`**: Next's `basePath` plus the template's `lib/base.ts` (`NEXT_PUBLIC_BASE_PATH`), as Qooe Design does under `/design`.
+- **Deploy**: follow Qooe Design's pattern (`~/Craxive/deploy/design/`): its own EC2 machine in us-east-2 on the qooe.ai web server's network,
+  reachable only from that server, keys from SSM Parameter Store, started by Qooe Account when someone opens it and stopped when idle; the
+  qooe.ai web server routes `/one` to it. The Qooe media worker (D4) needs its own sizing (video and GPU work).
+- **Before it goes live**: `docs/LAUNCH_GATES.md` still applies in full (provider and ArgoLink terms, payments, moderation, ledger). Every
+  AWS change and every deploy needs the owner's OK first; nothing is provisioned by this plan.
+- Open: Qooe Design calls Claude through Amazon Bedrock on AWS. Qooe One's rule is the direct Anthropic API (D1); confirm whether Qooe One
+  on AWS should also use Bedrock.
+
+### P10: Languages at run time, for every Qooe product (qooechat 1.10.0 and 1.10.1 + Qooe Account)
+**Status (2026-12-14): built and pushed.** qooechat 1.10.0 (`459fbf4`) and 1.10.1 (`ae89496`), released to Qooe Design, Film, Avatars and
+Tunes, with each product's `app/layout.tsx` wired; Qooe Account `a49576d` (`GET /lang`). Words: English, پارسی, Finglish and العربية; the
+other 19 first-wave languages are not written yet. **Not deployed**: Qooe Account and the products still need their deploy. Open: the
+language saved on the account (it is a cookie only today), and the first-visit modal on Qooe Account's own pages.
+- **The menu (owner, 2026-12-14)**: always English (the default), Persian and Finglish, plus the local language of the visitor's country when it is neither and has a translation
+  (UAE → Arabic). The choice is a cookie on `qooe.ai` (path `/`), so it holds across /account, /design, /one, /film…, and is saved on the
+  signed-in account so it follows the person to another device.
+- **Detection (as built)**: Caddy's `forward_auth` passes no cookie from `/verify` back to the browser, and Qooe Tunes is a static site, so
+  the offer is a cookie, not a header: on a first visit the chat asks Qooe Account's `GET /account/lang` once; it maps the IP (from
+  `X-Forwarded-For`) to a country in a local database (`account/geo.py`, no outside call per request) and sets `qooe-lang-offer` (the language,
+  or `none`). The IP is used for this lookup only, never stored or logged. **Database (owner, 2026-12-14): DB-IP Lite** (IP to country, CC BY 4.0: its credit line is at the foot of Qooe Center), fetched
+  monthly onto the server (`deploy/geo-update.sh`, `/etc/cron.monthly/qooe-geo`).
+- **Language names (owner, 2026-12-14)**: a language is always shown by its own name, written in its own script, never by a code, an initial
+  or an abbreviation: **English**, **پارسی** (not «فارسی», not "FA", not «فا»), **Finglish**, **العربية**, **Türkçe**, **Español**, **中文**…
+  This holds in the menu, the menu's button, the first-visit modal and every label or aria text; the menu's button shows the current
+  language's full name. Codes (`en`, `fa`, `fa-Latn`, `ar`) exist only inside the code: the `<html lang>` attribute, the cookie value and the
+  headers. Whoush's current switch shows «فا» / "Fin" (`components/ui-language.tsx`) and is replaced by this menu.
+- **First visit**: no language cookie yet and a local language on offer → a modal: "Continue in English" or "Continue in العربية" (the local
+  language by its own name). Either answer sets the cookie, so it is asked once per browser. With no local language on offer (an English or
+  Persian country) no modal; English. Qooe Account's own pages (sign-in, Qooe Center) show the same modal, so the first page anyone sees asks.
+- **Right to left, for every RTL language** (Arabic, Persian, Urdu, Hebrew, Pashto, Kurdish Sorani, Sindhi, Uyghur, Dhivehi, Yiddish): one
+  table in `lib/lang.ts` gives each language its direction, locale and font. `<html lang dir>` comes from it; the chat already uses logical
+  (start/end) styles, mirrored arrows and Feather's RTL fixes (1.8.0), so every RTL language gets the mirrored layout, not just Persian. Each
+  RTL script gets a matching font (Vazirmatn for Persian, an Arabic face for Arabic) and the taller line height `globals.css` gives Persian.
+- **Strings**: one overlay per language over English (as `strings-fa.ts`). A language is offered only once its overlay exists and has been
+  reviewed. **Which (owner, 2026-12-14): "all languages most common"**: the most widely spoken languages, first wave Arabic, Chinese (Simplified),
+  Spanish, Hindi, French, Portuguese, Russian, Bengali, Japanese, German, Turkish, Urdu, Indonesian, Korean, Italian, Vietnamese, Thai,
+  Polish, Dutch, Ukrainian and Hebrew; a country maps to its main language, and a country whose language has no overlay yet gets no offer.
+- **Switching (as built)**: the menu sets the cookie and reloads; a script in `<head>` (`lib/lang-script.ts`) sets `<html lang dir>` from the
+  cookies before paint, and the shared chat renders after it mounts (`lang-ready.tsx`), so the words never flash in the wrong language. A
+  translation is used only where the product kept the template's English (`lib/strings-base.ts`); a product translates its own words in
+  `words` in `lib/product.ts`. Avatars' own pages keep their پارسی / English switch, now English by default.
+- **Whoush / Qooe One**: today Persian by default with Finglish as its second language (`lib/ui-lang.ts`). Under D8 it opens in English.
+  **Finglish is in every product's menu** (owner, 2026-12-14: "always Persian and Fingilish in the list"), left to right: a `strings-fi.ts`
+  overlay in the template, written from the Persian one with Whoush's Finglish dictionary (`lib/i18n/finglish.json`) and hand-checked.
+
 ## Suggested order
-P0 → P1 → P2 → (P3, P4, P8 in parallel) → P5 → P6 → P7. P3 and P4 need no AI provider, so they can start as soon as P1 lands.
+P0 → P1 → P2 → (P3, P4, P8 in parallel) → P5 → P6 → P7 → P9 (the rename can land with P1; the deploy comes last, after the launch gates). P10 goes into the template before the Whoush adoption
+(P1) so Qooe One adopts the run-time languages directly. P3 and P4 need no AI provider, so they can start as soon as P1 lands.
