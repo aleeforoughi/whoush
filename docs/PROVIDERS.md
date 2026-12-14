@@ -1,6 +1,12 @@
 # Media providers
 
-**Owner decision, 2026-11-05:** image and video generation use approved **direct** provider APIs (Google, ByteDance through BytePlus, Kling) plus Higgsfield. No resellers, middle platforms or proxies. Recorded in `CLAUDE.md`.
+**Provider routing (owner, 2026-12-14):** image and video models: always ArgoLink. LLMs: ArgoLink, except Anthropic models (`claude-*`), which use the direct Anthropic API. Backup: when ArgoLink fails or is out of credit, ArgoLink-routed calls fall back to the **BytePlus API (ModelArk) and its own models**.
+
+**Owner decision, 2026-12-14 (replaces 2026-11-05):** image and video generation go through **ArgoLink** (`https://argolink.io/v1`, `ARGOLINK_API_KEY`), the gateway Movix uses, choosing the best-fitting model among those it lists (`docs/WHOUSH_QOOE_PLAN.md` D1, evidence `docs/evidence/ARGOLINK.md`). Not built yet: the adapters below are what runs today and stay until the ArgoLink adapter replaces them (plan P2). After P2, BytePlus is the only direct media provider kept, as the backup; Google, Kling and Higgsfield direct are retired.
+
+**BytePlus backup (owner, 2026-12-14):** used only when an ArgoLink call fails (outage, error) or ArgoLink reports no credit. Each backup job is quoted from BytePlus's own price (its SKU differs from the ArgoLink one), never silently re-charged at the ArgoLink price; a job that reached ArgoLink with an unclear outcome is never also sent to BytePlus (no double generation or charge). The BytePlus backup model for each task comes from BytePlus's documented catalogue (`docs/evidence/BYTEPLUS.md`).
+
+*Superseded rule, kept for the record:* image and video generation use approved **direct** provider APIs (Google, ByteDance through BytePlus, Kling) plus Higgsfield. No resellers, middle platforms or proxies (owner, 2026-11-05).
 
 API facts for each provider are in `docs/evidence/` and must be read from the provider's own documentation before any model is added.
 
@@ -50,7 +56,7 @@ All are generation only (no reference images yet), with audio off and the price 
 
 ## Open owner decisions
 
-1. **Written permissions before any customer use:**
+1. **Written permissions before any customer use** (with ArgoLink, also ArgoLink's own terms: reselling, end-user regions, and whether each upstream provider's terms reach through it):
    - BytePlus: reselling video (Service-Specific Terms §4.2) and the SaaS resale clause (§6.2)
    - Kling: "own use only" (§10.3)
    - Google: available regions only, and 18+ users only

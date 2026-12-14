@@ -1,5 +1,7 @@
 # Research-first generation
 
+**Owner decision, 2026-12-14 (`docs/WHOUSH_QOOE_PLAN.md` D3, P6; not built):** Hyper Image, for every image generation, may use web search and Google search for reference details, beyond the Wikimedia Commons and Openverse sources below. Search results are references for the planner and the image model only: never pasted into a customer's output, and their source is kept with each reference.
+
 **Owner direction, 2026-11-06:** Whoush plans first and researches before it generates. It never relies on an image or video model alone for something with a real identity, in any category. Research is quick, effective and cheap, and then Whoush moves on.
 
 **Categories:**

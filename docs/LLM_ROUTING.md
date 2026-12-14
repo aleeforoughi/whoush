@@ -1,6 +1,8 @@
 # Private LLM routing
 
-The planner LLMs are internal: customers never see a model, vendor, tier, score or selector (`CLAUDE.md`, `docs/ARCHITECTURE.md`). Everything below is privileged audit data. Higgsfield stays the only image and video generator.
+The planner LLMs are internal: customers never see a model, vendor, tier, score or selector (`CLAUDE.md`, `docs/ARCHITECTURE.md`). Everything below is privileged audit data. Media generation goes through ArgoLink (owner decision 2026-12-14, `docs/PROVIDERS.md`).
+
+**Planned (owner, 2026-12-14, `docs/WHOUSH_QOOE_PLAN.md` P2; not built):** GPT Sol picks the media model for each job from the ArgoLink catalogue (`gpt-6.2-sol`; the owner named Sol 6.3, which ArgoLink does not list yet); Sonnet and Opus reason about image edits, video edits and prompts; when Sol, Opus and Sonnet fail, `gpt-6.3-astra` writes a solution and hands it back to them. **LLM routes (owner, 2026-12-14):** every non-Anthropic LLM (`gpt-*` and others) goes through ArgoLink; Anthropic models (`claude-*`) use the direct Anthropic API. If ArgoLink fails or is out of credit, the ArgoLink-routed rung falls back to a BytePlus ModelArk model (its own models; Sol and Astra are not on BytePlus, so the backup is a different model, chosen from BytePlus's documented list). The prefix rule below changes in P2: `gpt-*` → ArgoLink instead of the direct OpenAI API.
 
 ## Where it lives
 | Piece | File |
