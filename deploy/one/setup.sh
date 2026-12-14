@@ -28,7 +28,11 @@ chown qooeone:qooeone $D/secret.env; chmod 600 $D/secret.env
 # The bundle is built on a Mac: Next's image module (sharp) gets its Linux build here, same version.
 SHARP=$(node -p "require('$D/web/node_modules/sharp/package.json').version" 2>/dev/null || true)
 if [ -n "$SHARP" ] && [ ! -d $D/web/node_modules/@img/sharp-linux-x64 ]; then
-  (cd $D/web && npm install --no-save --no-audit --no-fund --no-package-lock --os=linux --cpu=x64 "sharp@$SHARP" >/dev/null) || echo "sharp $SHARP: Linux build not installed"
+  # installed apart (the app's own package.json would make npm resolve the whole tree), then its Linux parts copied in
+  S=$D/sharp-$SHARP
+  [ -d $S/node_modules/@img/sharp-linux-x64 ] || { mkdir -p $S && (cd $S && npm install --no-audit --no-fund --no-package-lock "sharp@$SHARP" >/dev/null); }
+  mkdir -p $D/web/node_modules/@img && cp -a $S/node_modules/@img/sharp-linux-x64 $S/node_modules/@img/sharp-libvips-linux-x64 $D/web/node_modules/@img/ \
+    || echo "sharp $SHARP: Linux build not installed"
 fi
 chown -R qooeone:qooeone $D/data $D/tmp $D/home $D/web
 chmod -R a+rX $APP
