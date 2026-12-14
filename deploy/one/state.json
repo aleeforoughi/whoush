@@ -1,0 +1,9 @@
+{
+ "instance": "i-01b46cf9a6d93f131",
+ "ip": "172.31.7.73",
+ "sg": "sg-014675d60f599500c",
+ "bucket": "qooe-tunes-deploy-805248",
+ "web": "i-022e7018c4d421721",
+ "type": "t3.small",
+ "disk_gb": 20
+}
