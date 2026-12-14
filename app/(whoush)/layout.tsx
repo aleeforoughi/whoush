@@ -3,7 +3,7 @@ import {cookies} from "next/headers";
 import {Figtree} from "next/font/google";
 import {Providers} from "@/components/providers";
 import {UI_LANG_COOKIE,dirFor,htmlLangFor,isUiLang} from "@/lib/ui-lang";
-import "./globals.css";
+import "../globals.css";
 
 export const metadata:Metadata={title:"قو | Qooe",description:"استودیوی هوشمند ساخت تصویر و ویدیو"};
 export const viewport:Viewport={width:"device-width",initialScale:1};

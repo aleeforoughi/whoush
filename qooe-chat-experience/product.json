@@ -1,0 +1,12 @@
+{
+ "id": "one",
+ "name": "Qooe One",
+ "engine": "Whoush's Next app: the creative orchestrator (lib/orchestrator.ts), its quotes and ledger, behind the engine-contract routes app/api/q/…",
+ "goal": "Pictures and videos made, edited and finished in one conversation.",
+ "layout": {
+  "components": "components/qd",
+  "lib": "lib/qd"
+ },
+ "own": [],
+ "slots": "Whoush's own app styles: app/fonts.css self-hosts IRANSans and Figtree for Persian, app/globals.css its own few lines."
+}

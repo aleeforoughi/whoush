@@ -1,0 +1,266 @@
+/* Qooler's additions to Whoush's motion (docs/DESIGN_SYSTEM-additions.md: Live Canvas). Kept outside globals.css, which stays Whoush's, line for line.
+   Only transform and opacity animate. Durations sit in Whoush's 140 to 340 ms band, except the deliberate drawing reveal and the sweep, and every
+   one stops under prefers-reduced-motion. Easing: Whoush's cubic-bezier(.22,1,.36,1). */
+
+/* A new page draft reveals top-down like a stroke: a cover over the new layer folds away upwards (scaleY), leaving the page; its leading edge is a
+   thin brand line. */
+@keyframes qooler-reveal { from { transform: scaleY(1); } to { transform: scaleY(0); } }
+.qooler-reveal { transform-origin: 50% 100%; animation: qooler-reveal 900ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes qooler-fade-in { from { opacity: 0; } to { opacity: 1; } }
+.qooler-fade-in { animation: qooler-fade-in 320ms cubic-bezier(.22,1,.36,1) both; }
+
+/* The designer's click: a ring that opens and fades. */
+@keyframes qooler-ripple { from { transform: translate(-50%,-50%) scale(.2); opacity: .55; } to { transform: translate(-50%,-50%) scale(1); opacity: 0; } }
+.qooler-ripple { animation: qooler-ripple 520ms cubic-bezier(.22,1,.36,1) both; }
+
+/* The selection drawn around what just changed: it appears, holds, and fades. */
+@keyframes qooler-select { 0% { opacity: 0; transform: scale(.985); } 18% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
+.qooler-select { animation: qooler-select 1600ms cubic-bezier(.22,1,.36,1) both; }
+.qooler-select-micro { animation: qooler-select 1100ms cubic-bezier(.22,1,.36,1) both; }
+
+/* A light "drawing" sweep across the site preview while it reloads. */
+@keyframes qooler-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.qooler-sweep { animation: qooler-sweep 1100ms cubic-bezier(.22,1,.36,1) both; }
+
+/* The handover: the canvas settles out while the cards come in. */
+@keyframes qooler-handover-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(.985); } }
+@keyframes qooler-handover-in { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: none; } }
+.qooler-handover-out { animation: qooler-handover-out 340ms cubic-bezier(.22,1,.36,1) both; pointer-events: none; }
+.qooler-handover-in { animation: qooler-handover-in 340ms cubic-bezier(.22,1,.36,1) both; }
+
+/* The caption's caret: a soft blink (opacity only). */
+@keyframes qooler-caret { 0%, 45% { opacity: .9; } 55%, 100% { opacity: .15; } }
+.qooler-caret { animation: qooler-caret 1.1s steps(1, end) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .qooler-reveal, .qooler-sweep, .qooler-ripple, .qooler-select, .qooler-select-micro { animation: none; opacity: 0; }
+  .qooler-fade-in, .qooler-handover-in, .qooler-handover-out { animation-duration: 120ms; }
+}
+
+/* The workspace: a quiet surface a little apart from the page, with a soft dot grid inside the zoomed layer (so the dots zoom with it). */
+.qooler-workspace { background-color: color-mix(in oklab, var(--foreground) 4%, var(--background)); }
+.qooler-dots { background-image: radial-gradient(circle, color-mix(in oklab, var(--foreground) 22%, transparent) 1.2px, transparent 1.6px); pointer-events: none; }
+
+/* Qooler's selection: appears, holds while it works, then lets go. */
+@keyframes qooler-select-hold { 0% { opacity: 0; } 12% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
+.qooler-select-hold { animation: qooler-select-hold 2400ms cubic-bezier(.22,1,.36,1) both; }
+
+/* Qooler's selection stays while it works on an element (it only fades in), and fades out only when Qooler moves on. */
+@keyframes qooler-select-in { from { opacity: 0; } to { opacity: 1; } }
+.qooler-select-in { animation: qooler-select-in 220ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes qooler-select-out { from { opacity: 1; } to { opacity: 0; } }
+.qooler-select-out { animation: qooler-select-out 320ms ease-out both; }
+
+/* A media placeholder's sweep (transform only), and the reveal: tiles of the placeholder settle away in a diagonal wave. */
+@keyframes qooler-media-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.qooler-media-sweep { animation: qooler-media-sweep 1600ms cubic-bezier(.45,0,.55,1) infinite; }
+@keyframes qooler-tile-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.92); } }
+.qooler-tile-out { animation: qooler-tile-out 300ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes qooler-fade-out { from { opacity: 1; } to { opacity: 0; } }
+.qooler-fade-out { animation: qooler-fade-out 120ms ease-out both; }
+
+/* A direction just added to the set: a brief glow on its card. */
+@keyframes qooler-added { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 0%, transparent); } 30% { box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 35%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.qooler-added { animation: qooler-added 1800ms cubic-bezier(.22,1,.36,1) 2; }
+
+@media (prefers-reduced-motion: reduce) {
+  .qooler-media-sweep, .qooler-tile-out, .qooler-added, .qooler-select-hold { animation: none; }
+  .qooler-tile-out { opacity: 0; }
+}
+
+
+/* The story view: each card's contents reveal in sequence once its title has typed (items rise and fade with a 40 ms stagger, bars grow). */
+@keyframes qr-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes qr-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+[data-phase="expand"] .qr-item, [data-phase="title"] .qr-item { opacity: 0; }
+[data-phase="expand"] .qr-bar, [data-phase="title"] .qr-bar { transform: scaleX(0); }
+[data-phase="content"] .qr-item { animation: qr-rise 360ms cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--i, 0) * 40ms); }
+[data-phase="content"] .qr-bar { transform-origin: left; animation: qr-grow 520ms cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--i, 0) * 40ms); }
+@media (prefers-reduced-motion: reduce) { .qr-item, .qr-bar { animation: none !important; opacity: 1 !important; transform: none !important; } }
+
+/*
+ * The device check, live on the artboards (components/check-overlay.tsx). The look is the in-page media placeholder's: a soft purple wash and a small
+ * light pill. A scan is a slow, soft line sweeping down the frame (transform and opacity only, 1.6 s a sweep); the review sweeps calmer and slower.
+ * Words stay at least 14 px. Only the numbered markers take the pointer.
+ */
+.qooler-scan { position: absolute; inset: 0; pointer-events: none; }
+.qooler-scan > i { position: absolute; inset-inline: 0; top: 0; height: 100%; will-change: transform, opacity; animation: qooler-scan 1600ms cubic-bezier(.45,0,.55,1) infinite; }
+.qooler-scan > i::before { content: ""; position: absolute; inset-inline: 0; bottom: 100%; height: min(120px, 28%); background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--primary) 16%, transparent)); }
+.qooler-scan > i::after { content: ""; position: absolute; inset-inline: 0; top: -1px; height: 1.5px; background: color-mix(in oklab, var(--primary) 70%, transparent); box-shadow: 0 0 12px 1px color-mix(in oklab, var(--primary) 45%, transparent); }
+.qooler-scan-review > i { animation-duration: 3200ms; animation-timing-function: cubic-bezier(.37,0,.63,1); }
+.qooler-scan-review > i::before { height: min(200px, 40%); background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--primary) 9%, transparent)); }
+.qooler-scan-review > i::after { background: color-mix(in oklab, var(--primary) 38%, transparent); box-shadow: 0 0 16px 2px color-mix(in oklab, var(--primary) 22%, transparent); }
+@keyframes qooler-scan { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 86% { opacity: 1; } 100% { transform: translateY(100%); opacity: 0; } }
+
+.q-check-frame { container-type: inline-size; pointer-events: none; }
+.q-check-pill { z-index: 2; display: inline-flex; align-items: center; gap: 8px; max-width: calc(100% - 16px); min-height: 28px; padding: 4px 10px; border-radius: 8px;
+  font: 500 14px/20px var(--font-sans, system-ui), system-ui, sans-serif; color: rgb(29 21 48); background: rgb(255 255 255 / .88); box-shadow: 0 1px 2px rgb(0 0 0 / .12), 0 4px 14px rgb(29 21 48 / .08);
+  backdrop-filter: blur(6px); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.q-check-pill > span { overflow: hidden; text-overflow: ellipsis; }
+.q-check-pill > i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--primary); }
+.q-check-pill[data-phase="error"] > i { background: rgb(29 21 48 / .35); }
+.q-check-dot-live { animation: q-check-dot 1.2s ease-in-out infinite; }
+@keyframes q-check-dot { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+.q-check-short { display: none; }
+@container (max-width: 13.5rem) { .q-check-long { display: none; } .q-check-short { display: inline; } }
+/* A tiny artboard on screen (zoomed far out): the dot or the tick alone; the words are in the live region and back as soon as it is larger. */
+@container (max-width: 6.5rem) { .q-check-short { display: none; } .q-check-pill { padding: 6px; min-height: 0; } }
+.q-check-pill.qooler-fade-out { animation: qooler-fade-out 320ms ease-out both; }
+
+.q-check-ring { border: 1.5px solid var(--primary); border-radius: 4px; background: color-mix(in oklab, var(--primary) 7%, transparent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 14%, transparent); }
+.q-check-marker { z-index: 1; display: inline-flex; align-items: center; gap: 6px; translate: -10px -10px; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 999px; }
+.q-check-marker:focus-visible { outline: 2px solid var(--ring, var(--primary)); outline-offset: 2px; }
+.q-check-num { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; background: var(--primary); color: #fff;
+  font: 600 14px/1 var(--font-sans, system-ui), system-ui, sans-serif; box-shadow: 0 0 0 2px rgb(255 255 255 / .9), 0 1px 3px rgb(0 0 0 / .25); font-variant-numeric: tabular-nums; }
+.q-check-label { display: none; padding: 2px 8px; border-radius: 8px; font: 500 14px/20px var(--font-sans, system-ui), system-ui, sans-serif; color: rgb(29 21 48); background: rgb(255 255 255 / .92);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .12); white-space: nowrap; }
+.q-check-marker:hover .q-check-label, .q-check-marker:focus-visible .q-check-label { display: inline-block; }
+/* A large artboard on screen: each label sits beside its marker. */
+@container (min-width: 26rem) { .q-check-label { display: inline-block; } }
+@media (prefers-reduced-motion: reduce) { .qooler-scan { display: none; } .q-check-dot-live { animation: none; } }
+
+/*
+ * The dev card (components/live-canvas.tsx BuildCard): one file at a time, its real name and numbers in the monospace face, the rest in the UI font, all
+ * at one size, the type badge's: 12 px (the owner, 2026-11-22: "make the assets.json and numbers and details same size of JSON"). A new file slides up into the row (180 ms, ease-out); a 1 px line under it runs while the file is written (transform only) and becomes
+ * the device check's calm scan while the site is checked.
+ */
+.q-dev-card { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 8px 10px 10px; border-radius: var(--radius-control, 8px);
+  /* A 1 px edge a step off its own surface: the foreground mixed in, so it reads slightly lighter on dark and slightly darker on light. */
+  border: 1px solid color-mix(in oklab, var(--foreground) 12%, var(--background)); background: color-mix(in oklab, var(--background) 86%, transparent); box-shadow: 0 1px 2px rgb(0 0 0 / .06); backdrop-filter: blur(8px); }
+.q-dev-name, .q-dev-num { font: 500 12px/18px var(--font-mono, ui-monospace), ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; color: var(--color-fg-primary, currentColor); }
+.q-dev-num { font-weight: 400; }
+.q-dev-meta { font-size: 12px; line-height: 18px; color: var(--color-fg-secondary, currentColor); }
+.q-dev-badge { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; height: 18px; padding: 0 5px; border-radius: 5px;
+  font: 600 12px/1 var(--font-mono, ui-monospace), ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .04em;
+  color: color-mix(in oklab, var(--primary) 80%, var(--foreground)); background: color-mix(in oklab, var(--primary) 12%, transparent); }
+.q-dev-in { animation: q-dev-in 180ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes q-dev-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.q-dev-line { position: absolute; inset-inline: 0; bottom: 0; height: 1px; overflow: hidden; }
+.q-dev-line::after { content: ""; position: absolute; inset-block: 0; left: 0; width: 34%; opacity: 0; background: linear-gradient(90deg, transparent, var(--primary), transparent); }
+.q-dev-line-run::after { opacity: 1; animation: q-dev-run 1800ms cubic-bezier(.45,0,.55,1) infinite; }
+.q-dev-line-scan::after { opacity: .7; width: 50%; animation: q-dev-run 3200ms cubic-bezier(.37,0,.63,1) infinite; }
+@keyframes q-dev-run { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+@media (prefers-reduced-motion: reduce) { .q-dev-in, .q-dev-line-run::after, .q-dev-line-scan::after { animation: none; } .q-dev-line-run::after, .q-dev-line-scan::after { opacity: 0; } }
+
+/*
+ * The live caption's first line (components/live-caption.tsx): 17 to 18 px at a regular weight, in a purple ink that keeps 4.5:1 on the page in both
+ * themes; while the step is in progress a soft light passes through the words every 2.4 s (the text clips its own gradient; only the background moves).
+ */
+:root { --q-caption-ink: color-mix(in oklab, var(--primary) 80%, black); --q-caption-glint: var(--primary); }
+.dark { --q-caption-ink: color-mix(in oklab, var(--primary) 58%, white); --q-caption-glint: color-mix(in oklab, var(--primary) 20%, white); }
+.q-caption-line { min-height: 1.3em; margin: 0; font-size: 17px; line-height: 1.3; font-weight: 400; color: var(--q-caption-ink); }
+.q-caption-line.q-caption-compact { font-size: 16px; }
+@media (min-width: 768px) { .q-caption-line { font-size: 18px; } .q-caption-line.q-caption-compact { font-size: 16px; } }
+.q-caption-caret { background-color: var(--q-caption-ink); }
+.q-caption-shimmer { background-image: linear-gradient(100deg, var(--q-caption-ink) 0 38%, var(--q-caption-glint) 50%, var(--q-caption-ink) 62% 100%); background-size: 260% 100%; background-position: 100% 0;
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: q-caption-glint 2400ms cubic-bezier(.45,0,.55,1) infinite; }
+@keyframes q-caption-glint { 0% { background-position: 100% 0; } 70%, 100% { background-position: 0% 0; } }
+@media (prefers-reduced-motion: reduce) { .q-caption-shimmer { animation: none; background: none; color: inherit; -webkit-text-fill-color: currentColor; } }
+
+/*
+ * The person's colour (the owner, 2026-11-22: "in artboard preview user mark is blue"): Qooler marks in purple, the person in blue. A token pair that
+ * keeps at least 3:1 for rings on the canvas and on typical page grounds, and 4.5:1 for words, in both themes.
+ */
+/* One ring blue for both themes: rings sit on the canvas AND on the page's own ground (light or dark), so it is the blue that keeps 3:1 on all four. */
+:root { --q-you: #2f7df0; --q-you-ink: #1559c2; --q-you-soft: color-mix(in oklab, var(--q-you) 10%, transparent); }
+.dark { --q-you-ink: #7ab4ff; --q-you-soft: color-mix(in oklab, var(--q-you) 16%, transparent); }
+/* Hovering an artboard: a blue ring just outside it (outside Qooler's purple frame when both show). */
+.q-you-ring { pointer-events: none; outline: 1.5px solid var(--q-you); outline-offset: 5px; border-radius: 2px; animation: q-you-in 120ms ease-out both; }
+.q-you-ring[data-selected] { outline-width: 2px; }
+@keyframes q-you-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .q-you-ring { animation: none; } }
+
+/*
+ * Comments, Figma style (components/comments.tsx): the comment cursor, the thin purple outline under it, the pins (queued outlined, applying filled with
+ * a gentle pulse, done a check that settles to a quiet dot, open amber), and the composer card. Words at least 14 px; reduced motion: no pulse.
+ */
+.q-commenting, .q-commenting * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M3 25V12a9 9 0 1 1 9 9H7z' fill='%231a66d9' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 3 25, crosshair; }
+.q-comment-hover { pointer-events: none; border: 1.5px solid var(--q-you); border-radius: 2px; background: var(--q-you-soft); }
+.q-pin { z-index: 2; display: inline-flex; align-items: flex-start; gap: 6px; padding: 0; border: 0; background: none; translate: 0 -100%; cursor: pointer; border-radius: 999px 999px 999px 4px; }
+.q-pin:focus-visible { outline: 2px solid var(--q-you); outline-offset: 2px; }
+.q-pin-mark { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 7px; border-radius: 999px 999px 999px 4px;
+  font: 600 14px/1 var(--font-sans, system-ui), system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--q-you-ink); background: var(--background);
+  border: 2px solid var(--q-you); box-shadow: 0 2px 8px rgb(0 0 0 / .18); }
+/* Applying: the person's blue, filled, with Qooler's purple pulsing round it (Qooler is on it). Done: a blue check that settles to a quiet dot. */
+.q-pin[data-status="applying"] .q-pin-mark { color: #fff; background: var(--q-you); animation: q-pin-pulse 1.6s ease-in-out infinite; }
+.q-pin[data-status="done"] .q-pin-mark { color: #fff; background: var(--q-you); border-color: var(--q-you); animation: q-pin-settle 2.4s ease-out 1.2s both; }
+.q-pin[data-status="open"] .q-pin-mark { color: #7a4a00; border-style: dashed; background: #fff7e6; }
+.dark .q-pin[data-status="open"] .q-pin-mark { color: #ffd68a; background: #2a1d05; }
+.q-pin-text { display: none; max-width: 16rem; padding: 6px 10px; border-radius: 8px; font: 400 14px/20px var(--font-sans, system-ui), system-ui, sans-serif; text-align: start; white-space: normal;
+  color: var(--color-fg-primary, #181c25); background: var(--popover, var(--background)); box-shadow: 0 4px 16px rgb(0 0 0 / .18); border: 1px solid var(--color-line-tertiary, transparent); }
+.q-pin:hover .q-pin-text, .q-pin:focus-visible .q-pin-text { display: block; }
+.q-pin-draft { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 999px; background: var(--q-you); box-shadow: 0 0 0 4px color-mix(in oklab, var(--q-you) 25%, transparent); pointer-events: none; }
+.q-comment-composer { border-radius: var(--radius-card, 12px); background: var(--popover, var(--background)); border: 1px solid var(--color-line-secondary, transparent); box-shadow: 0 8px 30px rgb(0 0 0 / .22); }
+@keyframes q-pin-pulse { 0%, 100% { box-shadow: 0 2px 8px rgb(0 0 0 / .18), 0 0 0 0 color-mix(in oklab, var(--primary) 45%, transparent); } 50% { box-shadow: 0 2px 8px rgb(0 0 0 / .18), 0 0 0 6px color-mix(in oklab, var(--primary) 0%, transparent); } }
+/* Done: the check holds, then settles into a quiet dot. */
+@keyframes q-pin-settle { to { transform: scale(.45); opacity: .7; } }
+.q-pin[data-status="done"] .q-pin-mark { transform-origin: 0 100%; }
+@media (prefers-reduced-motion: reduce) { .q-pin[data-status="applying"] .q-pin-mark, .q-pin[data-status="done"] .q-pin-mark { animation: none; } }
+.q-comment-composer textarea:focus-visible { border-color: var(--q-you); outline: 2px solid color-mix(in oklab, var(--q-you) 35%, transparent); outline-offset: 0; }
+.q-comment-chip { color: var(--q-you-ink); }
+.q-you-point { outline: 2px dashed var(--q-you); border-radius: var(--radius-control, 8px); }
+.q-you-point > span { color: var(--q-you-ink); }
+
+/* The Hand (H, or Space held): the canvas grabs; while dragging it is held. The pages under it take no pointer. */
+.q-hand, .q-hand * { cursor: grab !important; }
+.q-hand.q-grabbing, .q-hand.q-grabbing * { cursor: grabbing !important; }
+/* The dev card at the bottom left fades while hovered, so what is under it (pins, outlines, Qooler's pointer) shows. */
+.q-corner { transition: opacity 160ms ease-out; }
+.q-corner:hover { opacity: .3; }
+@media (prefers-reduced-motion: reduce) { .q-corner { transition: none; } }
+
+/*
+ * Watching in the chat's card (components/workspace.tsx `watch`): one transparent layer over the artboards takes the pointer; hovering it fills the whole
+ * area with the brand purple at 20% and centres "Full screen", the one thing it does. No border: a ring drawn inside a layer with a smaller radius than
+ * the area's rounded clip had its corners cut off (12 px corners under a 16 px clip), which is why it looked broken; the layer now inherits the radius.
+ */
+.q-watch { display: block; padding: 0; border: 0; border-radius: inherit; background-color: transparent; cursor: zoom-in; transition: background-color 150ms ease-out; }
+.q-watch:disabled { cursor: default; }
+.q-watch:not(:disabled):hover, .q-watch:focus-visible { background-color: color-mix(in oklab, var(--primary) 20%, transparent); }
+.q-watch:focus-visible { outline: 2px solid var(--ring, var(--primary)); outline-offset: -2px; }
+.q-watch-hint { position: absolute; inset: 0; margin: auto; width: max-content; height: max-content; padding: 6px 12px; border-radius: var(--radius-control, 8px);
+  font: 500 14px/20px var(--font-sans, system-ui), system-ui, sans-serif; color: #fff; background: color-mix(in oklab, var(--primary) 78%, black); box-shadow: 0 2px 10px rgb(0 0 0 / .25);
+  opacity: 0; transition: opacity 150ms ease-out; pointer-events: none; }
+.q-watch:not(:disabled):hover .q-watch-hint, .q-watch:focus-visible .q-watch-hint { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .q-watch, .q-watch-hint { transition: none; } }
+/* In the card's body the dev card takes the body's full width, on the caption's and rail's inset; full screen keeps its compact card. */
+.q-dev-inline { width: 100%; }
+.q-dev-card { container-type: inline-size; }
+.q-dev-grid { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "badge name nums" "meta meta files"; align-items: center; column-gap: 8px; row-gap: 4px; min-width: 0; }
+@container (min-width: 34rem) { .q-dev-grid { grid-template-columns: auto auto minmax(0, 1fr) auto auto; grid-template-areas: "badge name meta nums files"; column-gap: 10px; } .q-dev-grid > .q-dev-name { max-width: 16rem; } }
+
+/* The live view folds when nothing moves on the artboards (lib/fold.ts) and opens again on the next movement: a smooth height change, none with reduced motion. */
+.q-fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 240ms cubic-bezier(.22,1,.36,1); }
+.q-fold[data-folded] { grid-template-rows: 0fr; }
+.q-fold > div { min-height: 0; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .q-fold { transition: none; } }
+
+/* The folded live view's still: across the card on the canvas colour, the Desktop frame's whole first screen contained (its height is set to fit, at most 220 px). */
+.q-still { background-color: color-mix(in oklab, var(--foreground) 4%, var(--background)); }
+
+/* A row that scrolls sideways without a visible bar (it still scrolls by touch, trackpad and keyboard): a classic scrollbar would add a band under it, and a widget's bottom inset must equal its sides. */
+.q-noscrollbar { scrollbar-width: none; }
+.q-noscrollbar::-webkit-scrollbar { display: none; }
+
+/* The progress block (owner, 2026-11-24: "the progress stays on top while the card is too long; at the end the user doesn't see anything working",
+   then "no need to overlay and make it stick, just show it always as the last item of the conversation"): the live caption, the stage strip and Details
+   are the last thing in the work card, in the normal flow; no pinning, no shadow. */
+.q-progress-dock { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.q-progress-dock[data-bare] { padding-top: 0; }
+
+/* The waiting game in Qooe's purple (owner, 2026-11-24: "the game also needs to be purple instead of blue, consistent"): the same steps of light and dark
+   as Whoush's blue set, moved onto the violet family (#9600E2, #A249F5). Overrides globals.css (a guarded copy of Whoush's) from Qooler's own sheet. */
+:root:root { --whoush-game-bg: #12061f; --whoush-game-road: #1c0a33; --whoush-game-edge: #9600e2; --whoush-game-dash: #7a1fc0; --whoush-game-car: #b26bff;
+  --whoush-game-car-dim: #7d2fd0; --whoush-game-canopy: #160828; --whoush-game-bullet: #ecdcff; --whoush-game-white: #ffffff; }
+
+/* Game over (components/wait-game.tsx): the title resolves from a soft blur, a little large, with a brief flicker, like a screen catching. */
+@keyframes q-game-over { 0% { opacity: 0; filter: blur(8px); transform: scale(1.14); } 55% { opacity: 1; filter: blur(0); transform: scale(0.99); } 62% { opacity: .55; } 68% { opacity: 1; } 100% { transform: scale(1); } }
+.q-game-over { animation: q-game-over 700ms cubic-bezier(.22,1,.36,1) both; }
+@media (prefers-reduced-motion: reduce) { .q-game-over { animation: qooler-fade-in 200ms ease-out both; } }
+
+/* Every button shows the pointer on hover (owner, 2026-12-14: "always all button hover cursor pointer"). In the base layer, so a utility such as
+   cursor-zoom-in or cursor-grab on a button still wins; a disabled button shows that it can't be pressed. */
+@layer base {
+  button:not(:disabled), [role="button"]:not([aria-disabled="true"]), summary { cursor: pointer; }
+  button:disabled, [role="button"][aria-disabled="true"] { cursor: not-allowed; }
+}

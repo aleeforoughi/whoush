@@ -70,6 +70,19 @@ Each phase: its own PR, `npm run test`, `npm run typecheck`, `npm run build` act
 - Add `react-markdown` and `remark-gfm`. `qce.ts check` and the drift test pass before the first commit.
 - Quote and approval cards keep Whoush's rules: a backend-validated, immutable quote and the user's approval before any charge.
 
+**Status (2026-12-14): first slice built** (branch `feat/p15-voice-chat`), on qooechat 1.11.2 (`qce.ts check`: 114/114, 4 declared slots).
+- The template lives under `components/qd` and `lib/qd` (`product.json` `layout`, as Qooe Avatars does), so none of Whoush's 27 same-named
+  files moved. Whoush's CSS (`app/fonts.css`, `app/globals.css`) is kept byte for byte as slots; the rail and the chat's words are slots too.
+- Two root layouts: `app/(one)` is Qooe One's chat at `/` (run-time languages: English by default, پارسی, Finglish and the visitor's own);
+  `app/(whoush)` keeps Whoush's pages as they were, at `/studio`, `/characters`, `/neurons`, `/assets`, with the old landing at `/welcome`.
+- Engine adapter `app/api/q/[...path]` + `lib/q/` (per-user JSON store, in-memory jobs, SSE with resume). A turn runs Whoush's orchestrator and
+  shows the plan and its fixed Neuron price; it never generates and never charges here. To make it, the reply links to the Studio, which
+  asks for approval against a backend quote. Files attached in this chat are kept but never sent to a turn (they have not been reviewed).
+- Not yet: generation, quotes and approval cards in this chat; voice (transcribe answers 501); hub, comments, references; an English reply
+  from the orchestrator (it answers in Persian, or Finglish when asked); the account-saved user id behind `x-qooe-user-id`.
+- Checks: `tsc` clean; `npm test` 634/635. The one failure (upload review, "a safe photo is stored…") also fails on the last commit
+  without these changes. `next build` with `QOOE_ONE_BASE_PATH=/one` passes, and `/one`, `/one/api/q/projects` and `/one/studio` answer 200.
+
 ### P2: Model routing through ArgoLink
 - **Adapters**: one ArgoLink adapter for media and non-Anthropic LLMs; Anthropic stays direct; BytePlus as the backup (outage or no credit), quoted at its own price, never sent twice. Google, Kling and Higgsfield direct adapters and the direct OpenAI route retire.
 - **Media model selection**: GPT Sol (ID per D2) gets the task, the inputs and the ArgoLink catalogue (with capabilities and prices from P0
@@ -137,6 +150,8 @@ Each phase: its own PR, `npm run test`, `npm run typecheck`, `npm run build` act
   333 times in `app/`, `components/` and `lib/` (some are code comments and owner quotes, which stay as history); the Persian name and the
   brand mark need the owner's words for Qooe One in Persian. Repo and folder names can stay `whoush` until the owner says otherwise.
 - **Base path `/one`**: Next's `basePath` plus the template's `lib/base.ts` (`NEXT_PUBLIC_BASE_PATH`), as Qooe Design does under `/design`.
+  Built for the chat (`QOOE_ONE_BASE_PATH` in `next.config.ts`). Still to do before the deploy: Whoush's own pages call `fetch("/api/…")` and show
+  `/api/…` media URLs directly (about 20 places), which Next does not prefix. They need the same `withBase` treatment, or they break under `/one`.
 - **Deploy**: follow Qooe Design's pattern (`~/Craxive/deploy/design/`): its own EC2 machine in us-east-2 on the qooe.ai web server's network,
   reachable only from that server, keys from SSM Parameter Store, started by Qooe Account when someone opens it and stopped when idle; the
   qooe.ai web server routes `/one` to it. The Qooe media worker (D4) needs its own sizing (video and GPU work).

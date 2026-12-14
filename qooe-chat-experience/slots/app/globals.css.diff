@@ -1,0 +1,10 @@
+@@ -3,8 +3,7 @@
+ @import "./styles/brand-fonts.css";
+ @import "./styles/brand.css";
+ @import "./fonts.css";
++@import "./feather-rtl.css";
+-/* Qooler is English and left to right: Whoush's feather-rtl.css (Feather RTL overrides) is not imported; no component here needs it. */
+-
+ 
+ /* Whoush base. Everything visual comes from Feather tokens; this file only sets the document frame.
+    Feather's foundation already provides: root 16px rem, text rendering, the focus ring, smooth scrolling only under
