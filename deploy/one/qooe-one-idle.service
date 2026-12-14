@@ -1,0 +1,6 @@
+[Unit]
+Description=Stop Qooe One's machine when idle
+
+[Service]
+Type=oneshot
+ExecStart=/srv/qooe-one/app/deploy/one/idle.sh
