@@ -4,7 +4,7 @@ import {fa} from "./format";
 import type {InsertIconKey,InsertItem} from "./insert-menu";
 
 /** What a file is for: its kind must match, and `role` (absent for documents and the automatic entry) is what the user chose. */
-export type Upload={kind:"image"|"video"|"audio"|"file";role?:AttachmentRole};
+export type Upload={kind:"image"|"video"|"audio"|"file";role?:AttachmentRole;/** «زیباسازی عکس» (lib/insert-menu.ts). */beautifyAsk?:true};
 /**
  * An empty card. `upload` undefined: the automatic entry (any supported file; Whoush infers the role). `tag` is reserved when the card is made (the automatic card
  * has none until its file arrives, since its kind is unknown), so the card can show `#تصویر-۱` before the upload. Removing the card frees the number again.
@@ -34,7 +34,7 @@ export const uploadRejection=(u:Upload,kind:AttachmentKind)=>(u.kind==="file"?ki
 export function slotFor(item:InsertItem,id:string):UploadSlot|undefined{
  const a=item.action;
  if(a.type==="characters")return undefined;
- const upload:Upload|undefined=a.type==="auto"?undefined:a.type==="file"?{kind:"file"}:{kind:a.kind,role:a.role};
+ const upload:Upload|undefined=a.type==="auto"?undefined:a.type==="file"?{kind:"file"}:{kind:a.kind,role:a.role,...(a.beautifyAsk?{beautifyAsk:true as const}:{})};
  return {id,titleFa:item.titleFa,icon:item.icon,...(upload?{upload}:{})};
 }
 /** Adds a card when empty cards plus attached files stay within MAX_ATTACHMENTS (a filled card is counted as its file); otherwise the list is unchanged and `full` is true. */

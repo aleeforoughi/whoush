@@ -8,14 +8,17 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "node --conditions=react-server --import tsx --test tests/*.test.ts",
+    "test": "node --conditions=react-server --import tsx --import ./tests/setup-region.ts --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "brand": "node scripts/brand.mjs"
+    "brand": "node scripts/brand.mjs",
+    "models": "node scripts/fetch-sam.mjs"
   },
   "dependencies": {
     "@aleeforoughi/feather-react": "^1.17.0",
     "@aleeforoughi/feather-tokens": "^1.17.0",
     "@anthropic-ai/sdk": "^1.4.0",
+    "@huggingface/transformers": "4.3.2",
+    "@mediapipe/tasks-vision": "1.2.2",
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",
     "@tailwindcss/postcss": "^4.3.4",
@@ -25,6 +28,8 @@
     "postprocessing": "^6.39.6",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "server-only": "^0.0.1",
     "tailwindcss": "^4.3.4",
     "three": "^0.187.0",

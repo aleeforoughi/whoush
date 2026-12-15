@@ -27,7 +27,7 @@ const viewTitle=(id:string)=>CHARACTER_VIEWS.find(v=>v.id===id)?.title??id;
 export const CONSENT_VERSION="1.0";
 export type ConsentScope="reference_planning";
 /** The exact text shown next to the checkbox for consent v1.0. It is stored with the profile, not looked up later. */
-export const CONSENT_TEXT_FA="تأیید می‌کنم که مالک این تصاویر هستم یا از فردِ داخل تصاویر اجازهٔ صریح دارم که از چهره و شباهت او برای برنامه‌ریزی ساخت تصویر و ویدیو در هووش استفاده شود. می‌دانم که تصاویر فعلاً فقط در همین مرورگر ذخیره می‌شوند، به سرویس تولید ارسال نمی‌شوند و حفظ دقیق چهره تضمین‌شده نیست. هر زمان بخواهم می‌توانم رضایت را پس بگیرم؛ در این صورت کاراکتر و همهٔ تصاویرش از این مرورگر حذف می‌شود.";
+export const CONSENT_TEXT_FA="تأیید می‌کنم که مالک این تصاویر هستم یا از فردِ داخل تصاویر اجازهٔ صریح دارم که از چهره و شباهت او برای برنامه‌ریزی ساخت تصویر و ویدیو در قو استفاده شود. می‌دانم که تصاویر فعلاً فقط در همین مرورگر ذخیره می‌شوند، به سرویس تولید ارسال نمی‌شوند و حفظ دقیق چهره تضمین‌شده نیست. هر زمان بخواهم می‌توانم رضایت را پس بگیرم؛ در این صورت کاراکتر و همهٔ تصاویرش از این مرورگر حذف می‌شود.";
 export type CharacterConsent={version:string;textFa:string;confirmedAt:string;scope:ConsentScope[]};
 export function createCharacterConsent(confirmedAt:string):CharacterConsent{
  return {version:CONSENT_VERSION,textFa:CONSENT_TEXT_FA,confirmedAt,scope:["reference_planning"]};

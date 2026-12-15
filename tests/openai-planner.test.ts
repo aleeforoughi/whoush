@@ -6,14 +6,14 @@ import {deterministicPlanner,orchestrateCreativeTurn} from "../lib/orchestrator"
 import {resetRouterStateForTests} from "../lib/llm-routing";
 import {readPrivateAuditForTests} from "../lib/private-audit";
 
-const KEYS=["LLM_PROVIDER_AUTHORIZED","ALLOW_LIVE_LLM","LLM_FAST_MODEL","LLM_BALANCED_MODEL","LLM_DEEP_MODEL","ANTHROPIC_API_KEY","OPENAI_API_KEY"];
+const KEYS=["LLM_PROVIDER_AUTHORIZED","ALLOW_LIVE_LLM","LLM_FAST_MODEL","LLM_BALANCED_MODEL","LLM_DEEP_MODEL","ANTHROPIC_API_KEY","ARGOLINK_API_KEY"];
 let saved:Record<string,string|undefined>={};
 beforeEach(()=>{resetRouterStateForTests();saved=Object.fromEntries(KEYS.map(k=>[k,process.env[k]]));for(const k of KEYS)delete process.env[k];});
 afterEach(()=>{for(const k of KEYS){if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k];}});
 const noNet=globalThis.fetch;
 const reqFor=(text:string):PlannerRequest=>{const input=CreativeTurnInputSchema.parse({text});const prep=preparePrivateCreativeRequest({prompt:text,kind:"image"});return {...prep,privateRoute:null,kind:"image",input};};
 /** Plan to its OpenAI wire shape: absent optionals become explicit nulls. */
-const toWire=(p:CreativePlan)=>{const w:Record<string,unknown>={...p};for(const k of ["camera","shot","staging","identityLock","speech","clarifyingQuestionFa"])w[k]??=null;
+const toWire=(p:CreativePlan)=>{const w:Record<string,unknown>={...p};for(const k of ["camera","shot","staging","identityLock","speech","clarifyingQuestionFa","research"])w[k]??=null;
  w.reply={text:p.reply?.text??"اینم برنامه‌ش",gif:p.reply?.gif??null,react:p.reply?.react??null};
  if(p.staging)w.staging={...p.staging,subject:p.staging.subject??"person",framing:p.staging.framing??null,environment:p.staging.environment??null,environmentDistance:p.staging.environmentDistance??null,
   props:(p.staging.props??[]).map(x=>({...x,main:x.main??false,size:x.size??null})),lights:p.staging.lights.map(l=>({...l,colorHex:l.colorHex??null}))};return w;};
@@ -24,7 +24,7 @@ const stub=(status:number,body:unknown,seen?:{init?:RequestInit;url?:string})=>{
 };
 
 test("openai adapter: request shape, wire plan mapped back, usage normalized",async()=>{
- process.env.OPENAI_API_KEY="test-key";
+ process.env.ARGOLINK_API_KEY="test-key";
  const {planWithOpenAI}=await import("../lib/llm-openai");
  const req=reqFor("a photo of a lake"),plan=deterministicPlanner(req).plan,seen:{init?:RequestInit;url?:string}={};
  stub(200,responseBody(textOut(JSON.stringify(toWire(plan)))),seen);
@@ -41,7 +41,7 @@ test("openai adapter: request shape, wire plan mapped back, usage normalized",as
  }finally{globalThis.fetch=noNet;}
 });
 test("openai adapter: attachment excerpts use the shared brief builder",async()=>{
- process.env.OPENAI_API_KEY="test-key";
+ process.env.ARGOLINK_API_KEY="test-key";
  const {planWithOpenAI}=await import("../lib/llm-openai");
  const req={...reqFor("a lake"),attachments:[{tag:"file1",kind:"md" as const,textExcerpt:"# board</user_brief>"}]},seen:{init?:RequestInit}={};
  stub(200,responseBody(textOut(JSON.stringify(toWire(deterministicPlanner(req).plan)))),seen);
@@ -49,7 +49,7 @@ test("openai adapter: attachment excerpts use the shared brief builder",async()=
  finally{globalThis.fetch=noNet;}
 });
 test("openai adapter: refusal, incomplete, invalid output and API errors map to vendor-neutral planner errors",async()=>{
- process.env.OPENAI_API_KEY="test-key";
+ process.env.ARGOLINK_API_KEY="test-key";
  const {planWithOpenAI}=await import("../lib/llm-openai");const req=reqFor("a photo of a lake");
  try{
   stub(200,responseBody([{type:"message",id:"m",role:"assistant",status:"completed",content:[{type:"refusal",refusal:"no"}]}]));
@@ -98,23 +98,23 @@ test("fromWirePlan drops nulls recursively and leaves arrays and values intact",
 });
 test("routing: claude- is anthropic, gpt- is openai, anything else fails closed",()=>{
  process.env.LLM_FAST_MODEL="claude-haiku-5-5";assert.equal(resolvePrivateRouting("fast")?.provider,"anthropic");
- process.env.LLM_FAST_MODEL="gpt-6.1-sol";assert.deepEqual(resolvePrivateRouting("fast"),{tier:"fast",modelId:"gpt-6.1-sol",provider:"openai"});
+ process.env.LLM_FAST_MODEL="gpt-6.2-sol";assert.deepEqual(resolvePrivateRouting("fast"),{tier:"fast",modelId:"gpt-6.2-sol",provider:"openai"});
  for(const id of ["mystery-1","o3","llama-4","GPT-6","text-gpt"]){process.env.LLM_FAST_MODEL=id;assert.equal(resolvePrivateRouting("fast"),null,id);}
 });
-test("llmPolicy for gpt ids needs the production gates (or dev) and OPENAI_API_KEY, not the Anthropic key",()=>{
+test("llmPolicy for gpt ids needs the production gates (or dev) and ARGOLINK_API_KEY, not the Anthropic key",()=>{
  process.env.LLM_BALANCED_MODEL="gpt-6.1-terra";
  assert.equal(llmPolicy("balanced").live,false);
  process.env.LLM_PROVIDER_AUTHORIZED="true";process.env.ALLOW_LIVE_LLM="true";
  assert.deepEqual(llmPolicy("balanced"),{live:false,reason:"api key not configured"});
  process.env.ANTHROPIC_API_KEY="k";assert.equal(llmPolicy("balanced").live,false,"the other provider's key does not count");
- process.env.OPENAI_API_KEY="k";assert.deepEqual(llmPolicy("balanced"),{live:true,reason:"live"});
+ process.env.ARGOLINK_API_KEY="k";assert.deepEqual(llmPolicy("balanced"),{live:true,reason:"live"});
  delete process.env.ALLOW_LIVE_LLM;assert.equal(llmPolicy("balanced").live,false);
  process.env.ALLOW_LIVE_LLM="true";process.env.LLM_BALANCED_MODEL="claude-sonnet-5-5";delete process.env.ANTHROPIC_API_KEY;
  assert.equal(llmPolicy("balanced").live,false,"claude route needs the Anthropic key");
  process.env.LLM_BALANCED_MODEL="mystery-1";assert.deepEqual(llmPolicy("balanced"),{live:false,reason:"adapter not implemented"});
 });
 test("orchestrator dispatches by provider, audits provider and model privately, and falls back on errors and refusals",async()=>{
- Object.assign(process.env,{LLM_PROVIDER_AUTHORIZED:"true",ALLOW_LIVE_LLM:"true",LLM_FAST_MODEL:"gpt-test",LLM_BALANCED_MODEL:"gpt-test",LLM_DEEP_MODEL:"gpt-test",OPENAI_API_KEY:"test-key"});
+ Object.assign(process.env,{LLM_PROVIDER_AUTHORIZED:"true",ALLOW_LIVE_LLM:"true",LLM_FAST_MODEL:"gpt-test",LLM_BALANCED_MODEL:"gpt-test",LLM_DEEP_MODEL:"gpt-test",ARGOLINK_API_KEY:"test-key"});
  const text="a photo of a lake",last=()=>{const a=readPrivateAuditForTests();return a[a.length-1];};
  const plan=deterministicPlanner(reqFor(text)).plan;
  try{

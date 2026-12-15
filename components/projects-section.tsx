@@ -3,8 +3,37 @@ import {useEffect,useState,type FormEvent} from "react";
 import Link from "next/link";
 import {FolderOpen,MoreHorizontal,Pencil,Trash2} from "lucide-react";
 import {Button,Dialog,DialogBody,DialogClose,DialogContent,DialogDescription,DialogFooter,DialogHeader,DialogTitle,DropdownMenu,DropdownMenuContent,DropdownMenuItem,DropdownMenuTrigger,Icon,Input,Label,Popover,PopoverContent,PopoverTrigger,ScrollArea,Skeleton,Tooltip,TooltipContent,TooltipTrigger,buttonVariants,cn} from "@aleeforoughi/feather-react";
-import {deleteProject,listProjects,renameProject,subscribeProjects} from "@/lib/project-store";
-import {MAX_TITLE,cleanTitle,relativeTimeFa,type ProjectSummary} from "@/lib/projects";
+import {deleteProject,getProject,listProjects,renameProject,saveProject,subscribeProjects} from "@/lib/project-store";
+import {isShortTitle,wordsTitle} from "@/lib/project-title";
+import {MAX_TITLE,UNTITLED_FA,cleanTitle,relativeTimeFa,type ProjectSummary} from "@/lib/projects";
+
+/** Projects already given a short name in this visit (or being named): each is named once, one at a time, whichever list asks. */
+const naming=new Set<string>();let namingQueue:Promise<void>=Promise.resolve();
+/**
+ * Short names in the sidebar (owner, 2026-11-08: "long titles cut with dots; a nice title of two words at most, always matching"): a project whose
+ * automatic title is long is named from its first request (and its plan's summary) by a private model (POST /api/agent/title), or from the request's
+ * own words when no model answers. A title the user chose is never touched. Runs in the background, one project at a time.
+ */
+function nameShort(list:readonly ProjectSummary[]){
+ for(const p of list){
+  if(p.titleSource!=="auto"||(isShortTitle(p.title)&&p.title!==UNTITLED_FA)||naming.has(p.id))continue;
+  naming.add(p.id);
+  namingQueue=namingQueue.then(async()=>{
+   const full=await getProject(p.id).catch(()=>undefined);if(!full||full.titleSource!=="auto")return;
+   const first=full.messages.find(m=>m.role==="user"&&!m.confirmFa);
+   let summaryFa:string|undefined;for(const m of full.messages)if(m.kind==="proposal"&&m.snapshot.intentSummaryFa){summaryFa=m.snapshot.intentSummaryFa.slice(0,400);break;}
+   // A chat that began with a photo alone (no words) is named from its plan's summary, when it has one.
+   const own=(first?.brief??first?.text??"").trim(),text=wordsTitle(own,"")?own:(summaryFa??"");if(!text)return;
+   const finglish=(text.match(/[A-Za-z]/g)??[]).length>(text.match(/[؀-ۿ]/g)??[]).length;
+   let title:string|null=null;
+   try{const r=await fetch("/api/agent/title",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:text.slice(0,2000),...(summaryFa?{summaryFa}:{}),finglish})});
+    const b=await r.json() as {title?:unknown};title=typeof b.title==="string"&&b.title?b.title:null;}catch{ /* the request's own words below */ }
+   title??=wordsTitle(text,full.title);
+   const now=await getProject(p.id).catch(()=>undefined);
+   if(now&&now.titleSource==="auto"&&title&&title!==now.title)await saveProject({...now,title});
+  }).catch(()=>{});
+ }
+}
 
 /** The projects in this browser, newest first; refreshes whenever one is saved, renamed or deleted (also from another tab). `null` while loading. */
 export function useProjects():{projects:ProjectSummary[]|null;error:string}{
@@ -12,7 +41,7 @@ export function useProjects():{projects:ProjectSummary[]|null;error:string}{
  const [error,setError]=useState("");
  useEffect(()=>{
   let alive=true;
-  const load=()=>listProjects().then(list=>{if(alive){setProjects(list);setError("");}}).catch(e=>{if(alive){setProjects([]);setError(e instanceof Error?e.message:"خواندن پروژه‌ها ناموفق بود.");}});
+  const load=()=>listProjects().then(list=>{if(alive){setProjects(list);setError("");nameShort(list);}}).catch(e=>{if(alive){setProjects([]);setError(e instanceof Error?e.message:"خواندن پروژه‌ها ناموفق بود.");}});
   void load();
   const off=subscribeProjects(()=>void load());
   return()=>{alive=false;off();};
@@ -29,7 +58,7 @@ function ProjectRow({project,active,onNavigate,onAction}:{project:ProjectSummary
   <span className="type-caption text-fg-secondary">{relativeTimeFa(project.updatedAt)}</span>
  </Link>;
  return <li className="flex items-center gap-1">
-  <Tooltip><TooltipTrigger render={link}/><TooltipContent side="left" className="max-w-64 break-words">{project.title}</TooltipContent></Tooltip>
+  <Tooltip><TooltipTrigger render={link}/><TooltipContent side="inline-end" className="max-w-64 break-words">{project.title}</TooltipContent></Tooltip>
   <DropdownMenu>
    <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon" aria-label={"گزینه‌های پروژهٔ «"+project.title+"»"}/>}><Icon icon={MoreHorizontal} aria-hidden="true"/></DropdownMenuTrigger>
    <DropdownMenuContent align="start" className="w-40">
@@ -128,9 +157,9 @@ export function ProjectsSection({mode,activeId,onNavigate,onDeleted}:{mode:"alwa
    <Popover open={popover} onOpenChange={setPopover}>
     <Tooltip>
      <TooltipTrigger render={<PopoverTrigger render={<Button type="button" variant="ghost" aria-label="پروژه‌ها" className="w-full justify-start"/>}><Icon icon={FolderOpen} aria-hidden="true"/></PopoverTrigger>}/>
-     <TooltipContent side="left">پروژه‌ها</TooltipContent>
+     <TooltipContent side="inline-end">پروژه‌ها</TooltipContent>
     </Tooltip>
-    <PopoverContent side="left" align="start" className="w-72">
+    <PopoverContent side="inline-end" align="start" className="w-72">
      <h2 className="type-label text-fg-primary">پروژه‌ها</h2>
      <ScrollArea className="max-h-80">{list}</ScrollArea>
      {note}

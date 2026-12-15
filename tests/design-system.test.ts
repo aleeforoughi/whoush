@@ -28,8 +28,8 @@ test("both brand token files build with Feather's theme engine and zero problems
 
 test("brand tokens carry the approved palette",()=>{
  const light=JSON.parse(read("brand/tokens.json")),dark=JSON.parse(read("brand/tokens.dark.json"));
- assert.equal(light.colors.primary,"#1A73E8");assert.equal(light.colors.background,"#FFFFFF");
- assert.equal(dark.colors.primary,"#005BFF");assert.equal(dark.colors.background,"#000000");
+ assert.equal(light.colors.primary,"#A249F5","owner, 2026-11-08: Qooe purple, light");assert.equal(light.colors.background,"#FFFFFF");
+ assert.equal(dark.colors.primary,"#9600E2","owner, 2026-11-08: Qooe purple, dark");assert.equal(dark.colors.background,"#000000");
 });
 
 test("generated brand CSS is identical to a fresh regeneration",()=>{
@@ -48,15 +48,18 @@ test("no old prototype purple, no hardcoded hex colors in TSX, and the old style
   const text=read(f).toLowerCase();
   for(const hex of purple)assert.ok(!text.includes("#"+hex),f+" contains old purple #"+hex);
  }
- for(const f of tsx)assert.ok(!/#[0-9a-f]{6}\b/i.test(read(f)),f+" has a hex color literal; use Feather tokens");
+ // The shared Qooe chat (components/qd) is the template's, held to it by the drift check (tests/qooe-chat-experience.test.ts), not by this rule.
+ for(const f of tsx.filter(f=>!f.startsWith("components/qd/")))assert.ok(!/#[0-9a-f]{6}\b/i.test(read(f)),f+" has a hex color literal; use Feather tokens");
  assert.ok(!fs.existsSync(path.join(root,"app/design-system.css")));
  assert.ok(!fs.existsSync(path.join(root,"app/characters/characters.css")));
  for(const f of sources)assert.ok(!/design-system\.css|characters\.css/.test(read(f)),f+" still references an old stylesheet");
 });
 
-test("root layout is Persian, RTL and dark by default, and applies the saved theme before paint",()=>{
- const layout=read("app/layout.tsx");
- assert.match(layout,/lang="fa"/);assert.match(layout,/dir="rtl"/);assert.match(layout,/className="dark"/);
+test("Whoush's root layout is Persian, RTL and dark by default, and applies the saved theme before paint",()=>{
+ // Whoush's pages have their own root layout in app/(whoush); Qooe One's chat has its own in app/(one) (the shared chat's run-time language).
+ const layout=read("app/(whoush)/layout.tsx");
+ // The language comes from its cookie (owner, 2026-11-08: Finglish, left to right); without one the page is Persian, right to left.
+ assert.match(layout,/lang=\{htmlLangFor\(lang\)\}/);assert.match(layout,/dir=\{dirFor\(lang\)\}/);assert.match(layout,/isUiLang\(saved\)\?saved:"fa"/);assert.match(layout,/className=\{"dark "\+figtree\.variable\}/);assert.match(layout,/Figtree\(\{subsets:\["latin"\]/);
  assert.match(layout,/whoush-theme/);assert.match(layout,/try\{/);
  const globals=read("app/globals.css");
  for(const imp of ["tailwindcss","@aleeforoughi/feather-react/styles.css","./styles/brand-fonts.css","./styles/brand.css","./fonts.css","./feather-rtl.css"])

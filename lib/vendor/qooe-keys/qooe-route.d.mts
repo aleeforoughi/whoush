@@ -1,0 +1,17 @@
+export declare const VERSION: string;
+export declare const ARGOLINK: string;
+export declare const ARGOLINK_BETA: string;
+export declare const ANTHROPIC: string;
+export declare const ANTHROPIC_VERSION: string;
+export declare const BYTEPLUS: string;
+export declare const BYTEPLUS_CHAT: string;
+export declare const BYTEPLUS_IMAGE: string;
+export declare const VIDEO_MODELS: Readonly<Record<string, string>>;
+export declare function provider(model: string | null | undefined): "anthropic" | "argolink";
+export declare function fallbackReason(o?: { status?: number; text?: string; error?: unknown; paid?: boolean }): "no_credit" | "down" | null;
+export declare function backupReady(): boolean;
+export declare function imageToByteplus(body: Record<string, unknown>): Record<string, unknown>;
+export declare function videoToByteplus(body: Record<string, unknown>): Record<string, unknown>;
+export declare function taskStatus(s: string | undefined): "pending" | "done" | "failed" | "expired";
+export declare function byteplus(method: string, path: string, body?: unknown, o?: { signal?: AbortSignal }): Promise<any>;
+export declare function fallbackEvent(job: string, reason: string, from: string, to: string, status?: number | null): Record<string, unknown>;

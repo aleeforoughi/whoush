@@ -6,22 +6,22 @@ import {PlannerInvalidOutputError,PlannerRefusedError,PlannerUnavailableError,ty
 import {readPrivateAuditForTests,type PrivateAuditRecord} from "../lib/private-audit";
 import defaultJson from "../config/llm-routing.json";
 
-const KEYS=["LLM_PROVIDER_AUTHORIZED","ALLOW_LIVE_LLM","LLM_FAST_MODEL","LLM_BALANCED_MODEL","LLM_DEEP_MODEL","ANTHROPIC_API_KEY","OPENAI_API_KEY","LLM_ASTRA_ENABLED"];
+const KEYS=["LLM_PROVIDER_AUTHORIZED","ALLOW_LIVE_LLM","LLM_FAST_MODEL","LLM_BALANCED_MODEL","LLM_DEEP_MODEL","ANTHROPIC_API_KEY","ARGOLINK_API_KEY","LLM_ASTRA_ENABLED"];
 let saved:Record<string,string|undefined>={};
 beforeEach(()=>{resetRouterStateForTests();saved=Object.fromEntries(KEYS.map(k=>[k,process.env[k]]));for(const k of KEYS)delete process.env[k];});
 afterEach(()=>{for(const k of KEYS){if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k];}});
 const cfg=()=>loadRoutingConfig();
 const withCfg=(over:Record<string,unknown>)=>parseRoutingConfig({...structuredClone(defaultJson),...over});
-const BOTH={ANTHROPIC_API_KEY:"k",OPENAI_API_KEY:"k"};
+const BOTH={ANTHROPIC_API_KEY:"k",ARGOLINK_API_KEY:"k"};
 const prof=(score:number,taskClass:TaskProfile["taskClass"]="standard_image"):TaskProfile=>({taskClass,score,signals:[]});
 
 test("the shipped config is valid and its bands cover 0..100 in order",()=>{
  const c=cfg();assert.deepEqual(c.bands.map(b=>b.id),["quick","standard","complex","exceptional"]);assert.deepEqual(c.bands.map(b=>b.maxScore),[24,59,84,100]);
- assert.equal(c.astra.modelId,"gpt-6-astra");assert.ok(!c.escalation.escalateOn.includes("refused"),"refusals never escalate by default");
+ assert.equal(c.astra.modelId,"gpt-6.3-astra");assert.ok(!c.escalation.escalateOn.includes("refused"),"refusals never escalate by default");
 });
-// Owner-approved 2026-11-04 from the 30-prompt Persian planner eval (docs/LLM_ROUTING.md): Luna first for quick, Sonnet first for standard.
-test("the shipped ladders are Luna then Haiku for quick and Sonnet then Sol for standard",()=>{
- const c=cfg();assert.deepEqual(c.bands[0].ladder,["gpt-6-luna","claude-haiku-5-5"]);assert.deepEqual(c.bands[1].ladder,["claude-sonnet-5-5","gpt-6.1-sol"]);
+// Owner 2026-12-14 (docs/WHOUSH_QOOE_PLAN.md): Claude does the reasoning, GPT Sol on ArgoLink backs it up; Luna is not on ArgoLink.
+test("the shipped ladders are Haiku then Sol for quick and Sonnet then Sol for standard",()=>{
+ const c=cfg();assert.deepEqual(c.bands[0].ladder,["claude-haiku-5-5","gpt-6.2-sol"]);assert.deepEqual(c.bands[1].ladder,["claude-sonnet-5-5","gpt-6.2-sol"]);
 });
 test("config validation rejects unknown providers, unordered bands, missing prices and bad numbers",()=>{
  const bad=(over:Record<string,unknown>)=>assert.throws(()=>withCfg(over));
@@ -36,7 +36,7 @@ test("config validation rejects unknown providers, unordered bands, missing pric
  bad({escalation:{maxAttemptsPerTurn:0,escalateOnCorrectionsAtLeast:4,escalateOn:[]}});
  bad({escalation:{maxAttemptsPerTurn:2,escalateOnCorrectionsAtLeast:4,escalateOn:["something"]}});
  bad({maxEstimatedCostUsdPerTurn:0});bad({version:2});bad({extra:1});
- assert.ok(withCfg({classOverrides:{video:["claude-opus-5-5","gpt-6.1-sol"]}}).classOverrides.video);
+ assert.ok(withCfg({classOverrides:{video:["claude-opus-5-5","gpt-6.2-sol"]}}).classOverrides.video);
 });
 test("profileTask: classes and scores for representative inputs",()=>{
  const p=(input:Record<string,unknown>,kind:"image"|"video"="image",skills:string[]=[],att?:{kind:string;role?:string;textExcerpt?:string}[])=>profileTask({text:"x",...input} as never,kind,skills,att);
@@ -63,41 +63,41 @@ test("band selection at the edges",()=>{
 });
 test("planRoute: the band's ladder when everything is available, and class overrides win",()=>{
  const env={...BOTH,LLM_ASTRA_ENABLED:"true"},now=new Date("2026-11-04T10:00:00Z");
- assert.deepEqual(planRoute(prof(10),{env,now,state:createRouterState()}).ladder,["gpt-6-luna","claude-haiku-5-5"]);
- assert.deepEqual(planRoute(prof(90),{env,now,state:createRouterState()}).ladder,["claude-opus-5-5","gpt-6-astra"]);
- const c=withCfg({classOverrides:{lip_sync:["gpt-6.1-sol","claude-opus-5-5"]}});
- const r=planRoute(prof(10,"lip_sync"),{cfg:c,env,now,state:createRouterState()});assert.deepEqual(r.ladder,["gpt-6.1-sol","claude-opus-5-5"]);assert.equal(r.band,"quick");assert.match(r.reason,/class_override/);
+ assert.deepEqual(planRoute(prof(10),{env,now,state:createRouterState()}).ladder,["claude-haiku-5-5","gpt-6.2-sol"]);
+ assert.deepEqual(planRoute(prof(90),{env,now,state:createRouterState()}).ladder,["claude-opus-5-5","gpt-6.3-astra"]);
+ const c=withCfg({classOverrides:{lip_sync:["gpt-6.2-sol","claude-opus-5-5"]}});
+ const r=planRoute(prof(10,"lip_sync"),{cfg:c,env,now,state:createRouterState()});assert.deepEqual(r.ladder,["gpt-6.2-sol","claude-opus-5-5"]);assert.equal(r.band,"quick");assert.match(r.reason,/class_override/);
 });
 test("planRoute skips: missing key, cooldown (with expiry), Astra disabled and daily cap, cost ceiling",()=>{
  const now=new Date("2026-11-04T10:00:00Z"),c=cfg();
  // missing key
- let r=planRoute(prof(10),{env:{ANTHROPIC_API_KEY:"k"},now,state:createRouterState()});assert.deepEqual(r.ladder,["claude-haiku-5-5"]);assert.deepEqual(r.skipped,[{modelId:"gpt-6-luna",why:"no_key"}]);
+ let r=planRoute(prof(10),{env:{ANTHROPIC_API_KEY:"k"},now,state:createRouterState()});assert.deepEqual(r.ladder,["claude-haiku-5-5"]);assert.deepEqual(r.skipped,[{modelId:"gpt-6.2-sol",why:"no_key"}]);
  r=planRoute(prof(10),{env:{},now,state:createRouterState()});assert.deepEqual(r.ladder,[]);assert.equal(r.reason,"no_route_available");
  // cooldown
  const st=createRouterState();st.cooldowns.set("anthropic",now.getTime()+60_000);
- r=planRoute(prof(10),{env:BOTH,now,state:st});assert.deepEqual(r.ladder,["gpt-6-luna"]);assert.equal(r.skipped[0].why,"cooldown");
- r=planRoute(prof(10),{env:BOTH,now:new Date(now.getTime()+60_001),state:st});assert.deepEqual(r.ladder,["gpt-6-luna","claude-haiku-5-5"],"cooldown expired");
+ r=planRoute(prof(10),{env:BOTH,now,state:st});assert.deepEqual(r.ladder,["gpt-6.2-sol"]);assert.equal(r.skipped[0].why,"cooldown");
+ r=planRoute(prof(10),{env:BOTH,now:new Date(now.getTime()+60_001),state:st});assert.deepEqual(r.ladder,["claude-haiku-5-5","gpt-6.2-sol"],"cooldown expired");
  // astra
  r=planRoute(prof(95),{env:BOTH,now,state:createRouterState()});assert.deepEqual(r.ladder,["claude-opus-5-5"]);assert.equal(r.skipped[0].why,"astra_disabled");
  r=planRoute(prof(95),{env:{...BOTH,LLM_ASTRA_ENABLED:"1"},now,state:createRouterState()});assert.equal(r.skipped[0].why,"astra_disabled","only the literal true");
  const s2=createRouterState();for(let i=0;i<c.astra.maxCallsPerDay;i++)countAstraCall(now,s2);
  r=planRoute(prof(95),{env:{...BOTH,LLM_ASTRA_ENABLED:"true"},now,state:s2});assert.equal(r.skipped[0].why,"astra_daily_cap");
- r=planRoute(prof(95),{env:{...BOTH,LLM_ASTRA_ENABLED:"true"},now:new Date("2026-11-05T00:00:01Z"),state:s2});assert.deepEqual(r.ladder,["claude-opus-5-5","gpt-6-astra"],"a new UTC day resets the counter");
- // cost ceiling: astra over a tiny ceiling is dropped, the cheapest rung is always kept
- const tight=withCfg({maxEstimatedCostUsdPerTurn:0.03});
+ r=planRoute(prof(95),{env:{...BOTH,LLM_ASTRA_ENABLED:"true"},now:new Date("2026-11-05T00:00:01Z"),state:s2});assert.deepEqual(r.ladder,["claude-opus-5-5","gpt-6.3-astra"],"a new UTC day resets the counter");
+ // cost ceiling: on ArgoLink Astra costs less than Opus, so a ceiling between them drops Opus; the cheapest rung is always kept
+ const tight=withCfg({maxEstimatedCostUsdPerTurn:0.06});
  r=planRoute(prof(95),{cfg:tight,env:{...BOTH,LLM_ASTRA_ENABLED:"true"},now,state:createRouterState(),inputChars:40_000});
- assert.deepEqual(r.ladder,["claude-opus-5-5"]);assert.deepEqual(r.skipped.map(x=>x.why),["cost_ceiling"]);
+ assert.deepEqual(r.ladder,["gpt-6.3-astra"]);assert.deepEqual(r.skipped.map(x=>x.why),["cost_ceiling"]);
  const tiny=withCfg({maxEstimatedCostUsdPerTurn:0.0001});
- r=planRoute(prof(95),{cfg:tiny,env:{...BOTH,LLM_ASTRA_ENABLED:"true"},now,state:createRouterState(),inputChars:40_000});assert.deepEqual(r.ladder,["claude-opus-5-5"],"cheapest available rung survives");
+ r=planRoute(prof(95),{cfg:tiny,env:{...BOTH,LLM_ASTRA_ENABLED:"true"},now,state:createRouterState(),inputChars:40_000});assert.deepEqual(r.ladder,["gpt-6.3-astra"],"cheapest available rung survives");
 });
 test("legacy LLM_*_MODEL variables replace the first rung of quick, standard and complex only",()=>{
- const base={env:{...BOTH,LLM_FAST_MODEL:"claude-haiku-5-5",LLM_BALANCED_MODEL:"claude-opus-5-5",LLM_DEEP_MODEL:"gpt-6.1-sol"},now:new Date(),state:createRouterState()};
- assert.deepEqual(planRoute(prof(10),base).ladder,["claude-haiku-5-5"],"a duplicate rung collapses");
- assert.deepEqual(planRoute(prof(40),base).ladder,["claude-opus-5-5","gpt-6.1-sol"]);
- assert.deepEqual(planRoute(prof(70),base).ladder,["gpt-6.1-sol"],"a duplicate rung collapses");
- assert.deepEqual(planRoute(prof(10),{...base,env:{...BOTH,LLM_FAST_MODEL:"gpt-6.1-sol"}}).ladder,["gpt-6.1-sol","claude-haiku-5-5"]);
- assert.deepEqual(planRoute(prof(95),{...base,env:{...base.env,LLM_ASTRA_ENABLED:"true"}}).ladder,["claude-opus-5-5","gpt-6-astra"]);
- assert.deepEqual(planRoute(prof(10),{...base,env:{...BOTH,LLM_FAST_MODEL:"mystery-1"}}).ladder,["gpt-6-luna","claude-haiku-5-5"],"an unknown legacy id is ignored (fail closed)");
+ const base={env:{...BOTH,LLM_FAST_MODEL:"claude-haiku-5-5",LLM_BALANCED_MODEL:"claude-opus-5-5",LLM_DEEP_MODEL:"gpt-6.2-sol"},now:new Date(),state:createRouterState()};
+ assert.deepEqual(planRoute(prof(10),base).ladder,["claude-haiku-5-5","gpt-6.2-sol"],"a duplicate rung collapses");
+ assert.deepEqual(planRoute(prof(40),base).ladder,["claude-opus-5-5","gpt-6.2-sol"]);
+ assert.deepEqual(planRoute(prof(70),base).ladder,["gpt-6.2-sol"],"a duplicate rung collapses");
+ assert.deepEqual(planRoute(prof(10),{...base,env:{...BOTH,LLM_FAST_MODEL:"gpt-6.2-sol"}}).ladder,["gpt-6.2-sol"],"a duplicate rung collapses");
+ assert.deepEqual(planRoute(prof(95),{...base,env:{...base.env,LLM_ASTRA_ENABLED:"true"}}).ladder,["claude-opus-5-5","gpt-6.3-astra"]);
+ assert.deepEqual(planRoute(prof(10),{...base,env:{...BOTH,LLM_FAST_MODEL:"mystery-1"}}).ladder,["claude-haiku-5-5","gpt-6.2-sol"],"an unknown legacy id is ignored (fail closed)");
 });
 
 // ---- orchestrator escalation (stub planners, no network) ----
@@ -109,7 +109,7 @@ const good:PrivatePlanner=r=>({plan:deterministicPlanner(r).plan,usage});
 const calls:string[]=[];
 const hook=(m:Record<string,PrivatePlanner>)=>(id:string)=>{const p=m[id];if(!p)throw new Error("unexpected model "+id);return (async(r:PlannerRequest)=>{calls.push(id);return p(r);}) as PrivatePlanner;};
 // The escalation mechanics below run on a fixed quick ladder (Haiku then Luna), so they do not change when the owner reorders the shipped ladders.
-const mech=(over:Record<string,unknown>={})=>withCfg({bands:[{id:"quick",maxScore:24,ladder:["claude-haiku-5-5","gpt-6-luna"]},...defaultJson.bands.slice(1)],...over});
+const mech=(over:Record<string,unknown>={})=>withCfg({bands:[{id:"quick",maxScore:24,ladder:["claude-haiku-5-5","gpt-6.2-sol"]},...defaultJson.bands.slice(1)],...over});
 const runTurn=(m:Record<string,PrivatePlanner>,extra:Record<string,unknown>={})=>{calls.length=0;return orchestrateCreativeTurn({text:TEXT},{plannerFor:hook(m),routerState:createRouterState(),routing:mech(),...extra});};
 const boom=(E:new()=>Error):PrivatePlanner=>()=>{throw new E();};
 
@@ -127,78 +127,83 @@ test("invalid output or unavailable on rung 1 moves to rung 2; the failing provi
  Object.assign(process.env,LIVE);
  for(const [E,outcome] of [[PlannerInvalidOutputError,"invalid_output"],[PlannerUnavailableError,"planner_unavailable"]] as const){
   const st=createRouterState(),now=new Date("2026-11-04T10:00:00Z");
-  const r=await runTurn({"claude-haiku-5-5":boom(E),"gpt-6-luna":good},{routerState:st,now:()=>now});
-  assert.equal(r.status,"planned");assert.deepEqual(calls,["claude-haiku-5-5","gpt-6-luna"]);
-  const ro=last().routing!;assert.deepEqual(ro.attempts.map(x=>x.outcome),[outcome,"ok"]);assert.equal(ro.chosenModelId,"gpt-6-luna");assert.equal(last().planner,"live");assert.equal(last().route?.provider,"openai");
+  const r=await runTurn({"claude-haiku-5-5":boom(E),"gpt-6.2-sol":good},{routerState:st,now:()=>now});
+  assert.equal(r.status,"planned");assert.deepEqual(calls,["claude-haiku-5-5","gpt-6.2-sol"]);
+  const ro=last().routing!;assert.deepEqual(ro.attempts.map(x=>x.outcome),[outcome,"ok"]);assert.equal(ro.chosenModelId,"gpt-6.2-sol");assert.equal(last().planner,"live");assert.equal(last().route?.provider,"openai");
   assert.equal(st.cooldowns.has("anthropic"),outcome==="planner_unavailable");
   if(outcome==="planner_unavailable"){
    assert.equal(st.cooldowns.get("anthropic"),now.getTime()+60_000);
-   await runTurn({"gpt-6-luna":good},{routerState:st,now:()=>new Date(now.getTime()+30_000)});assert.deepEqual(calls,["gpt-6-luna"],"still cooling down");
-   await runTurn({"claude-haiku-5-5":good,"gpt-6-luna":good},{routerState:st,now:()=>new Date(now.getTime()+61_000)});assert.deepEqual(calls,["claude-haiku-5-5"],"cooldown expired");
+   await runTurn({"gpt-6.2-sol":good},{routerState:st,now:()=>new Date(now.getTime()+30_000)});assert.deepEqual(calls,["gpt-6.2-sol"],"still cooling down");
+   await runTurn({"claude-haiku-5-5":good,"gpt-6.2-sol":good},{routerState:st,now:()=>new Date(now.getTime()+61_000)});assert.deepEqual(calls,["claude-haiku-5-5"],"cooldown expired");
   }
  }
 });
 test("a leaked model name on rung 1 escalates; the leak never reaches the customer",async()=>{
  Object.assign(process.env,LIVE);
  const leaky:PrivatePlanner=r=>({plan:{...deterministicPlanner(r).plan,qaChecklist:["ok one","ok two","made by Sol"]}});
- const r=await runTurn({"claude-haiku-5-5":leaky,"gpt-6-luna":good});
+ const r=await runTurn({"claude-haiku-5-5":leaky,"gpt-6.2-sol":good});
  assert.equal(r.status,"planned");assert.deepEqual(last().routing!.attempts.map(x=>x.outcome),["leak_filtered","ok"]);assert.ok(!JSON.stringify(r).includes("Sol"));
 });
-test("many invariant corrections on rung 1 escalate to rung 2",async()=>{
+test("many invariant corrections on rung 1 escalate to rung 2; routine fill-ins never do (owner, 2026-11-07)",async()=>{
  Object.assign(process.env,LIVE);
- const sloppy:PrivatePlanner=r=>({plan:{...deterministicPlanner(r).plan,camera:undefined,qaChecklist:["a one","a two","a three"],hardConstraints:[]},usage});
  const c=mech({escalation:{maxAttemptsPerTurn:2,escalateOnCorrectionsAtLeast:1,escalateOn:["invalid_output"]}});
- await runTurn({"claude-haiku-5-5":sloppy,"gpt-6-luna":good},{routing:c});
- assert.deepEqual(calls,["claude-haiku-5-5","gpt-6-luna"]);assert.equal(last().routing!.chosenModelId,"gpt-6-luna");
+ // A missing camera is filled in here anyway: no second paid plan for it.
+ const routine:PrivatePlanner=r=>({plan:{...deterministicPlanner(r).plan,camera:undefined},usage});
+ await runTurn({"claude-haiku-5-5":routine,"gpt-6.2-sol":good},{routing:c});
+ assert.deepEqual(calls,["claude-haiku-5-5"]);
+ // The wrong media kind is a misread brief.
+ const sloppy:PrivatePlanner=r=>({plan:{...deterministicPlanner(r).plan,mediaKind:r.kind==="image"?"video":"image",qaChecklist:["a one","a two","a three"],hardConstraints:[]},usage});
+ await runTurn({"claude-haiku-5-5":sloppy,"gpt-6.2-sol":good},{routing:c});
+ assert.deepEqual(calls,["claude-haiku-5-5","gpt-6.2-sol"]);assert.equal(last().routing!.chosenModelId,"gpt-6.2-sol");
  // below the threshold the first answer stands
- await runTurn({"claude-haiku-5-5":sloppy,"gpt-6-luna":good});
+ await runTurn({"claude-haiku-5-5":sloppy,"gpt-6.2-sol":good});
  assert.deepEqual(calls,["claude-haiku-5-5"]);
  // if the escalated attempt fails, the first usable plan is kept
- const r=await runTurn({"claude-haiku-5-5":sloppy,"gpt-6-luna":boom(PlannerUnavailableError)},{routing:c});
+ const r=await runTurn({"claude-haiku-5-5":sloppy,"gpt-6.2-sol":boom(PlannerUnavailableError)},{routing:c});
  assert.equal(r.status,"planned");assert.equal(last().routing!.chosenModelId,"claude-haiku-5-5");assert.equal(last().planner,"live");
 });
 test("maxAttemptsPerTurn is respected, then the deterministic planner answers",async()=>{
  Object.assign(process.env,LIVE);
  const one=mech({escalation:{maxAttemptsPerTurn:1,escalateOnCorrectionsAtLeast:4,escalateOn:["invalid_output","planner_unavailable"]}});
- let r=await runTurn({"claude-haiku-5-5":boom(PlannerInvalidOutputError),"gpt-6-luna":good},{routing:one});
+ let r=await runTurn({"claude-haiku-5-5":boom(PlannerInvalidOutputError),"gpt-6.2-sol":good},{routing:one});
  assert.equal(r.status,"planned");assert.deepEqual(calls,["claude-haiku-5-5"]);assert.equal(last().planner,"deterministic");assert.equal(last().fallbackReason,"invalid_output");
  // three rungs configured, budget two
- const three=withCfg({bands:[{id:"quick",maxScore:24,ladder:["claude-haiku-5-5","gpt-6-luna","claude-sonnet-5-5"]},...defaultJson.bands.slice(1)]});
- r=await runTurn({"claude-haiku-5-5":boom(PlannerInvalidOutputError),"gpt-6-luna":boom(PlannerInvalidOutputError),"claude-sonnet-5-5":good},{routing:three});
- assert.deepEqual(calls,["claude-haiku-5-5","gpt-6-luna"]);assert.equal(r.status,"planned");assert.equal(last().planner,"deterministic");assert.equal(last().routing!.attempts.length,2);assert.equal(last().routing!.chosenModelId,null);
+ const three=withCfg({bands:[{id:"quick",maxScore:24,ladder:["claude-haiku-5-5","gpt-6.2-sol","claude-sonnet-5-5"]},...defaultJson.bands.slice(1)]});
+ r=await runTurn({"claude-haiku-5-5":boom(PlannerInvalidOutputError),"gpt-6.2-sol":boom(PlannerInvalidOutputError),"claude-sonnet-5-5":good},{routing:three});
+ assert.deepEqual(calls,["claude-haiku-5-5","gpt-6.2-sol"]);assert.equal(r.status,"planned");assert.equal(last().planner,"deterministic");assert.equal(last().routing!.attempts.length,2);assert.equal(last().routing!.chosenModelId,null);
 });
 test("a refusal on rung 1 is restricted with no second attempt; only an explicit config escalates it",async()=>{
  Object.assign(process.env,LIVE);
- const r=await runTurn({"claude-haiku-5-5":boom(PlannerRefusedError),"gpt-6-luna":good});
+ const r=await runTurn({"claude-haiku-5-5":boom(PlannerRefusedError),"gpt-6.2-sol":good});
  assert.equal(r.status,"restricted");assert.deepEqual(calls,["claude-haiku-5-5"]);assert.equal(last().fallbackReason,"planner_refused");assert.equal(last().routing!.attempts[0].outcome,"refused");
  // a refusal after an unavailable first rung is still final
- const r2=await runTurn({"claude-haiku-5-5":boom(PlannerUnavailableError),"gpt-6-luna":boom(PlannerRefusedError)});
- assert.equal(r2.status,"restricted");assert.deepEqual(calls,["claude-haiku-5-5","gpt-6-luna"]);
+ const r2=await runTurn({"claude-haiku-5-5":boom(PlannerUnavailableError),"gpt-6.2-sol":boom(PlannerRefusedError)});
+ assert.equal(r2.status,"restricted");assert.deepEqual(calls,["claude-haiku-5-5","gpt-6.2-sol"]);
  const opt=mech({escalation:{maxAttemptsPerTurn:2,escalateOnCorrectionsAtLeast:4,escalateOn:["refused"]}});
- const r3=await runTurn({"claude-haiku-5-5":boom(PlannerRefusedError),"gpt-6-luna":good},{routing:opt});
- assert.equal(r3.status,"planned");assert.deepEqual(calls,["claude-haiku-5-5","gpt-6-luna"]);
+ const r3=await runTurn({"claude-haiku-5-5":boom(PlannerRefusedError),"gpt-6.2-sol":good},{routing:opt});
+ assert.equal(r3.status,"planned");assert.deepEqual(calls,["claude-haiku-5-5","gpt-6.2-sol"]);
 });
 test("Astra is used only when enabled, counted per day, and a route with no key or cooldown falls back with a reason",async()=>{
  Object.assign(process.env,LIVE);
  const text="ویدیو storyboard با چند سکانس و "+"x".repeat(1100);
  const st=createRouterState();
  const run=(m:Record<string,PrivatePlanner>)=>{calls.length=0;return orchestrateCreativeTurn({text,task:"edit",style:"cartoon"},{plannerFor:hook(m),routerState:st});};
- await run({"claude-opus-5-5":boom(PlannerInvalidOutputError),"gpt-6-astra":good});
+ await run({"claude-opus-5-5":boom(PlannerInvalidOutputError),"gpt-6.3-astra":good});
  assert.equal(last().routing!.band,"exceptional");assert.deepEqual(calls,["claude-opus-5-5"],"Astra disabled: single rung");
  process.env.LLM_ASTRA_ENABLED="true";
- await run({"claude-opus-5-5":boom(PlannerInvalidOutputError),"gpt-6-astra":good});
- assert.deepEqual(calls,["claude-opus-5-5","gpt-6-astra"]);assert.equal(st.astra.n,1);assert.equal(last().routing!.chosenModelId,"gpt-6-astra");
- delete process.env.ANTHROPIC_API_KEY;delete process.env.OPENAI_API_KEY;
+ await run({"claude-opus-5-5":boom(PlannerInvalidOutputError),"gpt-6.3-astra":good});
+ assert.deepEqual(calls,["claude-opus-5-5","gpt-6.3-astra"]);assert.equal(st.astra.n,1);assert.equal(last().routing!.chosenModelId,"gpt-6.3-astra");
+ delete process.env.ANTHROPIC_API_KEY;delete process.env.ARGOLINK_API_KEY;
  await run({});assert.equal(last().planner,"deterministic");assert.equal(last().fallbackReason,"api key not configured");
  delete process.env.ALLOW_LIVE_LLM;await run({});assert.equal(last().fallbackReason,"live llm disabled");
 });
 test("legacy env override reaches the orchestrator as the first rung",async()=>{
- Object.assign(process.env,LIVE,{LLM_FAST_MODEL:"gpt-6.1-sol"});
- await runTurn({"gpt-6.1-sol":good});assert.deepEqual(calls,["gpt-6.1-sol"]);assert.equal(last().route?.modelId,"gpt-6.1-sol");
+ Object.assign(process.env,LIVE,{LLM_FAST_MODEL:"gpt-6.2-sol"});
+ await runTurn({"gpt-6.2-sol":good});assert.deepEqual(calls,["gpt-6.2-sol"]);assert.equal(last().route?.modelId,"gpt-6.2-sol");
 });
-test("with the shipped config a quick turn tries Luna first, and Haiku answers when Luna is unavailable",async()=>{
+test("with the shipped config a quick turn tries Haiku first, and Sol (ArgoLink) answers when Haiku is unavailable",async()=>{
  Object.assign(process.env,LIVE);
- await runTurn({"gpt-6-luna":good},{routing:cfg()});assert.deepEqual(calls,["gpt-6-luna"]);assert.deepEqual(last().route,{provider:"openai",modelId:"gpt-6-luna"});
- await runTurn({"gpt-6-luna":boom(PlannerUnavailableError),"claude-haiku-5-5":good},{routing:cfg()});
- assert.deepEqual(calls,["gpt-6-luna","claude-haiku-5-5"]);assert.equal(last().routing!.chosenModelId,"claude-haiku-5-5");
+ await runTurn({"claude-haiku-5-5":good},{routing:cfg()});assert.deepEqual(calls,["claude-haiku-5-5"]);assert.deepEqual(last().route,{provider:"anthropic",modelId:"claude-haiku-5-5"});
+ await runTurn({"claude-haiku-5-5":boom(PlannerUnavailableError),"gpt-6.2-sol":good},{routing:cfg()});
+ assert.deepEqual(calls,["claude-haiku-5-5","gpt-6.2-sol"]);assert.equal(last().routing!.chosenModelId,"gpt-6.2-sol");
 });

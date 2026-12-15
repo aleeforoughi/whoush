@@ -30,9 +30,9 @@ test("mustMention scoring folds Arabic letters, ZWNJ and case; mustNotMention re
  assert.deepEqual(scoreMentions(["Saffron"],["saffron"],[]).misses,[]);
 });
 test("cost estimate uses the price table and is null for unknown models or missing usage",()=>{
- assert.ok(Math.abs(estimateCostUsd("gpt-6.1-sol",{input_tokens:1_000_000,output_tokens:1_000_000})!-12)<1e-9);
+ assert.ok(Math.abs(estimateCostUsd("gpt-6.2-sol",{input_tokens:1_000_000,output_tokens:1_000_000})!-3)<1e-9);
  assert.ok(Math.abs(estimateCostUsd("claude-haiku-5-5",{input_tokens:10000,output_tokens:2000})!-(0.001+0.001))<1e-9);
- assert.equal(estimateCostUsd("mystery",{input_tokens:1,output_tokens:1}),null);assert.equal(estimateCostUsd("gpt-6-luna",null),null);
+ assert.equal(estimateCostUsd("mystery",{input_tokens:1,output_tokens:1}),null);assert.equal(estimateCostUsd("gpt-6.2-sol",null),null);
  assert.deepEqual(normalizeUsage({input_tokens:5,output_tokens:7,cache_read_input_tokens:3}),{input_tokens:8,output_tokens:7});
  assert.equal(normalizeUsage(undefined),null);assert.equal(normalizeUsage({foo:1}),null);
 });
@@ -66,18 +66,18 @@ test("per-class table and suggested overrides rank by ok-rate, corrections, Pers
  const r=(model:string,taskClass:string,o:Partial<EvalRun>={})=>run({model,taskClass,promptId:model+taskClass+Math.random(),...o});
  const runs=[
   r("claude-haiku-5-5","video",{ok:false,fallbackReason:"invalid_output"}),r("claude-haiku-5-5","video"),
-  r("gpt-6-luna","video"),r("gpt-6-luna","video"),
+  r("gpt-6.2-sol","video"),r("gpt-6.2-sol","video"),
   r("claude-sonnet-5-5","video",{corrections:2}),r("claude-sonnet-5-5","video",{corrections:2}),
-  r("gpt-6.1-sol","edit",{costUsdEstimate:0.02}),r("claude-sonnet-5-5","edit",{costUsdEstimate:0.01}),r("claude-opus-5-5","edit",{ok:false}),
-  run({model:"router",chosenModel:"gpt-6-luna",taskClass:"lip_sync"}),run({model:"router",chosenModel:null,ok:false,taskClass:"lip_sync"})
+  r("gpt-6.2-sol","edit",{costUsdEstimate:0.02}),r("claude-sonnet-5-5","edit",{costUsdEstimate:0.01}),r("claude-opus-5-5","edit",{ok:false}),
+  run({model:"router",chosenModel:"gpt-6.2-sol",taskClass:"lip_sync"}),run({model:"router",chosenModel:null,ok:false,taskClass:"lip_sync"})
  ];
  const t=classTable(runs),row=(c:string,m:string)=>t.find(x=>x.taskClass===c&&x.model===m)!;
- assert.equal(row("video","claude-haiku-5-5").okRate,0.5);assert.equal(row("video","gpt-6-luna").okRate,1);assert.equal(row("lip_sync","gpt-6-luna").runs,1,"route runs are grouped by the model that produced the plan");
+ assert.equal(row("video","claude-haiku-5-5").okRate,0.5);assert.equal(row("video","gpt-6.2-sol").okRate,1);assert.equal(row("lip_sync","gpt-6.2-sol").runs,1,"route runs are grouped by the model that produced the plan");
  const sug=suggestClassOverrides(runs);
- assert.deepEqual(sug.video,["gpt-6-luna","claude-sonnet-5-5"],"ok-rate first, then fewer corrections");
- assert.deepEqual(sug.edit,["claude-sonnet-5-5","gpt-6.1-sol"],"equal quality: cheaper first; the failed model is excluded");
- assert.deepEqual(sug.lip_sync,["gpt-6-luna"],"a routed run counts for the model that produced the plan; the unrouted fallback row is never a model");
- assert.ok(compareRows(row("video","gpt-6-luna"),row("video","claude-haiku-5-5"))<0);
+ assert.deepEqual(sug.video,["gpt-6.2-sol","claude-sonnet-5-5"],"ok-rate first, then fewer corrections");
+ assert.deepEqual(sug.edit,["claude-sonnet-5-5","gpt-6.2-sol"],"equal quality: cheaper first; the failed model is excluded");
+ assert.deepEqual(sug.lip_sync,["gpt-6.2-sol"],"a routed run counts for the model that produced the plan; the unrouted fallback row is never a model");
+ assert.ok(compareRows(row("video","gpt-6.2-sol"),row("video","claude-haiku-5-5"))<0);
  const html=renderReport(runs,[],{generatedAt:"t",models:["router"]});
  assert.match(html,/classOverrides/);assert.match(html,/به تفکیک نوع کار/);
 });

@@ -14,6 +14,11 @@ import {evaluateOutputQA} from "../lib/output-qa";
 import {orchestrateCreativeTurn} from "../lib/orchestrator";
 import {GET as publicCatalog} from "../app/api/public/catalog/route";
 import {POST as quoteRoute} from "../app/api/generation/quote/route";
+import {mkdtempSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+// Media the adapters store goes to a temporary folder, never the real `.media/` store.
+process.env.WHOUSH_MEDIA_DIR=mkdtempSync(join(tmpdir(),"whoush-media-test-"));
 const GATE_ENV=["PROVIDER_END_USER_AUTHORIZED","PROVIDER_RESELLER_AUTHORIZED","ALLOW_LIVE_GENERATION","HIGGSFIELD_API_KEY","PRODUCTION_MODERATION_VERIFIED","BILLING_LEDGER_VERIFIED","QUOTE_SIGNING_SECRET","DEMO_FX_TOMAN_PER_USD","OWNED_MEDIA_STORAGE_VERIFIED","GEMINI_API_KEY","BYTEPLUS_API_KEY","KLING_API_KEY"];
 async function withEnv<T>(vars:Record<string,string|undefined>,fn:()=>Promise<T>|T):Promise<T>{
  const saved:Record<string,string|undefined>={};
@@ -178,6 +183,20 @@ test("each flag individually blocks; all flags + verified model opens; verified:
   assert.equal(job.mode,"demo");assert.ok(job.providerRequestId?.startsWith("mock-"));
  });
 });
+test("owner (2026-11-08): the user's photo back unchanged is not a result: the job fails, nothing is charged, the card says why",async()=>{
+ await withEnv(LIVE_ENV,async()=>{
+  let status:ProviderStatus={state:"queued",outputs:[]};
+  const provider:MediaProvider={async submit(){return {providerRequestId:"req-u"};},async status(){return status;},async cancel(){throw new NotCancelableError();}};
+  const deps={store:new InMemoryJobStore(),ledger:new ReservationLedger(()=>1000),provider,unchangedCheck:async()=>true};
+  const q=createQuote({modelId:"soul-image",turnId:await turn()});
+  const job=await executeApprovedQuote({token:q.token,approved:true,idempotencyKey:randomUUID(),ownerId:"o",moderation:{decision:"allow",source:"production"}},deps);
+  status={state:"completed",outputs:[{kind:"image",url:"https://cdn.example/x.png",needsMirroring:true}]};
+  const done=(await pollJob(job.id,"o",deps))!;
+  assert.equal(done.state,"failed");assert.equal(done.chargedNeurons,0);assert.equal(deps.ledger.get(job.id)?.state,"released");
+  const pub=toPublicJob(done);assert.deepEqual(pub.outputs,[]);assert.match(pub.messageFa,/بدون تغییر.*نورونی کسر نشد/);
+  assert.equal((pub as {unchanged?:boolean}).unchanged,true,"the browser is told, so a «زیباسازی» step can be tried once more");
+ });
+});
 test("live path: lexical moderation is not enough; settle exactly once on verified output; release otherwise",async()=>{
  await withEnv(LIVE_ENV,async()=>{
   let status:ProviderStatus={state:"queued",outputs:[]};
@@ -214,7 +233,10 @@ test("live path: lexical moderation is not enough; settle exactly once on verifi
 test("Higgsfield adapter maps documented statuses exactly and never guesses",async()=>{
  await withEnv(LIVE_ENV,async()=>{
   const realFetch=globalThis.fetch,calls:{url:string;init?:RequestInit}[]=[];let reply:{status:number;body?:unknown}={status:200,body:{}};
-  globalThis.fetch=(async(url:string,init?:RequestInit)=>{calls.push({url:String(url),init});if(reply.status===-1)throw new TypeError("fetch failed");return new Response(reply.body===undefined?null:JSON.stringify(reply.body),{status:reply.status});}) as typeof fetch;
+  globalThis.fetch=(async(url:string,init?:RequestInit)=>{
+   // Output downloads (Whoush copies finished media into its own store): real bytes with a media type.
+   if(String(url).startsWith("https://a/"))return new Response(new Uint8Array([137,80,78,71,1,2,3]),{status:200,headers:{"content-type":String(url).endsWith(".mp4")?"video/mp4":"image/png"}});
+   calls.push({url:String(url),init});if(reply.status===-1)throw new TypeError("fetch failed");return new Response(reply.body===undefined?null:JSON.stringify(reply.body),{status:reply.status});}) as typeof fetch;
   try{
    const p=new HiggsfieldMediaProvider();
    // An ambiguous outcome (5xx, a dropped connection, an unreadable 2xx) is unknown, never "not sent"; a 4xx is a definite refusal.
@@ -243,7 +265,9 @@ test("Higgsfield adapter maps documented statuses exactly and never guesses",asy
    for(const [raw,mapped] of [["queued","queued"],["in_progress","running"],["failed","failed"],["nsfw","nsfw"],["canceled","canceled"]] as const){reply={status:200,body:{status:raw}};assert.equal((await p.status("abc-123")).state,mapped);}
    reply={status:200,body:{status:"completed",images:[{url:"https://a/1.png"},{url:"https://a/2.png"}],expires_at:"2026-11-11T00:00:00Z"}};
    const c=await p.status("abc-123");assert.equal(c.state,"completed");assert.equal(c.outputs.length,2);assert.ok(c.outputs.every(o=>o.needsMirroring&&o.kind==="image"));assert.equal(c.expiresAt,"2026-11-11T00:00:00Z");
-   reply={status:200,body:{status:"completed",video:{url:"https://a/v.mp4"}}};assert.equal((await p.status("abc-123")).outputs[0].kind,"video");
+   // Finished media is copied into Whoush's own store: the studio shows only Whoush-owned outputs, and provider links expire.
+   assert.ok(c.outputs.every(o=>/^\/api\/generation\/media\/[0-9a-f-]{36}$/.test(o.url)),"outputs are Whoush-stored copies");
+   reply={status:200,body:{status:"completed",video:{url:"https://a/v.mp4"}}};const v=(await p.status("abc-123")).outputs[0];assert.equal(v.kind,"video");assert.equal(v.mime,"video/mp4");
    reply={status:200,body:{status:"processing"}};await assert.rejects(()=>p.status("abc-123"),/Unknown provider status/);
    reply={status:202};await p.cancel("abc-123");assert.equal(calls.at(-1)?.url,"https://api.higgsfield.ai/requests/abc-123/cancel");
    reply={status:400,body:{detail:"started"}};await assert.rejects(()=>p.cancel("abc-123"),NotCancelableError);
@@ -259,13 +283,19 @@ test("router: ineligible explicit model is rejected with reason and compatible a
  assert.equal(r.kind,"video");assert.equal(r.explicit,undefined);assert.equal(r.explicitRejected?.id,"kling-4-0-5s");assert.ok(r.explicitRejected?.reasonFa);
  assert.deepEqual(r.alternatives.map(m=>m.id),["kling-3-0-720p-10s","seedance-2-5-10s","seedance-2-0-720p-10s"],"Kling 4.0 is unverified; the direct Kling 3.0 is the first compatible alternative");assert.ok(r.ranked.every(m=>m.id!=="kling-4-0-5s"));
  const img=recommendMediaModels("generate an image with nano banana","quality",{aspectRatio:"16:9"});
- assert.equal(img.explicit,"nano-banana-pro-2k","16:9 is a Nano Banana Pro ratio (direct Google API, docs/evidence/GOOGLE.md)");assert.equal(img.explicitRejected,undefined);
+ assert.equal(img.explicit,"nano-banana-3-2k","16:9 is a Nano Banana 3 ratio (ArgoLink, docs/evidence/ARGOLINK.md)");assert.equal(img.explicitRejected,undefined);
  const ref=recommendMediaModels("generate an image with soul","quality",{referenceImages:1});
- assert.equal(ref.explicitRejected?.id,"soul-image");assert.deepEqual(ref.alternatives,[]); // nothing verified supports reference images
+ assert.equal(ref.explicitRejected?.id,"soul-image");
+ // Research images go to the direct models that take reference images; a person's own checked photos (identityReference) only to the models documented to
+ // keep a face (Nano Banana 2 and 2.1, "4 characters"; Nano Banana Pro, "5 characters", checked 2026-11-08, docs/evidence/GOOGLE.md); a saved
+ // character's photos (on the device) still route nowhere.
+ assert.ok(ref.alternatives.length>0&&ref.alternatives.every(m=>m.capabilities.referenceImages.supported&&m.provider!=="higgsfield"),ref.alternatives.map(m=>m.id).join());
+ assert.deepEqual(recommendMediaModels("generate an image with soul","quality",{referenceImages:1,identityReference:true}).alternatives.map(m=>m.id).sort(),["nano-banana-2","nano-banana-2-1","nano-banana-pro-2k"]);
+ assert.deepEqual(recommendMediaModels("generate an image with soul","quality",{referenceImages:1,identityReference:true,savedCharacter:true}).alternatives,[]);
  const lip=recommendMediaModels("video with seedance lip sync","quality",{lipSync:true});
- assert.equal(lip.explicitRejected?.id,"seedance-2-5-5s");
+ assert.equal(lip.explicitRejected?.id,"seedance-2-5-720p-5s-al");
  const p=buildProposal("make a 10 second video with kling","quality",{durationSeconds:10});
- assert.equal(p.selectedModelId,"kling-3-0-720p-10s");assert.equal(p.explicitRejected?.modelId,"kling-4-0-5s");assert.ok(p.suggestions.length>=1&&p.suggestions.length<=3);
+ assert.equal(p.selectedModelId,"kling-3-0-720p-10s");assert.equal(p.explicitRejected?.modelId,"kling-4-0-5s");const fams=new Set(p.suggestions.map(x=>x.name.split(" · ")[0]));assert.ok(fams.size>=1&&fams.size<=3,"at most three models, each with its versions");
  assert.throws(()=>buildProposal("video with seedance lip sync","quality",{lipSync:true}),NoCompatibleModelError);
 });
 test("router: motion-reference and video-reference are unverified for every generation model, so they are never satisfied",()=>{
@@ -281,12 +311,12 @@ test("router: two-argument calls and eligible explicit models behave as before",
  const a=recommendMediaModels("Generate an image using Nano Banana Pro 2K");
  assert.equal(a.explicit,"nano-banana-pro-2k");assert.equal(a.ranked[0].id,"nano-banana-pro-2k");assert.equal(a.explicitRejected,undefined);assert.deepEqual(a.alternatives,[]);
  const b=recommendMediaModels("a video of a horse","cost");assert.ok(b.ranked.length>=3);
- assert.equal(recommendMediaModels("a 10s clip with seedance 10s","quality",{durationSeconds:10}).explicit,"seedance-2-5-10s");
+ assert.equal(recommendMediaModels("a 10s clip with seedance 10s","quality",{durationSeconds:10}).explicit,"seedance-2-5-720p-10s-al");
 });
 test("catalog: capability sanity, integer FX-independent prices, only models with a read API reference are verified",async()=>{
  assertValidCatalog();
  assert.ok(MEDIA_CATALOG_VERSION);
- assert.deepEqual(MEDIA_CATALOG.filter(m=>m.capabilities.verified).map(m=>m.id),["nano-banana-pro-2k","nano-banana-2-1","nano-banana-2","seedream-5-pro-2k","seedream-5-lite","seedance-2-0-720p-5s","seedance-2-0-720p-10s","seedance-2-0-mini-720p-5s","kling-3-0-720p-5s","kling-3-0-720p-10s","soul-image","seedance-2-5-5s","seedance-2-5-10s","genjutsu-replace","genjutsu-motion"]);
+ assert.deepEqual(MEDIA_CATALOG.filter(m=>m.capabilities.verified).map(m=>m.id),["nano-banana-3-2k","nano-banana-3-4k","seedream-5-5-2k","seedance-2-5-720p-5s-al","seedance-2-5-720p-10s-al","nano-banana-pro-2k","nano-banana-pro-4k","nano-banana-2-1","nano-banana-2","seedream-5-pro-2k","seedream-5-lite","seedance-2-0-720p-5s","seedance-2-0-720p-10s","seedance-2-0-mini-720p-5s","kling-3-0-720p-5s","kling-3-0-720p-10s","soul-image","seedance-2-5-5s","seedance-2-5-10s","seedance-2-5-480p-5s","seedance-2-5-480p-10s","seedance-2-5-720p-5s","seedance-2-5-720p-10s","genjutsu-replace","genjutsu-motion"]);
  for(const m of MEDIA_CATALOG.filter(x=>x.capabilities.verified))assert.ok(m.provider==="higgsfield"||(m.providerModel&&m.capabilities.evidence?.startsWith("docs/evidence/")),m.id+": a direct-provider model names its provider model and evidence");
  const priced=MEDIA_CATALOG.filter(m=>!m.pricePending&&!m.sourceSecondsSkus),base=priced.map(m=>priceFor(m));
  for(const n of base)assert.ok(Number.isSafeInteger(n)&&n>0);
@@ -481,4 +511,17 @@ test("an unknown submission keeps its reservation and is resent with the same ke
  assert.equal(sent.length,before);assert.equal(d3.store.get(j3.id)?.state,"submission_unknown");assert.equal(d3.ledger.get(j3.id)?.state,"reserved");
  // It cannot be canceled into a release either: nobody knows whether the provider has it.
  assert.equal((await cancelJob(j3.id,"owner-a",d3))?.canceled,false);
+});
+
+test("a request for 4K selects the 4K version (owner, 2026-11-11: \"if user wanted 4K offer that always\"); 2K stays the default",async()=>{
+ const {asksFor4K,preferRequestedResolution,preferDetail}=await import("../lib/orchestrator");
+ const {buildProposal}=await import("../lib/agent");
+ for(const t of ["زیباسازی کن 4K","با کیفیت ۴k بساز","فورکی بده","make it 4k","4 کی"])assert.ok(asksFor4K(t),t);
+ for(const t of ["یه عکس","4 کیلو","۴ کاربر","1440p","4:5"])assert.ok(!asksFor4K(t),t);
+ const base=preferDetail(buildProposal("یه پرتره واقعی",undefined,undefined,"image"));
+ assert.equal(base.selectedModelId,"nano-banana-3-2k","2K by default");
+ assert.ok(base.suggestions.some(s=>s.modelId==="nano-banana-3-4k"&&s.neurons===1),"4K is offered in the menu at 1 Neuron (ArgoLink $0.025)");
+ const four=preferRequestedResolution(base,"زیباسازی کن، 4K");
+ assert.equal(four.selectedModelId,"nano-banana-3-4k");assert.equal(four.fixedNeurons,1);
+ assert.equal(preferRequestedResolution(base,"زیباسازی کن"),base);
 });

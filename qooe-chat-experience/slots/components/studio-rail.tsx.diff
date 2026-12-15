@@ -1,0 +1,18 @@
+@@ -1,7 +1,7 @@
+ "use client";
+ import {useState,type ComponentType,type ReactNode} from "react";
+ import Link from "next/link";
++import {Menu,MessageSquarePlus,MessagesSquare,X} from "lucide-react";
+-import {BookOpen,LayoutGrid,Menu,MessageSquarePlus,MessagesSquare,X} from "lucide-react";
+ import {Button,Icon,Sheet,SheetClose,SheetContent,SheetDescription,SheetTitle,SheetTrigger,Tooltip,TooltipContent,TooltipTrigger,buttonVariants,cn} from "@aleeforoughi/feather-react";
+ import {BrandMark} from "@/components/brand-mark";
+ import {NewProjectDialog,ProjectsSection} from "@/components/projects-section";
+@@ -38,8 +38,6 @@
+   <nav aria-label={S.rail.nav} className="shrink-0">
+    <ul className="flex flex-col gap-1">
+     <li><RailLink href={activeProjectId?"/?project="+encodeURIComponent(activeProjectId):"/"} icon={MessagesSquare} label={S.rail.chat} active={current==="chat"} labels={labels} onNavigate={onNavigate}/></li>
+-    <li><RailLink href={activeProjectId?"/hub?project="+encodeURIComponent(activeProjectId):"/hub"} icon={BookOpen} label={S.rail.hub} active={current==="hub"} labels={labels} onNavigate={onNavigate}/></li>
+-    <li><RailLink href="/dev/cards" icon={LayoutGrid} label={S.rail.cards} active={current==="cards"} labels={labels} onNavigate={onNavigate}/></li>
+    </ul>
+   </nav>
+   <ProjectsSection mode={labels} base={current==="hub"?"/hub":"/"} activeId={activeProjectId} onNavigate={onNavigate} onNotice={onNotice}/>

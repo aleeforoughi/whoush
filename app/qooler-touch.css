@@ -1,0 +1,106 @@
+/* Qooler on a phone (below md, 48rem): used with a thumb, held at arm's length (owner, 2026-11-23).
+   - Type moves up one step: running text 16px, nothing under 14px.
+   - Every control's own frame is its touch target: 48px controls, never under 44 x 44px, not an invisible extension.
+   - A card's buttons stack, full width, so no label ever breaks across a squeezed button; starters and suggestions are full-width rows.
+   - Gaps between targets are wide enough not to hit the neighbour.
+   The design system stays Whoush's (globals.css, brand.css and widget.tsx are guarded copies): this layer only re-scales it for touch.
+   Unlayered and imported after globals.css, so it wins over the type roles, the brand's density and the tight size a component pins. */
+@media (max-width: 47.99rem) {
+  :root:root,
+  [data-density="default"],
+  :root:root[data-density="default"] {
+    --control-height: 3rem;
+    --control-px: 1.25rem;
+    --icon-slot: 1.5rem;
+    --gap: 1rem;
+    --gap-action: 0.75rem;
+  }
+  [data-density="tight"],
+  :root:root[data-density="tight"] {
+    --control-height: 2.75rem;
+    --control-px: 1rem;
+    --icon-slot: 1.25rem;
+  }
+
+  .type-title { font-size: 1.375rem; line-height: 1.75rem; }
+  .type-body-lg { font-size: 1.1875rem; line-height: 1.75rem; }
+  .type-body { font-size: 1.0625rem; line-height: 1.625rem; }
+  .type-body-sm { font-size: 1rem; line-height: 1.5rem; }
+  .type-label { font-size: 1rem; line-height: 1.5rem; }
+  .type-caption, .type-caps { font-size: 0.875rem; line-height: 1.25rem; }
+
+  /* Every control shows its whole target: a button, a link drawn as a control, a tab, a disclosure, a menu item. Text links inside a
+     sentence stay inline; checkboxes, switches, radios and badges keep their marks (their hit area already reaches 44px). */
+  :is(button, [role="button"], [role="tab"], [role="menuitem"], [role="option"], summary, select, a.flex, a.inline-flex):not([role="checkbox"], [role="switch"], [role="radio"], [role="slider"], [data-slot="badge"]) {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  /* A card's action row (widget.tsx WidgetActions: its buttons share the row with flex-1): one button per line, full width. */
+  .whoush-widget .flex:has(> [data-slot="button"].flex-1) {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .whoush-widget .flex:has(> [data-slot="button"].flex-1) > * { width: 100%; }
+  .whoush-widget .flex.flex-col:has(> [role="group"] > [data-slot="button"].flex-1),
+  .whoush-widget .flex.flex-col:has(> .flex > [data-slot="button"].flex-1) { gap: 0.75rem; }
+
+  /* The build card's mono lines (qooler-motion.css) step up with the rest. */
+  .q-dev-card { padding: 10px 12px 12px; gap: 6px; }
+  .q-dev-name, .q-dev-num, .q-dev-meta { font-size: 14px; line-height: 20px; }
+  .q-dev-badge { height: 22px; font-size: 13px; }
+}
+
+
+/* Right to left (Qooe Chat Experience 1.8.0, from Whoush's app/feather-rtl.css). Temporary: remove when aleeforoughi/feather#1 ships
+   logical properties. Feather 1.17.0 positions some parts with physical classes; these overrides mirror only the parts the chat uses.
+   Every rule is scoped to [dir="rtl"], so a left-to-right product is unchanged. Unlayered, so they win over Feather's layered utilities. */
+/* accordion: trigger "text-left" */
+[dir="rtl"] [data-slot="accordion-trigger"] {
+  text-align: start;
+}
+
+/* alert: "text-left" */
+[dir="rtl"] [data-slot="alert"] {
+  text-align: start;
+}
+
+/* field: "text-left" on the description */
+[dir="rtl"] [data-slot="field-description"] {
+  text-align: start;
+}
+
+/* select: SelectValue "text-left" */
+[dir="rtl"] [data-slot="select-value"] {
+  text-align: start;
+}
+
+/* select: item "pr-8 pl-3" (room for the check on the end side) and indicator "right-3" */
+[dir="rtl"] [data-slot="select-item"] {
+  padding-right: 0.75rem;
+  padding-left: 2rem;
+}
+[dir="rtl"] [data-slot="select-item-indicator"] {
+  right: auto;
+  left: 0.75rem;
+}
+
+/* progress: the fill is scaled from "origin-left"; in RTL it grows from the right (start) edge */
+[dir="rtl"] [data-slot="progress-indicator"] {
+  transform-origin: right;
+}
+
+/* switch: the thumb slides with "data-checked:translate-x-4" (sm: "translate-x-3"), physical; in RTL it starts at the right (start) edge, so it slides left */
+[dir="rtl"] [data-slot="switch"][data-size="default"] [data-slot="switch-thumb"][data-checked] {
+  --tw-translate-x: -1rem;
+}
+[dir="rtl"] [data-slot="switch"][data-size="sm"] [data-slot="switch-thumb"][data-checked] {
+  --tw-translate-x: -0.75rem;
+}
+
+/* The wordmark is Latin with a full stop ("Qooler."): in a right-to-left page it keeps its own direction, so the stop stays after the name (1.10.0). */
+[dir="rtl"] a.text-primary > span.type-title.tracking-tight { direction: ltr; unicode-bidi: isolate; }
+
+/* Finglish has its own words now (lib/strings-fi.ts, 1.10.0): the old rule in globals.css that hid a Finglish page until Whoush's word-swapping pass
+   marked it done would hide it for good, so it is cancelled here (globals.css keeps it, untouched, because products' slots surround it). */
+html[lang="fa-Latn"] body:not([data-translated]) { visibility: visible; }

@@ -6,18 +6,18 @@ import {SiteHeader} from "@/components/site-header";
 
 const steps=[
  {title:"ایده‌ات را بگو",body:"در یک گفت‌وگوی ساده توضیح بده چه تصویر یا ویدیویی می‌خواهی."},
- {title:"هووش مدل مناسب را پیشنهاد می‌دهد",body:"یک مدل پیشنهادی و چند گزینه جایگزین، همراه با دلیل انتخاب."},
+ {title:"قو مدل مناسب را پیشنهاد می‌دهد",body:"یک مدل پیشنهادی و چند گزینه جایگزین، همراه با دلیل انتخاب."},
  {title:"هزینه را می‌بینی و تأیید می‌کنی",body:"قیمت ثابت و به نورون، قبل از هر تولید. بدون تأیید تو چیزی ساخته یا کم نمی‌شود."}
 ] as const;
 
 export function Landing(){
  return <div className="flex min-h-dvh flex-col">
-  <SiteHeader/>
+  <SiteHeader full/>
   <main id="main" className="feather-container flex flex-1 flex-col gap-24 py-16 md:py-24">
    <section aria-labelledby="landing-title" className="flex max-w-3xl flex-col items-start gap-6">
     <Badge variant="outline">نسخه نمایشی</Badge>
-    <h1 id="landing-title" className="type-heading-1 text-fg-primary md:type-display">ایده‌ات رو بگو.<br/>هووش می‌سازتش.</h1>
-    <p className="max-w-prose type-body-lg text-fg-secondary">با گفت‌وگو تصویر و ویدیو بساز. مدل مناسب رو هووش پیشنهاد می‌ده و قبل از هر تولید، تعداد نورون‌ها رو می‌بینی.</p>
+    <h1 id="landing-title" className="type-heading-1 text-fg-primary md:type-display">ایده‌ات رو بگو.<br/>قو می‌سازتش.</h1>
+    <p className="max-w-prose type-body-lg text-fg-secondary">با گفت‌وگو تصویر و ویدیو بساز. مدل مناسب رو قو پیشنهاد می‌ده و قبل از هر تولید، تعداد نورون‌ها رو می‌بینی.</p>
     <div className="flex flex-wrap items-center gap-3">
      <Button size="lg" render={<Link href="/studio"/>} nativeButton={false}>شروع ساختن<Icon icon={ArrowLeft} aria-hidden="true"/></Button>
      <Button size="lg" variant="outline" render={<Link href="/neurons"/>} nativeButton={false}>خرید نورون</Button>
@@ -38,7 +38,7 @@ export function Landing(){
    </section>
   </main>
   <footer className="border-t border-line-tertiary">
-   <p className="feather-container py-6 type-caption text-fg-secondary">هووش · نسخه آزمایشی توسعه</p>
+   <p className="feather-container py-6 type-caption text-fg-secondary">قو · نسخه آزمایشی توسعه</p>
   </footer>
  </div>;
 }

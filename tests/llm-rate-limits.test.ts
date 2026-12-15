@@ -10,11 +10,11 @@ import {PlannerUnavailableError,type PlannerRequest,type PrivatePlanner} from ".
 import {readPrivateAuditForTests,type PrivateAuditRecord} from "../lib/private-audit";
 import defaultJson from "../config/llm-routing.json";
 
-const KEYS=["LLM_PROVIDER_AUTHORIZED","ALLOW_LIVE_LLM","LLM_FAST_MODEL","LLM_BALANCED_MODEL","LLM_DEEP_MODEL","ANTHROPIC_API_KEY","OPENAI_API_KEY","LLM_ASTRA_ENABLED"];
+const KEYS=["LLM_PROVIDER_AUTHORIZED","ALLOW_LIVE_LLM","LLM_FAST_MODEL","LLM_BALANCED_MODEL","LLM_DEEP_MODEL","ANTHROPIC_API_KEY","ARGOLINK_API_KEY","LLM_ASTRA_ENABLED"];
 let saved:Record<string,string|undefined>={};
-beforeEach(()=>{resetRouterStateForTests();saved=Object.fromEntries(KEYS.map(k=>[k,process.env[k]]));for(const k of KEYS)delete process.env[k];Object.assign(process.env,{LLM_PROVIDER_AUTHORIZED:"true",ALLOW_LIVE_LLM:"true",ANTHROPIC_API_KEY:"k",OPENAI_API_KEY:"k"});});
+beforeEach(()=>{resetRouterStateForTests();saved=Object.fromEntries(KEYS.map(k=>[k,process.env[k]]));for(const k of KEYS)delete process.env[k];Object.assign(process.env,{LLM_PROVIDER_AUTHORIZED:"true",ALLOW_LIVE_LLM:"true",ANTHROPIC_API_KEY:"k",ARGOLINK_API_KEY:"k"});});
 afterEach(()=>{for(const k of KEYS){if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k];}});
-const withLimits=(providers:Record<string,{maxConcurrent:number;maxQueueWaitMs:number}>)=>parseRoutingConfig({...structuredClone(defaultJson),rateLimits:{...defaultJson.rateLimits,providers}});
+const withLimits=(providers:Record<string,{maxConcurrent:number;maxQueueWaitMs:number}>)=>parseRoutingConfig({...structuredClone(defaultJson),bands:[{...defaultJson.bands[0],ladder:["gpt-6.2-sol","claude-haiku-5-5"]},...defaultJson.bands.slice(1)],rateLimits:{...defaultJson.rateLimits,providers}});
 const H=(h:Record<string,string>)=>new Headers(h);
 const last=():PrivateAuditRecord=>{const a=readPrivateAuditForTests();return a[a.length-1];};
 const good:PrivatePlanner=r=>({plan:deterministicPlanner(r).plan,usage:{input_tokens:10,output_tokens:10}});
@@ -69,15 +69,16 @@ test("SDK errors map to vendor-neutral limits",()=>{
  assert.equal(anthropicUnavailable(Anthropic.APIError.generate(500,undefined,undefined,H({})) as InstanceType<typeof Anthropic.APIError>).limit,undefined);
 });
 
-// ---- through the orchestrator (stub planners, no network). Shipped quick ladder: Luna, then Haiku. ----
+// ---- through the orchestrator (stub planners, no network). A fixed quick ladder, Sol (ArgoLink) then Haiku, so the mechanics do not follow the shipped order. ----
+const solFirst=(c=structuredClone(defaultJson))=>parseRoutingConfig({...c,bands:[{...c.bands[0],ladder:["gpt-6.2-sol","claude-haiku-5-5"]},...c.bands.slice(1)]});
 const calls:string[]=[];
 const hook=(m:Record<string,PrivatePlanner>)=>(id:string)=>{const p=m[id];if(!p)throw new Error("unexpected model "+id);return (async(r:PlannerRequest)=>{calls.push(id);return p(r);}) as PrivatePlanner;};
-const turn=(m:Record<string,PrivatePlanner>,extra:Record<string,unknown>={})=>{calls.length=0;return orchestrateCreativeTurn({text:"a photo of a lake"},{plannerFor:hook(m),...extra});};
+const turn=(m:Record<string,PrivatePlanner>,extra:Record<string,unknown>={})=>{calls.length=0;return orchestrateCreativeTurn({text:"a photo of a lake"},{plannerFor:hook(m),routing:solFirst(),...extra});};
 
 test("a rate-limited rung escalates, is audited with its limit, and cools down for the Retry-After",async()=>{
  const st=createRouterState(),now=new Date("2026-11-04T10:00:00Z");
- const r=await turn({"gpt-6-luna":limited("rate",240_000),"claude-haiku-5-5":good},{routerState:st,now:()=>now});
- assert.equal(r.status,"planned");assert.deepEqual(calls,["gpt-6-luna","claude-haiku-5-5"]);
+ const r=await turn({"gpt-6.2-sol":limited("rate",240_000),"claude-haiku-5-5":good},{routerState:st,now:()=>now});
+ assert.equal(r.status,"planned");assert.deepEqual(calls,["gpt-6.2-sol","claude-haiku-5-5"]);
  const a=last().routing!.attempts[0];assert.equal(a.outcome,"planner_unavailable");assert.equal(a.limit,"rate");assert.equal(a.retryAfterMs,240_000);
  assert.equal(st.cooldowns.get("openai"),now.getTime()+240_000);
  assert.ok(!/"limit"|quota|retryAfter|rate.?limit/i.test(JSON.stringify(r)),"nothing about limits reaches the customer");
@@ -85,7 +86,7 @@ test("a rate-limited rung escalates, is audited with its limit, and cools down f
 });
 test("a quota limit cools the provider down for the quota cooldown",async()=>{
  const st=createRouterState(),now=new Date("2026-11-04T10:00:00Z");
- await turn({"gpt-6-luna":limited("quota"),"claude-haiku-5-5":good},{routerState:st,now:()=>now});
+ await turn({"gpt-6.2-sol":limited("quota"),"claude-haiku-5-5":good},{routerState:st,now:()=>now});
  assert.equal(last().routing!.attempts[0].limit,"quota");assert.equal(st.cooldowns.get("openai"),now.getTime()+900_000);
 });
 test("a busy provider is skipped without spending the attempt budget; when every provider is busy the deterministic planner answers",async()=>{
@@ -93,7 +94,7 @@ test("a busy provider is skipped without spending the attempt budget; when every
  const st=createRouterState();st.inFlight.set("openai",1);
  let r=await turn({"claude-haiku-5-5":good},{routing:cfg,routerState:st});
  assert.equal(r.status,"planned");assert.deepEqual(calls,["claude-haiku-5-5"]);
- const ro=last().routing!;assert.deepEqual(ro.skipped.filter(x=>x.why==="provider_busy").map(x=>x.modelId),["gpt-6-luna"]);assert.equal(ro.attempts.length,1);assert.equal(ro.chosenModelId,"claude-haiku-5-5");
+ const ro=last().routing!;assert.deepEqual(ro.skipped.filter(x=>x.why==="provider_busy").map(x=>x.modelId),["gpt-6.2-sol"]);assert.equal(ro.attempts.length,1);assert.equal(ro.chosenModelId,"claude-haiku-5-5");
  assert.equal(st.inFlight.get("anthropic"),0,"the slot is released after the call");
  st.inFlight.set("anthropic",1);
  r=await turn({},{routing:cfg,routerState:st});

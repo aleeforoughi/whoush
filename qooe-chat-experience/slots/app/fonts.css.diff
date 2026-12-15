@@ -1,0 +1,68 @@
+@@ -1,10 +1,61 @@
++/* IRANSans (fontiran.com, v5.00) is commercially licensed. The WOFF2/WOFF files live in public/fonts/iransans/ on the
++   owner's machine and are git-ignored: this repository is public, so the binaries are never committed. Builds without
++   the files fall back to Inter Variable (Latin) and Tahoma (Persian); see public/fonts/iransans/README.md. */
++@font-face {
++  font-family: "IRANSans";
++  font-weight: 200;
++  font-style: normal;
++  font-display: swap;
++  src: url("../public/fonts/iransans/IRANSansWeb_UltraLight.woff2") format("woff2"), url("../public/fonts/iransans/IRANSansWeb_UltraLight.woff") format("woff");
++}
++@font-face {
++  font-family: "IRANSans";
++  font-weight: 300;
++  font-style: normal;
++  font-display: swap;
++  src: url("../public/fonts/iransans/IRANSansWeb_Light.woff2") format("woff2"), url("../public/fonts/iransans/IRANSansWeb_Light.woff") format("woff");
++}
++@font-face {
++  font-family: "IRANSans";
++  font-weight: 400;
++  font-style: normal;
++  font-display: swap;
++  src: url("../public/fonts/iransans/IRANSansWeb.woff2") format("woff2"), url("../public/fonts/iransans/IRANSansWeb.woff") format("woff");
++}
++@font-face {
++  font-family: "IRANSans";
++  font-weight: 500;
++  font-style: normal;
++  font-display: swap;
++  src: url("../public/fonts/iransans/IRANSansWeb_Medium.woff2") format("woff2"), url("../public/fonts/iransans/IRANSansWeb_Medium.woff") format("woff");
++}
++@font-face {
++  font-family: "IRANSans";
++  font-weight: 700;
++  font-style: normal;
++  font-display: swap;
++  src: url("../public/fonts/iransans/IRANSansWeb_Bold.woff2") format("woff2"), url("../public/fonts/iransans/IRANSansWeb_Bold.woff") format("woff");
++}
++@font-face {
++  font-family: "IRANSans";
++  font-weight: 900;
++  font-style: normal;
++  font-display: swap;
++  src: url("../public/fonts/iransans/IRANSansWeb_Black.woff2") format("woff2"), url("../public/fonts/iransans/IRANSansWeb_Black.woff") format("woff");
++}
++
++/* Overrides the Inter-only stacks written by brand.css. Same specificity as the generated light and dark blocks and
++   later in the cascade. Feather has no token for a licensed custom font yet (aleeforoughi/feather#1). */
+-/* Whoush's Latin font stack (app/fonts.css in Whoush, the `html[lang="fa-Latn"]` block): Figtree first, self-hosted by next/font at build time (SIL
+-   Open Font Licence), then Inter Variable from brand-fonts.css. Qooler's interface is English, so Whoush's IRANSans declarations (commercially licensed,
+-   Persian only, never copied) and its Tahoma fallback are left out.
+-   Overrides the Inter-only stacks written by brand.css: same specificity as the generated light and dark blocks and later in the cascade. */
+ :root:root,
+ :root:root.dark {
++  /* Persian interface: IRANSans first, so digits and every word stay IRANSans (owner, 2026-11-08: "numbers need to be IRANSans, consistent"). */
++  --brand-font-body: "IRANSans", var(--font-figtree), "Inter Variable", Tahoma, sans-serif;
++  --brand-font-display: "IRANSans", var(--font-figtree), "Inter Variable", Tahoma, sans-serif;
++}
++
++/* Finglish interface (lib/ui-lang.ts): Figtree first for its Latin text; Persian, where any is left, falls through to IRANSans. */
++html[lang="fa-Latn"] {
++  --brand-font-body: var(--font-figtree), "IRANSans", "Inter Variable", Tahoma, sans-serif;
++  --brand-font-display: var(--font-figtree), "IRANSans", "Inter Variable", Tahoma, sans-serif;
+-  --brand-font-body: var(--font-figtree), "Inter Variable", sans-serif;
+-  --brand-font-display: var(--font-figtree), "Inter Variable", sans-serif;
+ }
+ 
