@@ -7,6 +7,7 @@ import {COMPLEX_BRIEF} from "./router";
 import type {CreativeTurnInput} from "./creative-plan";
 import type {PrivateRouting} from "./llm";
 import defaultConfigJson from "../config/llm-routing.json";
+import {hasKey} from "./keys";
 
 export const TASK_CLASSES=["quick_image","standard_image","video","edit","character","lip_sync","multi_shot","document_heavy"] as const;
 export type TaskClass=(typeof TASK_CLASSES)[number];
@@ -34,7 +35,7 @@ export const RoutingConfigSchema=z.object({
   sdkMaxRetries:z.number().int().min(0).max(5)
  }).strict(),
  maxEstimatedCostUsdPerTurn:z.number().positive().max(100),
- astra:z.object({requiresEnv:z.string().regex(/^[A-Z][A-Z0-9_]*$/),maxCallsPerDay:z.number().int().min(0).max(10000),modelId:modelId.default("gpt-6-astra")}).strict(),
+ astra:z.object({requiresEnv:z.string().regex(/^[A-Z][A-Z0-9_]*$/),maxCallsPerDay:z.number().int().min(0).max(10000),modelId:modelId.default("gpt-6.3-astra")}).strict(),
  prices:z.record(z.string(),z.tuple([z.number().nonnegative(),z.number().nonnegative()]))
 }).strict().superRefine((c,ctx)=>{
  const ids=c.bands.map(b=>b.id).join();
@@ -135,7 +136,8 @@ export function retryAfterMsFrom(headers:{get(name:string):string|null}|undefine
 }
 export function countAstraCall(now:Date,state:RouterState=defaultRouterState()){const d=utcDay(now);if(state.astra.day!==d)state.astra={day:d,n:0};state.astra.n++;}
 const astraCalls=(now:Date,s:RouterState)=>s.astra.day===utcDay(now)?s.astra.n:0;
-const KEY={anthropic:"ANTHROPIC_API_KEY",openai:"OPENAI_API_KEY"} as const;
+/** Claude on the Anthropic API; every other LLM (the "openai" family: GPT Sol, Astra) on ArgoLink (qooe-keys 2.0, owner rule 2026-12-14). */
+const KEY={anthropic:"ANTHROPIC_API_KEY",openai:"ARGOLINK_API_KEY"} as const;
 export type RouteSkip={modelId:string;why:"no_key"|"cooldown"|"astra_disabled"|"astra_daily_cap"|"cost_ceiling"|"unknown_provider"|"provider_busy"};
 export type PlannedRoute={band:"quick"|"standard"|"complex"|"exceptional";ladder:string[];reason:string;skipped:RouteSkip[]};
 export const estimateTurnCostUsd=(cfg:RoutingConfig,model:string,inputChars:number):number=>{const p=cfg.prices[model];return p?(Math.ceil(inputChars/4)*p[0]+2500*p[1])/1e6:0;};
@@ -159,7 +161,7 @@ export function planRoute(profile:TaskProfile,opts:{cfg?:RoutingConfig;env?:Reco
  for(const m of base){
   const provider=providerForModelId(m);
   if(!provider){skipped.push({modelId:m,why:"unknown_provider"});continue;}
-  if(!env[KEY[provider]]){skipped.push({modelId:m,why:"no_key"});continue;}
+  if(!(env[KEY[provider]]||(env===process.env&&hasKey(KEY[provider])))){skipped.push({modelId:m,why:"no_key"});continue;}
   if((state.cooldowns.get(provider)??0)>now.getTime()){skipped.push({modelId:m,why:"cooldown"});continue;}
   if(m===cfg.astra.modelId){
    if(env[cfg.astra.requiresEnv]!=="true"){skipped.push({modelId:m,why:"astra_disabled"});continue;}

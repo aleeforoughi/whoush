@@ -38,7 +38,7 @@ test("credentials are per provider and every model names one",()=>{
   process.env.KLING_API_KEY="k";assert.equal(hasProviderCredentials("kling"),true);
   assert.equal(hasProviderCredentials("google"),false);
  }finally{process.env={...saved};}
- for(const m of MEDIA_CATALOG)assert.ok(["higgsfield","google","byteplus","kling"].includes(m.provider),m.id);
+ for(const m of MEDIA_CATALOG)assert.ok(["argolink","higgsfield","google","byteplus","kling"].includes(m.provider),m.id);
 });
 test("media store: stored bytes come back at an unguessable id; only stored media types; the route path is recognized",async()=>{
  const bytes=new Uint8Array([137,80,78,71,1,2,3]);

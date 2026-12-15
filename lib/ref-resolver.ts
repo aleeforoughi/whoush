@@ -12,6 +12,7 @@ import {z} from "zod";
 import {llmGate,providerForModelId} from "./llm";
 import {loadRoutingConfig} from "./llm-routing";
 import {devLiveTest} from "./policy";
+import {hasKey,key} from "./keys";
 
 export const RefInputSchema=z.object({
  text:z.string().trim().min(1).max(4000),
@@ -38,7 +39,7 @@ const TASK=[
 ].join("\n");
 
 const model=()=>loadRoutingConfig().bands[0].ladder.find(id=>providerForModelId(id)==="anthropic");
-export const refResolverAvailable=()=>llmGate().live&&Boolean(model())&&Boolean(process.env.ANTHROPIC_API_KEY);
+export const refResolverAvailable=()=>llmGate().live&&Boolean(model())&&hasKey("ANTHROPIC_API_KEY");
 
 /** What `input.text` is about, most relevant first; only tags from `works` and `files`; no tags for something new. Null when it could not be read. */
 export async function resolveReferences(input:RefInput):Promise<ResolvedRefs|null>{
@@ -48,7 +49,7 @@ export async function resolveReferences(input:RefInput):Promise<ResolvedRefs|nul
  const known=new Set([...input.works.map(w=>w.tag),...input.files.map(f=>f.tag)]);
  const chat=input.history.map(t=>(t.role==="user"?"user: ":"whoush: ")+t.text.replace(/\s+/g," ").slice(0,600)).join("\n");
  const items=[...input.works.map(w=>w.tag+" ("+w.kind+(w.ready?"":", not finished")+"): "+w.summaryFa.replace(/\s+/g," ").slice(0,200)),...input.files.map(f=>f.tag+" ("+f.kind+", uploaded)")].join("\n");
- const client=new Anthropic({apiKey:process.env.ANTHROPIC_API_KEY,maxRetries:0,timeout:10_000});
+ const client=new Anthropic({apiKey:key("ANTHROPIC_API_KEY"),maxRetries:0,timeout:10_000});
  try{
   const t0=Date.now();
   const r=await client.messages.parse({model:m,max_tokens:400,system:TASK,messages:[{role:"user",content:"<chat>\n"+chat+"\n</chat>\n<items>\n"+items+"\n</items>\n<message>\n"+input.text+"\n</message>"}],

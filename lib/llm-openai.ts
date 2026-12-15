@@ -6,6 +6,9 @@ import {zodTextFormat} from "openai/helpers/zod";
 import {CreativePlanSchema,CreativePlanWireSchema,fromWirePlan,PlannerInvalidOutputError,PlannerRefusedError,PlannerUnavailableError,type CreativePlan} from "./creative-plan";
 import {buildBriefMessage,type BriefAttachment,type BriefGeneration,type BriefTurn} from "./planner-brief";
 import {loadRoutingConfig,retryAfterMsFrom} from "./llm-routing";
+import {key} from "./keys";
+/** GPT models go through ArgoLink (qooe-keys 2.0, owner rule 2026-12-14): its OpenAI-compatible Responses API (docs/evidence/ARGOLINK.md). */
+export const ARGOLINK_BASE="https://argolink.io/v1";
 /** Vendor-neutral mapping of an SDK API error. 429 with `insufficient_quota` is a quota limit (retrying soon does not help); any other 429 is a rate limit with the provider's Retry-After. */
 export function openAIUnavailable(e:InstanceType<typeof OpenAI.APIError>):PlannerUnavailableError{
  if(e.status===429){
@@ -15,11 +18,11 @@ export function openAIUnavailable(e:InstanceType<typeof OpenAI.APIError>):Planne
  }
  return new PlannerUnavailableError();
 }
-/** Live private planner (OpenAI Responses API, Structured Outputs). Errors map to vendor-neutral types; usage is normalized for the private audit only. */
+/** Live private planner (the Responses API with Structured Outputs, on ArgoLink). Errors map to vendor-neutral types; usage is normalized for the private audit only. */
 export async function planWithOpenAI(req:{systemInstructions:string;userText:string;attachments?:readonly BriefAttachment[];generations?:readonly BriefGeneration[];history?:readonly BriefTurn[];replyScript?:"fa"|"finglish";stagingOverride?:unknown},modelId:string,signal?:AbortSignal):Promise<{plan:CreativePlan;usage:{input_tokens:number;output_tokens:number};modelId:string}>{
  const rl=loadRoutingConfig().rateLimits;
  // The SDK retries 408/409/429/5xx and connection errors itself (exponential backoff, honouring Retry-After up to 60 s) before we see the error.
- const client=new OpenAI({apiKey:process.env.OPENAI_API_KEY,maxRetries:rl.sdkMaxRetries,timeout:rl.requestTimeoutMs});
+ const client=new OpenAI({apiKey:key("ARGOLINK_API_KEY"),baseURL:ARGOLINK_BASE,maxRetries:rl.sdkMaxRetries,timeout:rl.requestTimeoutMs});
  let response;
  try{
   response=await client.responses.parse({

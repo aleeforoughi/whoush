@@ -15,6 +15,7 @@ import {llmGate,preparePrivateCreativeRequest,providerForModelId} from "./llm";
 import {loadRoutingConfig} from "./llm-routing";
 import {devLiveTest} from "./policy";
 import {evaluateTextSafety,neutralizeNegatedCategories} from "./safety";
+import {hasKey,key} from "./keys";
 
 export const MIN_PROGRESS_LINES=3,MAX_PROGRESS_LINES=6,MAX_LINE=70;
 export type NarrationInput={kind:"image"|"video";mediaPrompt:string;referencesFa:readonly string[];brushEdit:boolean};
@@ -52,7 +53,7 @@ export function cleanProgressLines(lines:readonly string[]):string[]{
 const skipped=(reason:string)=>{if(devLiveTest().enabled)console.info("[whoush dev-live] progress lines skipped:",reason);return null;};
 export const narrateProgress:ProgressNarrator=async input=>{
  const model=narrationModel();
- if(!llmGate().live||!model||!process.env.ANTHROPIC_API_KEY)return skipped("llm_off");
+ if(!llmGate().live||!model||!hasKey("ANTHROPIC_API_KEY"))return skipped("llm_off");
  let prep;
  // The planner's prompt names what to avoid ("no text, no blood"); the negations are neutralized first, as at execution (evaluatePlanTextSafety).
  try{prep=preparePrivateCreativeRequest({prompt:neutralizeNegatedCategories(input.mediaPrompt.slice(0,3000)),kind:input.kind,hasReferences:input.referencesFa.length>0,task:input.brushEdit?"edit":"generate"});}
@@ -60,7 +61,7 @@ export const narrateProgress:ProgressNarrator=async input=>{
  const job="<job>\nKind: "+input.kind+(input.brushEdit?" (brush edit: only the painted areas change)":"")+
   (input.referencesFa.length?"\nReference photos kept: "+input.referencesFa.slice(0,8).join(" | "):"")+
   "\nWhat is being made: "+input.mediaPrompt.slice(0,2500)+"\n</job>";
- const client=new Anthropic({apiKey:process.env.ANTHROPIC_API_KEY,maxRetries:0,timeout:20_000});
+ const client=new Anthropic({apiKey:key("ANTHROPIC_API_KEY"),maxRetries:0,timeout:20_000});
  try{
   const r=await client.messages.parse({model,max_tokens:2000,system:prep.systemInstructions+"\n\n"+TASK,messages:[{role:"user",content:job}],
    // A few short lines need little thinking: low effort keeps it fast, and the cap leaves room after any thinking (Haiku 5.5 thinks by default).

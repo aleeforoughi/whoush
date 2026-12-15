@@ -18,6 +18,7 @@ import {BEAUTIFY_PARTS} from "./beautify";
 import {FRAMINGS,HEAD_ANGLES,type PhotoCoverage} from "./drift";
 import type {Inspector,InspectVerdict} from "./research";
 import type {StoredMime} from "./media-store";
+import {hasKey,key} from "./keys";
 
 const VerdictsSchema=z.object({verdicts:z.array(z.object({index:z.number().int().min(0),relevant:z.boolean(),safe:z.boolean()}))});
 const INSTRUCTIONS=[
@@ -34,14 +35,14 @@ function inspectionModel():string|undefined{
 }
 /** Whether references can be inspected now (live LLM allowed, a model and its key configured). */
 export function inspectionAvailable():boolean{
- return llmGate().live&&Boolean(inspectionModel())&&Boolean(process.env.ANTHROPIC_API_KEY);
+ return llmGate().live&&Boolean(inspectionModel())&&hasKey("ANTHROPIC_API_KEY");
 }
 export const inspectReferences:Inspector=async(groups)=>{
  const model=inspectionModel();
- if(!llmGate().live||!model||!process.env.ANTHROPIC_API_KEY)throw new Error("Reference inspection unavailable");
+ if(!llmGate().live||!model||!hasKey("ANTHROPIC_API_KEY"))throw new Error("Reference inspection unavailable");
  const flat=groups.flatMap((g,gi)=>g.images.map((img,ii)=>({gi,ii,img})));
  if(!flat.length)return groups.map(()=>[]);
- const client=new Anthropic({apiKey:process.env.ANTHROPIC_API_KEY,maxRetries:1,timeout:30_000});
+ const client=new Anthropic({apiKey:key("ANTHROPIC_API_KEY"),maxRetries:1,timeout:30_000});
  // One call for every subject (quick and cheap): each subject's description, then its images, numbered across the whole message.
  const content:Anthropic.ContentBlockParam[]=[];let n=0;
  groups.forEach(g=>{
@@ -123,8 +124,8 @@ const regional=<T extends {category:UploadCategory}>(v:T):T=>!iranGovFilterOn()&
 export type UploadInspector=(img:{bytes:Uint8Array;mime:StoredMime})=>Promise<{category:UploadCategory;person:boolean;fixFa?:string;beautify?:BeautifyAssessment;coverage?:PhotoCoverage;role?:(typeof DETECTABLE_ROLES)[number]}>;
 export const inspectUpload:UploadInspector=async(img)=>{
  const model=inspectionModel();
- if(!llmGate().live||!model||!process.env.ANTHROPIC_API_KEY)throw new Error("Upload inspection unavailable");
- const client=new Anthropic({apiKey:process.env.ANTHROPIC_API_KEY,maxRetries:1,timeout:30_000});
+ if(!llmGate().live||!model||!hasKey("ANTHROPIC_API_KEY"))throw new Error("Upload inspection unavailable");
+ const client=new Anthropic({apiKey:key("ANTHROPIC_API_KEY"),maxRetries:1,timeout:30_000});
  // Enough room for the verdict, its Persian fix and the Beautify findings (live, 2026-11-06: a 256-token cap cut answers mid-JSON and failed five checks).
  const r=await client.messages.parse({model,max_tokens:2048,system:uploadInstructions(),messages:[{role:"user",content:[
   {type:"image",source:{type:"base64",media_type:img.mime==="image/png"?"image/png":img.mime==="image/webp"?"image/webp":"image/jpeg",data:Buffer.from(img.bytes).toString("base64")}},
@@ -147,9 +148,9 @@ const framesInstructions=()=>[
 export type FramesInspector=(frames:readonly {bytes:Uint8Array;mime:StoredMime}[])=>Promise<{category:UploadCategory;person:boolean;fixFa?:string}>;
 export const inspectFrames:FramesInspector=async frames=>{
  const model=inspectionModel();
- if(!llmGate().live||!model||!process.env.ANTHROPIC_API_KEY)throw new Error("Upload inspection unavailable");
+ if(!llmGate().live||!model||!hasKey("ANTHROPIC_API_KEY"))throw new Error("Upload inspection unavailable");
  if(!frames.length)throw new Error("No frames");
- const client=new Anthropic({apiKey:process.env.ANTHROPIC_API_KEY,maxRetries:1,timeout:45_000});
+ const client=new Anthropic({apiKey:key("ANTHROPIC_API_KEY"),maxRetries:1,timeout:45_000});
  const r=await client.messages.parse({model,max_tokens:1024,system:framesInstructions(),messages:[{role:"user",content:[
   ...frames.map(f=>({type:"image" as const,source:{type:"base64" as const,media_type:"image/jpeg" as const,data:Buffer.from(f.bytes).toString("base64")}})),
   {type:"text",text:"Check this video ("+frames.length+" frames in order)."}]}],output_config:{format:zodOutputFormat(FramesVerdictSchema)}});
@@ -180,8 +181,8 @@ const LOCATE_INSTRUCTIONS=[
 ].join("\n");
 export async function locateEdit(text:string,img:{bytes:Uint8Array;mime:StoredMime}):Promise<EditLocation>{
  const model=inspectionModel();
- if(!llmGate().live||!model||!process.env.ANTHROPIC_API_KEY)throw new Error("Edit location unavailable");
- const client=new Anthropic({apiKey:process.env.ANTHROPIC_API_KEY,maxRetries:1,timeout:30_000});
+ if(!llmGate().live||!model||!hasKey("ANTHROPIC_API_KEY"))throw new Error("Edit location unavailable");
+ const client=new Anthropic({apiKey:key("ANTHROPIC_API_KEY"),maxRetries:1,timeout:30_000});
  const r=await client.messages.parse({model,max_tokens:1200,system:LOCATE_INSTRUCTIONS,messages:[{role:"user",content:[
   {type:"image",source:{type:"base64",media_type:img.mime==="image/png"?"image/png":img.mime==="image/webp"?"image/webp":"image/jpeg",data:Buffer.from(img.bytes).toString("base64")}},
   {type:"text",text:"The request: "+text.slice(0,1000)}]}],output_config:{format:zodOutputFormat(EditLocateSchema)}});
@@ -206,8 +207,8 @@ const SHARE_CHECK_INSTRUCTIONS=[
 ].join("\n");
 export async function checkShareReady(source:{bytes:Uint8Array;mime:StoredMime},output:{bytes:Uint8Array;mime:StoredMime}):Promise<ShareCheck>{
  const model=inspectionModel();
- if(!llmGate().live||!model||!process.env.ANTHROPIC_API_KEY)throw new Error("Share check unavailable");
- const client=new Anthropic({apiKey:process.env.ANTHROPIC_API_KEY,maxRetries:1,timeout:45_000});
+ if(!llmGate().live||!model||!hasKey("ANTHROPIC_API_KEY"))throw new Error("Share check unavailable");
+ const client=new Anthropic({apiKey:key("ANTHROPIC_API_KEY"),maxRetries:1,timeout:45_000});
  const img=(m:{bytes:Uint8Array;mime:StoredMime})=>({type:"image" as const,source:{type:"base64" as const,media_type:m.mime==="image/png"?"image/png" as const:m.mime==="image/webp"?"image/webp" as const:"image/jpeg" as const,data:Buffer.from(m.bytes).toString("base64")}});
  const r=await client.messages.parse({model,max_tokens:2000,system:SHARE_CHECK_INSTRUCTIONS,messages:[{role:"user",content:[{type:"text",text:"Image 1 (original):"},img(source),{type:"text",text:"Image 2 (retouched):"},img(output)]}],output_config:{format:zodOutputFormat(ShareCheckSchema)}});
  if(devLiveTest().enabled)console.info("[whoush dev-live] share check",model,"in",r.usage.input_tokens,"out",r.usage.output_tokens,"ready",r.parsed_output?.shareReady);
@@ -231,8 +232,8 @@ const ASSESS_INSTRUCTIONS=[
 ].join("\n");
 export async function assessResult(img:{bytes:Uint8Array;mime:StoredMime}):Promise<ResultAssessment>{
  const model=inspectionModel();
- if(!llmGate().live||!model||!process.env.ANTHROPIC_API_KEY)throw new Error("Assessment unavailable");
- const client=new Anthropic({apiKey:process.env.ANTHROPIC_API_KEY,maxRetries:1,timeout:30_000});
+ if(!llmGate().live||!model||!hasKey("ANTHROPIC_API_KEY"))throw new Error("Assessment unavailable");
+ const client=new Anthropic({apiKey:key("ANTHROPIC_API_KEY"),maxRetries:1,timeout:30_000});
  const r=await client.messages.parse({model,max_tokens:2000,system:ASSESS_INSTRUCTIONS,messages:[{role:"user",content:[
   {type:"image",source:{type:"base64",media_type:img.mime==="image/png"?"image/png":img.mime==="image/webp"?"image/webp":"image/jpeg",data:Buffer.from(img.bytes).toString("base64")}},
   {type:"text",text:"Review this finished picture."}]}],output_config:{format:zodOutputFormat(AssessSchema)}});

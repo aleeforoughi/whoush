@@ -23,7 +23,7 @@ aws iam get-role --role-name $N >/dev/null 2>&1 || aws iam create-role --role-na
 aws iam attach-role-policy --role-name $N --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
 aws iam put-role-policy --role-name $N --policy-name qooe-one --policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[
   {\"Effect\":\"Allow\",\"Action\":\"s3:GetObject\",\"Resource\":\"arn:aws:s3:::$BUCKET/one/*\"},
-  {\"Effect\":\"Allow\",\"Action\":[\"ssm:GetParameter\",\"ssm:GetParameters\",\"ssm:GetParametersByPath\"],\"Resource\":[\"arn:aws:ssm:us-east-2:$ACCT:parameter/qooe/one\",\"arn:aws:ssm:us-east-2:$ACCT:parameter/qooe/one/*\"]}]}"
+  {\"Effect\":\"Allow\",\"Action\":[\"ssm:GetParameter\",\"ssm:GetParameters\",\"ssm:GetParametersByPath\"],\"Resource\":[\"arn:aws:ssm:us-east-2:$ACCT:parameter/qooe/one\",\"arn:aws:ssm:us-east-2:$ACCT:parameter/qooe/one/*\",\"arn:aws:ssm:us-east-2:$ACCT:parameter/qooe/shared/ARGOLINK_API_KEY\",\"arn:aws:ssm:us-east-2:$ACCT:parameter/qooe/shared/ANTHROPIC_API_KEY\",\"arn:aws:ssm:us-east-2:$ACCT:parameter/qooe/shared/ARK_API_KEY\"]}]}"
 aws iam get-instance-profile --instance-profile-name $N >/dev/null 2>&1 || {
   aws iam create-instance-profile --instance-profile-name $N >/dev/null
   aws iam add-role-to-instance-profile --instance-profile-name $N --role-name $N; sleep 10; }

@@ -17,6 +17,7 @@ import {storeMedia} from "./media-store";
 import {inspectFrames,inspectionAvailable,type FramesInspector,type UploadCategory} from "./reference-inspect";
 import {BLOCKED_LABEL_FA,FIX_FA,keep,type ReviewVideoMime,type UploadReview} from "./upload-review";
 import {voiceGate} from "./voice";
+import {hasKey} from "./keys";
 
 export const MAX_VIDEO_REVIEW_BYTES=100*1024*1024;
 /** The longest video checked: past this, more frames would be needed than a quick check allows. */
@@ -54,7 +55,7 @@ const SPEECH_FIX_FA="همین ویدیو رو بدون صدا بفرست، یا 
 
 /** Whether uploaded videos can be checked here: the photo inspector, ffmpeg, and the soundtrack check's transcriber and review. */
 export async function videoReviewAvailable():Promise<boolean>{
- return inspectionAvailable()&&voiceGate().live&&Boolean(process.env.ANTHROPIC_API_KEY)&&await hasFfmpeg();
+ return inspectionAvailable()&&voiceGate().live&&hasKey("ANTHROPIC_API_KEY")&&await hasFfmpeg();
 }
 
 /** The container from its first bytes, never from the header alone: MP4 or QuickTime (an `ftyp` box), or WebM (EBML). */

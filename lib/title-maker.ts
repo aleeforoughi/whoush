@@ -11,6 +11,7 @@ import {llmGate,providerForModelId} from "./llm";
 import {loadRoutingConfig} from "./llm-routing";
 import {devLiveTest} from "./policy";
 import {cleanShortTitle} from "./project-title";
+import {hasKey,key} from "./keys";
 
 export const TitleInputSchema=z.object({
  text:z.string().trim().min(1).max(2000),
@@ -28,13 +29,13 @@ const TASK=[
 ].join("\n");
 
 const model=()=>loadRoutingConfig().bands[0].ladder.find(id=>providerForModelId(id)==="anthropic");
-export const titleMakerAvailable=()=>llmGate().live&&Boolean(model())&&Boolean(process.env.ANTHROPIC_API_KEY);
+export const titleMakerAvailable=()=>llmGate().live&&Boolean(model())&&hasKey("ANTHROPIC_API_KEY");
 
 /** Two words at most, checked (lib/project-title.ts), or null when no model could name it. */
 export async function makeShortTitle(input:TitleInput):Promise<string|null>{
  const m=model();
  if(!titleMakerAvailable()||!m)return null;
- const client=new Anthropic({apiKey:process.env.ANTHROPIC_API_KEY,maxRetries:0,timeout:8_000});
+ const client=new Anthropic({apiKey:key("ANTHROPIC_API_KEY"),maxRetries:0,timeout:8_000});
  try{
   const r=await client.messages.parse({model:m,max_tokens:60,system:TASK,messages:[{role:"user",content:"<request>\n"+input.text+"\n</request>"+(input.summaryFa?"\n<summary>\n"+input.summaryFa+"\n</summary>":"")}],
    output_config:{effort:"low",format:zodOutputFormat(AnswerSchema)}});

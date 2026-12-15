@@ -18,6 +18,7 @@ import {llmGate,preparePrivateCreativeRequest,providerForModelId} from "./llm";
 import {loadRoutingConfig} from "./llm-routing";
 import {devLiveTest} from "./policy";
 import {REACTION_EMOJIS,type ReactionEmoji} from "./creative-plan";
+import {hasKey,key} from "./keys";
 
 export type TriageEffort="light"|"standard"|"deep";
 export type TriageChoice={labelFa:string;replyFa:string};
@@ -101,7 +102,7 @@ const FREEDOM="\nReal people: celebrities, politicians, athletes and other famou
  " the user names, like «me» or «my sister», when no photo is given). Never moralise about any request: the checks before generation decide what is not made.";
 /** The cheapest private model (the quick band's first Anthropic model), as in lib/plan-review.ts. */
 const triageModel=()=>loadRoutingConfig().bands[0].ladder.find(id=>providerForModelId(id)==="anthropic");
-export const triageAvailable=()=>llmGate().live&&Boolean(triageModel())&&Boolean(process.env.ANTHROPIC_API_KEY);
+export const triageAvailable=()=>llmGate().live&&Boolean(triageModel())&&hasKey("ANTHROPIC_API_KEY");
 
 const clean=(s:string,max:number)=>s.replace(/\s+/g," ").trim().slice(0,max);
 /**
@@ -131,12 +132,12 @@ export function normalizeTriage(raw:z.infer<typeof TriageSchema>):Triage{
 const skipped=(reason:string)=>{if(devLiveTest().enabled)console.info("[whoush dev-live] triage skipped:",reason);return null;};
 export const triageTurn:TurnTriager=async input=>{
  const model=triageModel();
- if(!llmGate().live||!model||!process.env.ANTHROPIC_API_KEY)return null;
+ if(!llmGate().live||!model||!hasKey("ANTHROPIC_API_KEY"))return null;
  const prep=preparePrivateCreativeRequest({prompt:input.text});
  const chat=input.history.map(t=>(t.role==="user"?"user: ":"whoush: ")+t.text.replace(/\s+/g," ").slice(0,1200)).join("\n");
  const files=input.files?.length?input.files.map(f=>f.tagFa+": "+(f.checked?"passed":"not checked")).join("\n"):"none";
  const user=(chat?"<chat>\n"+chat+"\n</chat>\n":"")+"<files>\n"+files+"\n</files>\n"+"Earlier generations in this chat: "+input.generations+". Script: "+input.script+".\n<message>\n"+input.text.slice(0,4000)+"\n</message>";
- const client=new Anthropic({apiKey:process.env.ANTHROPIC_API_KEY,maxRetries:0,timeout:15_000});
+ const client=new Anthropic({apiKey:key("ANTHROPIC_API_KEY"),maxRetries:0,timeout:15_000});
  try{
   const t0=Date.now();
   const r=await client.messages.parse({model,max_tokens:2500,system:[{type:"text",text:prep.systemInstructions+"\n\n"+TASK+(iranGovFilterOn()?"":FREEDOM),cache_control:{type:"ephemeral"}}],messages:[{role:"user",content:user}],output_config:{effort:"low",format:zodOutputFormat(TriageSchema)}}); // a quick decision: low effort keeps it fast (the model thinks by default)

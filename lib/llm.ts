@@ -6,6 +6,7 @@ import {resolveCreativeSkills,compileSkillInstructions,type SkillId} from "./ski
 import {reasoningTier,detectMediaKind} from "./router";
 import {devLiveTest} from "./policy";
 import {providerForModelId} from "./llm-routing";
+import {hasKey} from "./keys";
 export type PrivateRouting={tier:ReasoningTier;modelId:string;provider:"anthropic"|"openai"};
 /** Provider by model-id prefix: `claude-*` is anthropic, `gpt-*` is openai, anything else has no route (fail closed). */
 export {providerForModelId};
@@ -53,7 +54,7 @@ export function llmPolicy(tier:ReasoningTier):{live:boolean;reason:string}{
  if(!e[key])return {live:false,reason:"model id not configured"};
  const r=resolvePrivateRouting(tier);
  if(!r)return {live:false,reason:"adapter not implemented"};
- if(!(r.provider==="openai"?e.OPENAI_API_KEY:e.ANTHROPIC_API_KEY))return {live:false,reason:"api key not configured"};
+ if(!hasKey(r.provider==="openai"?"ARGOLINK_API_KEY":"ANTHROPIC_API_KEY"))return {live:false,reason:"api key not configured"};
  return {live:true,reason:dev?"dev_live_test":"live"};
 }
 // Model names, providers, token costs and route changes belong only in privileged logs.

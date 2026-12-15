@@ -21,6 +21,7 @@ import {loadRoutingConfig} from "./llm-routing";
 import {devLiveTest} from "./policy";
 import {evaluateTextSafety,type SafetyCategory} from "./safety";
 import {transcribeMedia,voiceGate} from "./voice";
+import {hasKey,key} from "./keys";
 
 export type AudioVerdict=
  |{audio:"none"}                                         // the video has no soundtrack
@@ -102,8 +103,8 @@ const reviewInstructions=()=>iranGovFilterOn()?REVIEW_IRAN:REVIEW_IRAN.split("\n
  :l.startsWith("hate:")?"hate: slurs or attacks against a group, or harassment of a person. Profanity alone is none.":l).join("\n")+"\npolitics, alcohol and drugs are not used here: never answer them.";
 const reviewModel=()=>loadRoutingConfig().bands[0].ladder.find(id=>providerForModelId(id)==="anthropic");
 async function reviewWords(words:string):Promise<AudioCategory>{
- const model=reviewModel();if(!model||!process.env.ANTHROPIC_API_KEY)throw new Error("review_unavailable");
- const client=new Anthropic({apiKey:process.env.ANTHROPIC_API_KEY,maxRetries:1,timeout:30_000});
+ const model=reviewModel();if(!model||!hasKey("ANTHROPIC_API_KEY"))throw new Error("review_unavailable");
+ const client=new Anthropic({apiKey:key("ANTHROPIC_API_KEY"),maxRetries:1,timeout:30_000});
  const r=await client.messages.parse({model,max_tokens:1500,system:reviewInstructions(),messages:[{role:"user",content:"<words>\n"+words.slice(0,6000)+"\n</words>"}],
   output_config:{effort:"low",format:zodOutputFormat(ReviewSchema)}});
  if(r.stop_reason==="refusal")return "sexual"; // a refusal to even read it is treated as failing the check
@@ -114,7 +115,7 @@ async function reviewWords(words:string):Promise<AudioCategory>{
 
 /** Whether the whole check can run here: a soundtrack is asked from a model only then. */
 export async function audioCheckAvailable():Promise<boolean>{
- return voiceGate().live&&llmGate().live&&Boolean(reviewModel())&&Boolean(process.env.ANTHROPIC_API_KEY)&&await hasFfmpeg();
+ return voiceGate().live&&llmGate().live&&Boolean(reviewModel())&&hasKey("ANTHROPIC_API_KEY")&&await hasFfmpeg();
 }
 
 export type AudioCheckDeps={transcribe?:(mp3:Uint8Array)=>Promise<string>;review?:(words:string)=>Promise<AudioCategory>;

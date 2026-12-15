@@ -36,7 +36,7 @@ export interface MediaRequirements { operation?: Exclude<MediaOperation, "genera
   /** A saved character: its photos stay on the user's device, so no direct-provider model can receive them yet. */
   savedCharacter?: boolean; aspectRatio?: string; durationSeconds?: number; lipSync?: boolean; motionReference?: boolean; videoReference?: boolean; startImage?: boolean; endImage?: boolean; videoContinuation?: boolean; }
 /** The direct provider whose API runs a model (docs/PROVIDERS.md). Private: never serialized to consumers. */
-export type MediaProviderId = "higgsfield" | "google" | "byteplus" | "kling";
+export type MediaProviderId = "argolink" | "higgsfield" | "google" | "byteplus" | "kling";
 export interface MediaModel {
   id: string;
   /** Private: which provider's API runs it. */

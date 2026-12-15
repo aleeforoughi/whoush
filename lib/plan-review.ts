@@ -13,6 +13,7 @@ import {llmGate,preparePrivateCreativeRequest,providerForModelId} from "./llm";
 import {loadRoutingConfig} from "./llm-routing";
 import {devLiveTest} from "./policy";
 import type {MediaModel} from "./types";
+import {hasKey,key} from "./keys";
 
 export const MAX_REVIEW_RISKS=4;
 const RiskSchema=z.object({severity:z.enum(["high","medium","low"]),issueFa:z.string(),fixEn:z.string()});
@@ -38,18 +39,18 @@ const REVIEW_TASK=[
 /** The cheapest private model (the quick band's first Anthropic model). */
 const reviewModel=()=>loadRoutingConfig().bands[0].ladder.find(id=>providerForModelId(id)==="anthropic");
 /** Whether the check can run now (live LLM allowed, a model and its key): the turn shows the step only then. */
-export const reviewAvailable=()=>llmGate().live&&Boolean(reviewModel())&&Boolean(process.env.ANTHROPIC_API_KEY);
+export const reviewAvailable=()=>llmGate().live&&Boolean(reviewModel())&&hasKey("ANTHROPIC_API_KEY");
 
 export const reviewPlan:PlanReviewer=async input=>{
  const model=reviewModel();
- if(!llmGate().live||!model||!process.env.ANTHROPIC_API_KEY)return null;
+ if(!llmGate().live||!model||!hasKey("ANTHROPIC_API_KEY"))return null;
  const prep=preparePrivateCreativeRequest({prompt:input.brief,kind:input.kind,hasReferences:input.model.referenceCount>0});
  const plan="<plan>\nBrief (user's words): "+input.brief+"\nMedia kind: "+input.kind+(input.aspect?"; aspect "+input.aspect:"")+
   "\nChosen model: "+input.model.name+" ("+input.model.kind+", "+input.model.resolution+(input.model.durationSeconds?", "+input.model.durationSeconds+" s":"")+
   (input.model.takesReferences?", takes "+input.model.referenceCount+" reference images":", no reference images")+")"+
   "\nMedia prompt: "+input.mediaPrompt.slice(0,3000)+"\nHard constraints: "+input.hardConstraints.join(" | ").slice(0,1500)+
   (input.researchFactsFa.length?"\nResearched facts: "+input.researchFactsFa.join(" | ").slice(0,1200):"")+"\n</plan>";
- const client=new Anthropic({apiKey:process.env.ANTHROPIC_API_KEY,maxRetries:0,timeout:25_000});
+ const client=new Anthropic({apiKey:key("ANTHROPIC_API_KEY"),maxRetries:0,timeout:25_000});
  try{
   const r=await client.messages.parse({model,max_tokens:2000,system:prep.systemInstructions+"\n\n"+REVIEW_TASK,messages:[{role:"user",content:plan}],output_config:{format:zodOutputFormat(ReviewSchema)}});
   if(devLiveTest().enabled)console.info("[whoush dev-live] plan review",model,"in",r.usage.input_tokens,"out",r.usage.output_tokens);

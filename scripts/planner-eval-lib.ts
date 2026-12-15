@@ -4,7 +4,8 @@ import type {PublicCreativePlan} from "../lib/creative-plan";
 
 /** USD per 1M tokens (input, output). ESTIMATE from the provider pricing pages read on 2026-11-04 (docs/LLM_ROUTING.md); never customer-facing. */
 export const PRICE_USD_PER_MTOK:Readonly<Record<string,{input:number;output:number}>>={
- "gpt-6-astra":{input:10,output:50},"gpt-6.1-sol":{input:2,output:10},"gpt-6.1-terra":{input:1,output:5},"gpt-6-luna":{input:0.1,output:0.5},
+ // GPT models run on ArgoLink: its model pages read 2026-12-15 (docs/evidence/ARGOLINK.md).
+ "gpt-6.3-astra":{input:2,output:10},"gpt-6.2-sol":{input:0.5,output:2.5},
  "claude-opus-5-5":{input:4,output:20},"claude-sonnet-5-5":{input:2,output:10},"claude-haiku-5-5":{input:0.1,output:0.5}
 };
 export function estimateCostUsd(modelId:string,usage:{input_tokens:number;output_tokens:number}|null|undefined):number|null{

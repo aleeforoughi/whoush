@@ -25,6 +25,7 @@ import {BytePlusMediaProvider} from "./providers/byteplus";
 import {isStoredMediaUrl,mirrorMedia} from "./media-store";
 import {GoogleMediaProvider} from "./providers/google";
 import {KlingMediaProvider} from "./providers/kling";
+import {ArgoLinkMediaProvider} from "./providers/argolink";
 import {audioCheckAvailable} from "./audio-check";
 export {SubmissionUnknownError};
 /** Deterministic, offline: queued -> running -> completed_demo over polls. It never returns media URLs. */
@@ -111,13 +112,13 @@ const g=globalThis as {__whoushMockProvider?:MediaProvider};
 export const sharedMockProvider=():MediaProvider=>(g.__whoushMockProvider??=new MockMediaProvider());
 /** Each direct provider's adapter (docs/PROVIDERS.md). One is added only with its API evidence recorded; a model whose provider has none is never submitted. */
 export type AdapterFactory=(mode:"live"|"dev_live")=>MediaProvider;
-const adapters=():Partial<Record<MediaProviderId,AdapterFactory>>=>((globalThis as {__whoushAdapters?:Partial<Record<MediaProviderId,AdapterFactory>>}).__whoushAdapters??={higgsfield:m=>new HiggsfieldMediaProvider(m),google:()=>new GoogleMediaProvider(),byteplus:()=>new BytePlusMediaProvider(),kling:()=>new KlingMediaProvider()});
+const adapters=():Partial<Record<MediaProviderId,AdapterFactory>>=>((globalThis as {__whoushAdapters?:Partial<Record<MediaProviderId,AdapterFactory>>}).__whoushAdapters??={argolink:()=>new ArgoLinkMediaProvider(),higgsfield:m=>new HiggsfieldMediaProvider(m),google:()=>new GoogleMediaProvider(),byteplus:()=>new BytePlusMediaProvider(),kling:()=>new KlingMediaProvider()});
 export function registerAdapter(p:MediaProviderId,f:AdapterFactory){adapters()[p]=f;}
 /**
  * A provider request id names its provider, so status and cancel reach the same API later: «google:…», «byteplus:…», «kling:…». Higgsfield ids keep their
  * original form (no prefix), so jobs created before other providers existed still resolve.
  */
-const PREFIXED=/^(google|byteplus|kling):(.+)$/s;
+const PREFIXED=/^(argolink|google|byteplus|kling):(.+)$/s;
 export const tagRequestId=(p:MediaProviderId,id:string)=>p==="higgsfield"?id:p+":"+id;
 export function splitRequestId(id:string):{provider:MediaProviderId;id:string}{const m=PREFIXED.exec(id);return m?{provider:m[1] as MediaProviderId,id:m[2]}:{provider:"higgsfield",id};}
 /** Routes each call to the adapter of the model's provider. */

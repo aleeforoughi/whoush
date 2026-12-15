@@ -283,7 +283,7 @@ test("router: ineligible explicit model is rejected with reason and compatible a
  assert.equal(r.kind,"video");assert.equal(r.explicit,undefined);assert.equal(r.explicitRejected?.id,"kling-4-0-5s");assert.ok(r.explicitRejected?.reasonFa);
  assert.deepEqual(r.alternatives.map(m=>m.id),["kling-3-0-720p-10s","seedance-2-5-10s","seedance-2-0-720p-10s"],"Kling 4.0 is unverified; the direct Kling 3.0 is the first compatible alternative");assert.ok(r.ranked.every(m=>m.id!=="kling-4-0-5s"));
  const img=recommendMediaModels("generate an image with nano banana","quality",{aspectRatio:"16:9"});
- assert.equal(img.explicit,"nano-banana-pro-2k","16:9 is a Nano Banana Pro ratio (direct Google API, docs/evidence/GOOGLE.md)");assert.equal(img.explicitRejected,undefined);
+ assert.equal(img.explicit,"nano-banana-3-2k","16:9 is a Nano Banana 3 ratio (ArgoLink, docs/evidence/ARGOLINK.md)");assert.equal(img.explicitRejected,undefined);
  const ref=recommendMediaModels("generate an image with soul","quality",{referenceImages:1});
  assert.equal(ref.explicitRejected?.id,"soul-image");
  // Research images go to the direct models that take reference images; a person's own checked photos (identityReference) only to the models documented to
@@ -293,7 +293,7 @@ test("router: ineligible explicit model is rejected with reason and compatible a
  assert.deepEqual(recommendMediaModels("generate an image with soul","quality",{referenceImages:1,identityReference:true}).alternatives.map(m=>m.id).sort(),["nano-banana-2","nano-banana-2-1","nano-banana-pro-2k"]);
  assert.deepEqual(recommendMediaModels("generate an image with soul","quality",{referenceImages:1,identityReference:true,savedCharacter:true}).alternatives,[]);
  const lip=recommendMediaModels("video with seedance lip sync","quality",{lipSync:true});
- assert.equal(lip.explicitRejected?.id,"seedance-2-5-5s");
+ assert.equal(lip.explicitRejected?.id,"seedance-2-5-720p-5s-al");
  const p=buildProposal("make a 10 second video with kling","quality",{durationSeconds:10});
  assert.equal(p.selectedModelId,"kling-3-0-720p-10s");assert.equal(p.explicitRejected?.modelId,"kling-4-0-5s");const fams=new Set(p.suggestions.map(x=>x.name.split(" · ")[0]));assert.ok(fams.size>=1&&fams.size<=3,"at most three models, each with its versions");
  assert.throws(()=>buildProposal("video with seedance lip sync","quality",{lipSync:true}),NoCompatibleModelError);
@@ -311,12 +311,12 @@ test("router: two-argument calls and eligible explicit models behave as before",
  const a=recommendMediaModels("Generate an image using Nano Banana Pro 2K");
  assert.equal(a.explicit,"nano-banana-pro-2k");assert.equal(a.ranked[0].id,"nano-banana-pro-2k");assert.equal(a.explicitRejected,undefined);assert.deepEqual(a.alternatives,[]);
  const b=recommendMediaModels("a video of a horse","cost");assert.ok(b.ranked.length>=3);
- assert.equal(recommendMediaModels("a 10s clip with seedance 10s","quality",{durationSeconds:10}).explicit,"seedance-2-5-10s");
+ assert.equal(recommendMediaModels("a 10s clip with seedance 10s","quality",{durationSeconds:10}).explicit,"seedance-2-5-720p-10s-al");
 });
 test("catalog: capability sanity, integer FX-independent prices, only models with a read API reference are verified",async()=>{
  assertValidCatalog();
  assert.ok(MEDIA_CATALOG_VERSION);
- assert.deepEqual(MEDIA_CATALOG.filter(m=>m.capabilities.verified).map(m=>m.id),["nano-banana-pro-2k","nano-banana-pro-4k","nano-banana-2-1","nano-banana-2","seedream-5-pro-2k","seedream-5-lite","seedance-2-0-720p-5s","seedance-2-0-720p-10s","seedance-2-0-mini-720p-5s","kling-3-0-720p-5s","kling-3-0-720p-10s","soul-image","seedance-2-5-5s","seedance-2-5-10s","seedance-2-5-480p-5s","seedance-2-5-480p-10s","seedance-2-5-720p-5s","seedance-2-5-720p-10s","genjutsu-replace","genjutsu-motion"]);
+ assert.deepEqual(MEDIA_CATALOG.filter(m=>m.capabilities.verified).map(m=>m.id),["nano-banana-3-2k","nano-banana-3-4k","seedream-5-5-2k","seedance-2-5-720p-5s-al","seedance-2-5-720p-10s-al","nano-banana-pro-2k","nano-banana-pro-4k","nano-banana-2-1","nano-banana-2","seedream-5-pro-2k","seedream-5-lite","seedance-2-0-720p-5s","seedance-2-0-720p-10s","seedance-2-0-mini-720p-5s","kling-3-0-720p-5s","kling-3-0-720p-10s","soul-image","seedance-2-5-5s","seedance-2-5-10s","seedance-2-5-480p-5s","seedance-2-5-480p-10s","seedance-2-5-720p-5s","seedance-2-5-720p-10s","genjutsu-replace","genjutsu-motion"]);
  for(const m of MEDIA_CATALOG.filter(x=>x.capabilities.verified))assert.ok(m.provider==="higgsfield"||(m.providerModel&&m.capabilities.evidence?.startsWith("docs/evidence/")),m.id+": a direct-provider model names its provider model and evidence");
  const priced=MEDIA_CATALOG.filter(m=>!m.pricePending&&!m.sourceSecondsSkus),base=priced.map(m=>priceFor(m));
  for(const n of base)assert.ok(Number.isSafeInteger(n)&&n>0);
@@ -519,9 +519,9 @@ test("a request for 4K selects the 4K version (owner, 2026-11-11: \"if user want
  for(const t of ["زیباسازی کن 4K","با کیفیت ۴k بساز","فورکی بده","make it 4k","4 کی"])assert.ok(asksFor4K(t),t);
  for(const t of ["یه عکس","4 کیلو","۴ کاربر","1440p","4:5"])assert.ok(!asksFor4K(t),t);
  const base=preferDetail(buildProposal("یه پرتره واقعی",undefined,undefined,"image"));
- assert.equal(base.selectedModelId,"nano-banana-pro-2k","2K by default");
- assert.ok(base.suggestions.some(s=>s.modelId==="nano-banana-pro-4k"&&s.neurons===3),"4K is offered in the menu at 3 Neurons");
+ assert.equal(base.selectedModelId,"nano-banana-3-2k","2K by default");
+ assert.ok(base.suggestions.some(s=>s.modelId==="nano-banana-3-4k"&&s.neurons===1),"4K is offered in the menu at 1 Neuron (ArgoLink $0.025)");
  const four=preferRequestedResolution(base,"زیباسازی کن، 4K");
- assert.equal(four.selectedModelId,"nano-banana-pro-4k");assert.equal(four.fixedNeurons,3);
+ assert.equal(four.selectedModelId,"nano-banana-3-4k");assert.equal(four.fixedNeurons,1);
  assert.equal(preferRequestedResolution(base,"زیباسازی کن"),base);
 });
